@@ -1,5 +1,5 @@
 {
-  "id": "478902cb-300e-4083-ae61-617762529144",
+  "id": "084dd092-e3b4-49db-9a37-a3a321434628",
   "prevId": "79e96d14-6bfe-4ffc-aac2-503e58302860",
   "version": "7",
   "dialect": "postgresql",
@@ -673,11 +673,11 @@
           "primaryKey": false,
           "notNull": false
         },
-        "invitation_id": {
-          "name": "invitation_id",
-          "type": "uuid",
+        "recipient": {
+          "name": "recipient",
+          "type": "text",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "sent_at": {
           "name": "sent_at",
@@ -718,11 +718,26 @@
           "method": "btree",
           "with": {}
         },
-        "sent_invitation_invitationId_idx": {
-          "name": "sent_invitation_invitationId_idx",
+        "sent_invitation_recipient_idx": {
+          "name": "sent_invitation_recipient_idx",
           "columns": [
             {
-              "expression": "invitation_id",
+              "expression": "recipient",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "sent_invitation_sentAt_idx": {
+          "name": "sent_invitation_sentAt_idx",
+          "columns": [
+            {
+              "expression": "sent_at",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -754,19 +769,6 @@
           "tableTo": "organization",
           "columnsFrom": [
             "workspace_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "sent_invitation_invitation_id_invitation_id_fk": {
-          "name": "sent_invitation_invitation_id_invitation_id_fk",
-          "tableFrom": "sent_invitation",
-          "tableTo": "invitation",
-          "columnsFrom": [
-            "invitation_id"
           ],
           "columnsTo": [
             "id"

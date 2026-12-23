@@ -395,10 +395,15 @@ test.concurrent("nobody gets more than 3 emails a day", async () => {
     invite(owner, other, { email: guest.email, role: "admin" }),
   ).rejects.toMatchObject(tooMany);
   expect(await listInvitations(owner, other)).toEqual([]);
+  // Deleting the Workspace doesn't help either.
+  await deleteWorkspace(owner, linkName, { name: "Acme Studio" });
+  const inviteAgain = () =>
+    invite(owner, other, { email: guest.email, role: "contributor" });
+  await expect(inviteAgain()).rejects.toMatchObject(tooMany);
   expect(emailsTo(guest.email)).toHaveLength(3);
 
   await dayPasses(owner);
-  await resendInvitation(owner, linkName, again);
+  await inviteAgain();
   expect(emailsTo(guest.email)).toHaveLength(4);
 });
 

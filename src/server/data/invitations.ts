@@ -1,16 +1,10 @@
-import { and, asc, eq, gt, lt, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 
-import {
-  emailProblem,
-  INVITATION_DAYS,
-  MAX_EMAILS_A_DAY,
-  MAX_EMAILS_TO_ONE,
-} from "../../lib/invitation-rules.ts";
+import { emailProblem, INVITATION_DAYS } from "../../lib/invitation-rules.ts";
 import type { Role } from "../../lib/permissions.ts";
 import { invitation, member, organization, user } from "../db/auth-schema.ts";
 import { getDatabase } from "../db/index.ts";
-import { sentInvitation } from "../db/schema.ts";
 import { sendEmail } from "../email.ts";
 import { checked, checkedRole, isId } from "./input.ts";
 import { invitationEmail } from "./invitation-email.ts";
@@ -23,6 +17,7 @@ import {
   type Transaction,
 } from "./membership.ts";
 import { Refusal } from "./refusal.ts";
+import { countEmail } from "./sent-invitations.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
 const newExpiry = () => new Date(Date.now() + INVITATION_DAYS * DAY);
@@ -160,64 +155,6 @@ export async function invite(
     },
   );
   await sendInvitation(created);
-}
-
-/**
- * Counts an email that's about to be sent, or refuses if there were too many.
- * Failed ones count too, because the email service may have got them.
- */
-async function countEmail(
-  tx: Transaction,
-  caller: Caller,
-  {
-    id,
-    email,
-    workspaceId,
-  }: { id: string; email: string; workspaceId: string },
-): Promise<void> {
-  // One at a time for each User. The Workspace is locked already.
-  await tx
-    .select({ id: user.id })
-    .from(user)
-    .where(eq(user.id, caller.id))
-    .for("no key update");
-  const isFromHere = or(
-    eq(sentInvitation.senderId, caller.id),
-    eq(sentInvitation.workspaceId, workspaceId),
-  );
-  await tx
-    .delete(sentInvitation)
-    .where(
-      and(
-        isFromHere,
-        lt(sentInvitation.sentAt, sql`now() - interval '24 hours'`),
-      ),
-    );
-  const isTo = eq(invitation.email, email);
-  const [sent] = await tx
-    .select({
-      byCaller: sql<number>`(count(*) filter (where ${eq(sentInvitation.senderId, caller.id)}))::int`,
-      here: sql<number>`(count(*) filter (where ${eq(sentInvitation.workspaceId, workspaceId)}))::int`,
-      toThem: sql<number>`(count(*) filter (where ${isTo}))::int`,
-    })
-    .from(sentInvitation)
-    .leftJoin(invitation, eq(invitation.id, sentInvitation.invitationId))
-    .where(isFromHere);
-  if (sent.toThem >= MAX_EMAILS_TO_ONE) {
-    throw new Refusal(
-      "not allowed",
-      `${email} already got ${MAX_EMAILS_TO_ONE} emails in the last 24 hours. Try again tomorrow, and ask them to check their spam folder.`,
-    );
-  }
-  if (Math.max(sent.byCaller, sent.here) >= MAX_EMAILS_A_DAY) {
-    throw new Refusal(
-      "not allowed",
-      `Only ${MAX_EMAILS_A_DAY} Invitations can be sent in 24 hours. Try again tomorrow.`,
-    );
-  }
-  await tx
-    .insert(sentInvitation)
-    .values({ senderId: caller.id, workspaceId, invitationId: id });
 }
 
 /** Runs a change to a pending Invitation of this Workspace. */

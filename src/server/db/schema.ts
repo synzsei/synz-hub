@@ -19,7 +19,7 @@ import { projectColors, statusCategories } from "../../lib/project-rules.ts";
 import { notificationReasons } from "../../lib/notification-rules.ts";
 import { SEPARATORS } from "../../lib/search-words.ts";
 import { activityFields, priorities } from "../../lib/task-rules.ts";
-import { invitation, organization, user } from "./auth-schema.ts";
+import { organization, user } from "./auth-schema.ts";
 
 export const environmentNames = ["production", "development", "test"] as const;
 
@@ -60,15 +60,15 @@ export const sentInvitation = pgTable(
     workspaceId: uuid("workspace_id").references(() => organization.id, {
       onDelete: "set null",
     }),
-    invitationId: uuid("invitation_id").references(() => invitation.id, {
-      onDelete: "set null",
-    }),
+    /** A hash of the address, because the Invitation may be gone by then. */
+    recipient: text("recipient").notNull(),
     sentAt: timestamp("sent_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
     index("sent_invitation_senderId_idx").on(table.senderId),
     index("sent_invitation_workspaceId_idx").on(table.workspaceId),
-    index("sent_invitation_invitationId_idx").on(table.invitationId),
+    index("sent_invitation_recipient_idx").on(table.recipient),
+    index("sent_invitation_sentAt_idx").on(table.sentAt),
   ],
 );
 
