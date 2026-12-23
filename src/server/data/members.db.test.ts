@@ -259,8 +259,7 @@ test.concurrent(
 test.concurrent(
   "two Owners leaving at the same moment leave one of them",
   async () => {
-    // One try could pass by luck.
-    for (let i = 0; i < 5; i++) {
+    await severalTimes(async () => {
       const { owner, linkName } = await newWorkspace();
       const sam = await newMember(owner, linkName, "owner");
       const results = await Promise.allSettled([
@@ -269,7 +268,7 @@ test.concurrent(
       ]);
       const left = results.map(({ status }) => status).sort();
       expect(left).toEqual(["fulfilled", "rejected"]);
-    }
+    });
   },
 );
 
