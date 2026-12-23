@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { LiveData } from "@/components/live-data";
 import { TaskView } from "@/components/task/task-view";
 import { apiPaths } from "@/lib/api-paths";
+import { requireUser } from "@/server/auth/session";
+import { listProjects } from "@/server/data/projects";
 import { openTask } from "@/server/workspace-page";
 
 type Props = PageProps<"/[workspace]/[taskKey]">;
@@ -21,7 +23,15 @@ export default async function TaskPage({ params }: Props) {
   if (task.key !== taskKey) redirect(`/${workspace}/${task.key}`);
 
   return (
-    <LiveData data={{ [apiPaths.task(workspace, taskKey)]: task }}>
+    <LiveData
+      data={{
+        [apiPaths.task(workspace, taskKey)]: task,
+        [apiPaths.projects(workspace)]: await listProjects(
+          await requireUser(),
+          workspace,
+        ),
+      }}
+    >
       <TaskView key={taskKey} linkName={workspace} taskKey={taskKey} />
     </LiveData>
   );

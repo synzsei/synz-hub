@@ -1,10 +1,12 @@
 import { answer, readFields } from "@/server/api";
-import { createProject } from "@/server/data/projects";
+import { createProject, listProjects } from "@/server/data/projects";
 
-export const POST = (
-  request: Request,
-  { params }: RouteContext<"/api/workspaces/[workspace]/projects">,
-) =>
+type Context = RouteContext<"/api/workspaces/[workspace]/projects">;
+
+export const GET = (_request: Request, { params }: Context) =>
+  answer(async (user) => listProjects(user, (await params).workspace));
+
+export const POST = (request: Request, { params }: Context) =>
   answer(async (user) =>
     createProject(user, (await params).workspace, await readFields(request)),
   );

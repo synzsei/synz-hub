@@ -63,9 +63,21 @@ test("create, edit and move a Task", async ({ page }) => {
   ).toHaveText(["PLANT-2Order seedsHighFeb 29, 2020Dana Test"]);
   await expect(todo.getByRole("listitem")).toHaveCount(1);
 
+  // In another Project it gets another key, and the old one leads there.
+  await createProject(page, linkName, "Harvest", "HARV");
+  await page.goto(`/${linkName}/PLANT-1`);
+  await page.getByRole("button", { name: "Move to another Project" }).click();
+  await page.getByRole("button", { name: "Move Task" }).click();
+  await expect(page).toHaveURL(`/${linkName}/HARV-1`);
+  await page.goto(`/${linkName}/PLANT-1`);
+  await expect(page).toHaveURL(`/${linkName}/HARV-1`);
+  await expect(
+    page.getByRole("heading", { name: "Dig the beds" }),
+  ).toBeVisible();
+
   // Small letters lead to the same Task.
-  await page.goto(`/${linkName}/plant-1`);
-  await expect(page).toHaveURL(`/${linkName}/PLANT-1`);
+  await page.goto(`/${linkName}/plant-2`);
+  await expect(page).toHaveURL(`/${linkName}/PLANT-2`);
   await page.goto(`/${linkName}/PLANT-3`);
   await expect(
     page.getByRole("heading", { name: "Page not found" }),

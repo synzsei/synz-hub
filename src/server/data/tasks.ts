@@ -130,31 +130,33 @@ type TaskRow = Awaited<ReturnType<typeof requireTask>>;
 /** The person a Task is assigned to, to select from a query left-joined with `user`. */
 const assignee = { userId: user.id, name: user.name };
 
-/** Runs a change to a Task while nobody else changes its Project's Tasks. */
-async function changeTask(
+/**
+ * Runs a change to a Task while nobody else changes the Tasks of its Project,
+ * or of the other Project if there is one.
+ */
+async function changeTask<T>(
   caller: Caller,
   linkName: string,
   key: string,
-  change: (
-    tx: Transaction,
-    found: TaskRow,
-    workspace: Workspace,
-  ) => Promise<void>,
-): Promise<void> {
+  change: (tx: Transaction, found: TaskRow, workspace: Workspace) => Promise<T>,
+  otherProjectId?: string,
+): Promise<T> {
   const workspace = await requireMember(caller, linkName);
   requireAction(workspace, "edit tasks");
-  await getDatabase().transaction(async (tx) => {
-    let found = await requireTask(workspace, key, tx);
-    for (;;) {
-      await lockProject(tx, found.projectId);
-      const now = await requireTask(workspace, key, tx);
-      if (now.projectId === found.projectId) {
-        return change(tx, now, workspace);
+  for (;;) {
+    const { projectId } = await requireTask(workspace, key);
+    const done = await getDatabase().transaction(async (tx) => {
+      // Always in the same order, so two moves can't wait for each other.
+      for (const id of [projectId, otherProjectId ?? projectId].sort()) {
+        await lockProject(tx, id);
       }
+      const found = await requireTask(workspace, key, tx);
       // It moved to another Project while waiting, so wait for that one.
-      found = now;
-    }
-  });
+      if (found.projectId !== projectId) return null;
+      return { result: await change(tx, found, workspace) };
+    });
+    if (done) return done.result;
+  }
 }
 
 /** A Project's Tasks and the Statuses they're under. */
@@ -185,6 +187,16 @@ export async function listTasks(
   return { statuses, tasks };
 }
 
+/** Counts up the Project's Task numbers. None is ever used twice. */
+async function nextNumber(tx: Transaction, projectId: string) {
+  const [{ number }] = await tx
+    .update(project)
+    .set({ lastTaskNumber: sql`${project.lastTaskNumber} + 1` })
+    .where(eq(project.id, projectId))
+    .returning({ number: project.lastTaskNumber });
+  return number;
+}
+
 /** Creates a Task at the bottom of the Project's first Status. */
 export async function createTask(
   caller: Caller,
@@ -203,11 +215,7 @@ export async function createTask(
 
   return getDatabase().transaction(async (tx) => {
     // Also makes others who create a Task here wait, like `lockProject`.
-    const [{ number }] = await tx
-      .update(project)
-      .set({ lastTaskNumber: sql`${project.lastTaskNumber} + 1` })
-      .where(eq(project.id, projectId))
-      .returning({ number: project.lastTaskNumber });
+    const number = await nextNumber(tx, projectId);
     const [{ id: statusId }] = await statusesOf(projectId, tx);
     const [{ id: taskId }] = await tx
       .insert(task)
@@ -381,6 +389,86 @@ export async function editTask(
       entries.map((entry) => ({ ...entry, taskId: before.id })),
     );
   });
+}
+
+/**
+ * Moves a Task to another Project, where it gets a new key. It lands at the
+ * bottom of the first Status in the same category.
+ */
+export async function moveTask(
+  caller: Caller,
+  linkName: string,
+  key: string,
+  input: { prefix?: unknown },
+): Promise<{ key: string }> {
+  const prefix = String(input.prefix);
+  const workspace = await requireMember(caller, linkName);
+  await requireTask(workspace, key);
+  const { id: projectId } = await requireProject(workspace, prefix).catch(
+    (error) => {
+      if (!(error instanceof Refusal)) throw error;
+      throw new Refusal("invalid", "Choose a Project in this Workspace.");
+    },
+  );
+
+  return changeTask(
+    caller,
+    linkName,
+    key,
+    async (tx, before) => {
+      if (projectId === before.projectId) {
+        throw new Refusal("invalid", "The Task is already in that Project.");
+      }
+      const from = (await statusesOf(before.projectId, tx)).find(
+        ({ id }) => id === before.statusId,
+      )!;
+      const to = (await statusesOf(projectId, tx)).find(
+        ({ category }) => category === from.category,
+      )!;
+
+      const [old] = await tx
+        .update(taskKey)
+        .set({ isCurrent: false })
+        .where(and(eq(taskKey.taskId, before.id), taskKey.isCurrent))
+        .returning({ prefix: taskKey.prefix, number: taskKey.number });
+      const number = await nextNumber(tx, projectId);
+      await tx.insert(taskKey).values({
+        workspaceId: workspace.id,
+        prefix,
+        number,
+        taskId: before.id,
+      });
+      const [place] = await bottomOf(tx, to.id);
+      await tx
+        .update(task)
+        .set({
+          projectId,
+          statusId: to.id,
+          boardOrder: place,
+          updatedAt: new Date(),
+        })
+        .where(eq(task.id, before.id));
+
+      const newKey = formatTaskKey({ prefix, number });
+      const entries: Entry[] = [
+        { field: "project", oldValue: formatTaskKey(old), newValue: newKey },
+      ];
+      if (to.name !== from.name) {
+        entries.push({
+          field: "status",
+          oldValue: from.name,
+          newValue: to.name,
+        });
+      }
+      await record(
+        tx,
+        caller,
+        entries.map((entry) => ({ ...entry, taskId: before.id })),
+      );
+      return { key: newKey };
+    },
+    projectId,
+  );
 }
 
 /** What happened to a Task, oldest first. */
