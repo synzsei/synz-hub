@@ -105,8 +105,8 @@ test("someone else's Workspace looks the same as one that doesn't exist", async 
 
   const seen = [];
   for (const linkName of ["side-project", newLinkName()]) {
-    for (const path of [`/${linkName}`, `/${linkName}/settings`]) {
-      await page.goto(path);
+    for (const subpage of ["", "/members", "/settings"]) {
+      await page.goto(`/${linkName}${subpage}`);
       await expect(
         page.getByRole("heading", { name: "Page not found" }),
       ).toBeVisible();
@@ -165,6 +165,7 @@ test("an Admin or Owner changes Roles on the Members page, and others only see t
   await page.goto("/side-project/members");
   await alex.getByRole("button").click();
   await page.getByRole("menuitemradio", { name: "Admin" }).click();
+  await expect(page.getByText("Alex Lindqvist is now an Admin.")).toBeVisible();
   await expect(alex.getByRole("button")).toHaveText(/Admin$/);
   await page.reload();
   await expect(alex.getByRole("button")).toHaveText(/Admin$/);

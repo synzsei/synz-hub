@@ -90,6 +90,10 @@ test.concurrent("nobody can give themselves a higher Role", async () => {
       changeRole(caller, linkName, caller.id, { role }),
     ).rejects.toMatchObject({ reason: "not allowed" });
   }
+  // The Role is checked before anything in the request.
+  await expect(
+    changeRole(callers.contributor, linkName, "x", { role: "no" }),
+  ).rejects.toMatchObject({ reason: "not allowed" });
 });
 
 test.concurrent.each(["member", "Owner", "owner,admin", "", null, ["admin"]])(
@@ -125,16 +129,17 @@ test.concurrent("the last Owner can't be demoted", async () => {
   });
 });
 
-test.concurrent(
-  "two Owners demoted at the same moment leave one of them",
-  async () => {
+test.concurrent.each(["each other", "themselves"])(
+  "two Owners demoting %s at the same moment leave one of them",
+  async (whom) => {
     // One try could pass by luck.
     for (let i = 0; i < 5; i++) {
       const { owner, linkName } = await newWorkspace();
       const sam = await newMember(owner, linkName, "owner");
+      const [first, second] = whom === "themselves" ? [owner, sam] : [sam, owner];
       const results = await Promise.allSettled([
-        changeRole(owner, linkName, sam.id, { role: "contributor" }),
-        changeRole(sam, linkName, owner.id, { role: "contributor" }),
+        changeRole(owner, linkName, first.id, { role: "contributor" }),
+        changeRole(sam, linkName, second.id, { role: "contributor" }),
       ]);
 
       const refused = results.filter((result) => result.status === "rejected");

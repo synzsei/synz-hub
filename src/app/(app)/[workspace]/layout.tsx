@@ -29,7 +29,7 @@ async function Header({
   const choice = ({ name, linkName }: typeof current) => ({ name, linkName });
 
   return (
-    <header className="flex items-center gap-4 text-sm">
+    <header className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
       <WorkspaceSwitcher
         current={choice(current)}
         workspaces={workspaces.map(choice)}

@@ -46,10 +46,12 @@ export async function listMembers(
   return membersOf(id);
 }
 
-/** Refuses unless the caller's Role can manage all of these Roles. */
+/** Refuses callers who can't manage Members, or not those with these Roles. */
 function requireManager(caller: Role, ...managed: Role[]) {
   const allowed = manageableRoles(caller);
-  if (managed.every((role) => allowed.includes(role))) return;
+  if (allowed.length > 0 && managed.every((role) => allowed.includes(role))) {
+    return;
+  }
   throw new Refusal(
     "not allowed",
     allowed.length === 0
@@ -79,6 +81,7 @@ export async function changeRole(
   input: { role?: unknown },
 ): Promise<void> {
   await changeMembership(caller, linkName, async (tx, workspace) => {
+    requireManager(workspace.role);
     const role = roles.find((role) => role === input.role);
     if (!role) {
       throw new Refusal("invalid", "Choose Owner, Admin or Contributor.");

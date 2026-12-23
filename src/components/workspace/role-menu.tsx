@@ -1,10 +1,7 @@
 "use client";
 
 import { ChevronDownIcon } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
 
-import { Message } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -14,72 +11,40 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { type Role, roleNames } from "@/lib/permissions";
-import { useChange } from "@/lib/use-change";
 
-/** Shows a Member's Role and lets someone who manages them change it. */
+/** Shows a Role and lets the viewer choose another. */
 export function RoleMenu({
-  linkName,
-  userId,
-  name,
+  label,
   role,
   choices,
+  onChoose,
 }: {
-  linkName: string;
-  userId: string;
-  name: string;
+  label: string;
   role: Role;
   choices: Role[];
+  onChoose: (role: Role) => void;
 }) {
-  const router = useRouter();
-  const change = useChange(
-    "PATCH",
-    `/api/workspaces/${linkName}/members/${userId}`,
-  );
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string>();
-
-  async function choose(chosen: Role) {
-    if (pending || chosen === role) return;
-    setPending(true);
-    setError(undefined);
-    try {
-      const problem = await change({ role: chosen });
-      setError(problem);
-      // Refused or not, the page may be showing something out of date.
-      router.refresh();
-    } catch {
-      setError("Couldn't reach Synz Hub. Check your connection and try again.");
-    } finally {
-      setPending(false);
-    }
-  }
-
   return (
-    <>
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          aria-busy={pending}
-          render={<Button variant="outline" size="sm" />}
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
+        <span className="sr-only">{label}. Current: </span>
+        {roleNames[role]}
+        <ChevronDownIcon aria-hidden />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-auto">
+        <DropdownMenuRadioGroup
+          value={role}
+          onValueChange={(chosen) => {
+            if (chosen !== role) onChoose(chosen);
+          }}
         >
-          <span className="sr-only">Change the Role of {name}. Current: </span>
-          {roleNames[role]}
-          <ChevronDownIcon aria-hidden />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-auto">
-          <DropdownMenuRadioGroup value={role} onValueChange={choose}>
-            {choices.map((choice) => (
-              <DropdownMenuRadioItem key={choice} value={choice} closeOnClick>
-                {roleNames[choice]}
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      {error && (
-        <div className="basis-full">
-          <Message kind="error">{error}</Message>
-        </div>
-      )}
-    </>
+          {choices.map((choice) => (
+            <DropdownMenuRadioItem key={choice} value={choice} closeOnClick>
+              {roleNames[choice]}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

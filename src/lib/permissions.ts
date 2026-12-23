@@ -10,6 +10,13 @@ export const roleNames: Record<Role, string> = {
   contributor: "Contributor",
 };
 
+/** For use in a sentence, such as "Sam is now an Admin." */
+export const aRole: Record<Role, string> = {
+  owner: "an Owner",
+  admin: "an Admin",
+  contributor: "a Contributor",
+};
+
 const everyone: readonly Role[] = roles;
 const adminsAndOwners: readonly Role[] = ["owner", "admin"];
 const owners: readonly Role[] = ["owner"];
