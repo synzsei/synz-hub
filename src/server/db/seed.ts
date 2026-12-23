@@ -1,8 +1,10 @@
 import { hashPassword } from "better-auth/crypto";
+import { inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Client } from "pg";
 
-import { account, user } from "./auth-schema.ts";
+import type { Role } from "../../lib/workspace-rules.ts";
+import { account, member, organization, user } from "./auth-schema.ts";
 import { directUrl } from "./connection.ts";
 import { readEnvironment } from "./environment.ts";
 
@@ -14,10 +16,32 @@ export const seedUsers = [
   { name: "Alex Lindqvist", email: "alex@example.com" },
 ];
 
+/** Fake Workspaces, with the Role of each fake User in them. */
+export const seedWorkspaces: {
+  name: string;
+  linkName: string;
+  members: Record<string, Role>;
+}[] = [
+  {
+    name: "Acme Studio",
+    linkName: "acme-studio",
+    members: {
+      "dana@example.com": "owner",
+      "sam@example.com": "admin",
+      "alex@example.com": "contributor",
+    },
+  },
+  {
+    name: "Side Project",
+    linkName: "side-project",
+    members: { "sam@example.com": "owner" },
+  },
+];
+
 /**
  * Fills a development or test database with fake data. Refuses any other
  * database, including one that hasn't been migrated. Safe to run again: it
- * leaves Users who already exist alone.
+ * leaves Users and Workspaces that already exist alone.
  */
 export async function seedDatabase(url: string): Promise<void> {
   const client = new Client({
@@ -52,6 +76,34 @@ export async function seedDatabase(url: string): Promise<void> {
           providerId: "credential",
           password: await hashPassword(seedPassword),
         });
+      }
+
+      const users = await tx
+        .select({ id: user.id, email: user.email })
+        .from(user)
+        .where(
+          inArray(
+            user.email,
+            seedUsers.map(({ email }) => email),
+          ),
+        );
+      for (const { name, linkName, members } of seedWorkspaces) {
+        const [created] = await tx
+          .insert(organization)
+          .values({ name, slug: linkName })
+          .onConflictDoNothing()
+          .returning({ id: organization.id });
+        if (!created) continue;
+
+        await tx.insert(member).values(
+          users
+            .filter(({ email }) => email in members)
+            .map(({ id, email }) => ({
+              organizationId: created.id,
+              userId: id,
+              role: members[email],
+            })),
+        );
       }
     });
   } finally {

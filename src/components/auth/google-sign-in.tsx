@@ -5,13 +5,13 @@ import { authClient } from "@/lib/auth-client";
 import { authErrorMessage } from "@/lib/auth-errors";
 import { withReturnPath } from "@/lib/return-path";
 
-import { AuthForm } from "./form";
+import { Form } from "@/components/form";
 
 /** Signs up or signs in with Google, whichever applies. */
 export function GoogleSignIn({ returnPath }: { returnPath: string }) {
   return (
     <>
-      <AuthForm
+      <Form
         submitVariant="outline"
         submitLabel={
           <>

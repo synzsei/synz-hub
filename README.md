@@ -19,7 +19,7 @@ Open http://localhost:3000. http://localhost:3000/api/health shows whether the d
 
 ## Signing in
 
-`pnpm db:seed` adds fake Users. Their emails and shared password are in `src/server/db/seed.ts`.
+`pnpm db:seed` adds fake Users and Workspaces. The Users' emails and shared password are in `src/server/db/seed.ts`.
 
 You can also sign up. No email is sent outside production: the link is printed in the terminal running `pnpm dev`.
 
@@ -38,6 +38,12 @@ To use Google sign-in, set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` to thos
 GitHub Actions runs all of them except `test:watch` on every pull request. The browser tests need `pnpm exec playwright install chromium` once.
 
 Both kinds of test need `DATABASE_URL`. They create temporary databases on that Neon branch and delete them afterwards, so your development data isn't touched. On GitHub, each run gets its own Neon branch.
+
+## Reading and writing data
+
+All of it goes through functions in `src/server/data/`. Each takes the signed-in User and a Workspace's link name, and calls `requireMember` before anything else. Each also gets a test that calls it from another Workspace. The lint check stops other code from importing the database client ([why](docs/adr/0002-enforce-workspace-boundary-in-data-layer.md)).
+
+A new page at the top level, such as `/pricing`, needs its name added to the reserved link names in `src/lib/workspace-rules.ts`. A test fails if you forget.
 
 ## Changing the database
 

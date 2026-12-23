@@ -6,14 +6,14 @@ import { authClient } from "@/lib/auth-client";
 import { authErrorMessage } from "@/lib/auth-errors";
 import { withReturnPath } from "@/lib/return-path";
 
-import { AuthForm, TextField } from "./form";
+import { Form, TextField } from "@/components/form";
 import { rememberPendingEmail } from "./pending-email";
 
 export function SignInForm({ returnPath }: { returnPath: string }) {
   const router = useRouter();
 
   return (
-    <AuthForm
+    <Form
       submitLabel="Sign in"
       onSubmit={async ({ email, password }) => {
         const { error } = await authClient.signIn.email({ email, password });
@@ -34,6 +34,6 @@ export function SignInForm({ returnPath }: { returnPath: string }) {
         type="password"
         autoComplete="current-password"
       />
-    </AuthForm>
+    </Form>
   );
 }

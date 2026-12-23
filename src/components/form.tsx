@@ -53,7 +53,7 @@ export function Message({
  * A form that shows one error at a time and can't be sent twice at once.
  * `onSubmit` returns an error message, or nothing if it worked.
  */
-export function AuthForm({
+export function Form({
   submitLabel,
   submitVariant,
   onSubmit,

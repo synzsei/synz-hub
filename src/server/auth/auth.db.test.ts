@@ -3,7 +3,7 @@ import { beforeAll, expect, inject, test, vi } from "vitest";
 
 import { getAuth } from "@/server/auth";
 import { getDatabase } from "@/server/db";
-import { user } from "@/server/db/auth-schema";
+import { organization, user } from "@/server/db/auth-schema";
 import { seedDatabase, seedPassword, seedUsers } from "@/server/db/seed";
 import type { Email } from "@/server/email";
 
@@ -205,6 +205,27 @@ test.concurrent("another site can't act for a signed-in User", async () => {
   expect(forged.status).toBe(403);
   expect(await isSignedIn(cookie)).toBe(true);
 });
+
+test.concurrent(
+  "the browser can't use Better Auth's own Workspace endpoints",
+  async () => {
+    const email = await verifiedUser("first-password");
+    const { cookie } = await signIn(email, "first-password");
+    const create = { name: "Sneaky", slug: "api" };
+    for (const [path, body] of [
+      ["organization/create", create],
+      ["organization/create/", create],
+      ["organization/%63reate", create],
+      ["organization/update", { data: { slug: "api" } }],
+      ["organization/list", undefined],
+    ] as const) {
+      const refused = await call(path, body, cookie);
+      expect(refused.status, path).toBe(404);
+    }
+    const all = await getDatabase().select().from(organization);
+    expect(all.filter(({ slug }) => slug === "api")).toEqual([]);
+  },
+);
 
 test.concurrent("a User can sign up and sign in with Google", async () => {
   const profile = googleProfile(newEmail());

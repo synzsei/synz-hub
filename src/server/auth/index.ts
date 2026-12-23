@@ -2,6 +2,7 @@ import { waitUntil } from "@vercel/functions";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
+import { organization } from "better-auth/plugins/organization";
 import { and, eq } from "drizzle-orm";
 
 import {
@@ -128,10 +129,18 @@ function createAuth() {
         }
       },
     },
+    // Workspaces, Members and Invitations. The data layer looks after them, so
+    // the hook below refuses the plugin's own endpoints to the browser.
+    plugins: [organization()],
     // Where failed Google sign-ins go if we don't know where they started.
     onAPIError: { errorURL: `${appUrl}/sign-in` },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
+        // Calls from our own server have no request.
+        if (ctx.request && ctx.path.startsWith("/organization/")) {
+          throw new APIError("NOT_FOUND");
+        }
+
         if (NEEDS_EMAIL.includes(ctx.path) && !canSendEmail()) {
           console.error("Set RESEND_API_KEY and EMAIL_FROM to send email.");
           throw new APIError("SERVICE_UNAVAILABLE", EMAIL_UNAVAILABLE);

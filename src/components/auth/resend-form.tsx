@@ -6,7 +6,7 @@ import { authClient } from "@/lib/auth-client";
 import { authErrorMessage } from "@/lib/auth-errors";
 import { withReturnPath } from "@/lib/return-path";
 
-import { AuthForm, Message, TextField } from "./form";
+import { Form, Message, TextField } from "@/components/form";
 import { readPendingEmail, rememberPendingEmail } from "./pending-email";
 
 const noChanges = () => () => {};
@@ -23,7 +23,7 @@ export function ResendForm({ returnPath }: { returnPath: string }) {
           If that email still needs verifying, a new link is on its way.
         </Message>
       )}
-      <AuthForm
+      <Form
         submitLabel="Send another email"
         onSubmit={async ({ email }) => {
           setSent(false);
@@ -44,7 +44,7 @@ export function ResendForm({ returnPath }: { returnPath: string }) {
           autoComplete="email"
           defaultValue={known}
         />
-      </AuthForm>
+      </Form>
     </div>
   );
 }

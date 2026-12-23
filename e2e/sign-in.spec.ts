@@ -51,7 +51,7 @@ test("an unverified User stays on the check-email page and can ask again", async
 
   await page.goto(await linkFromEmail(email, 2));
   await expect(
-    page.getByRole("heading", { name: "Welcome, Dana Test" }),
+    page.getByRole("heading", { name: "Name your first Workspace" }),
   ).toBeVisible();
 });
 
@@ -85,7 +85,7 @@ test("reset a forgotten password", async ({ page }) => {
   ).toBeVisible();
   await signIn(page, email, "new-password");
   await expect(
-    page.getByRole("heading", { name: "Welcome, Dana Test" }),
+    page.getByRole("heading", { name: "Name your first Workspace" }),
   ).toBeVisible();
 
   await page.goto(link);

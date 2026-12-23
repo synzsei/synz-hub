@@ -15,6 +15,13 @@
       "when": 1798037820344,
       "tag": "0001_mute_jack_power",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798040663085,
+      "tag": "0002_windy_microchip",
+      "breakpoints": true
     }
   ]
 }
