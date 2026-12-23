@@ -35,10 +35,14 @@ export async function linkFromEmail(to: string, nth = 1): Promise<string> {
   return link!;
 }
 
+/** A field on the page you see. Next.js keeps earlier pages, but hidden. */
+export const field = (page: Page, label: string) =>
+  page.getByLabel(label, { exact: true }).filter({ visible: true });
+
 export async function signUp(page: Page, email: string, password: string) {
-  await page.getByLabel("Name").fill("Dana Test");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
+  await field(page, "Name").fill("Dana Test");
+  await field(page, "Email").fill(email);
+  await field(page, "Password").fill(password);
   await page.getByRole("button", { name: "Sign up" }).click();
   await expect(
     page.getByRole("heading", { name: "Check your email" }),
@@ -46,8 +50,8 @@ export async function signUp(page: Page, email: string, password: string) {
 }
 
 export async function signIn(page: Page, email: string, password: string) {
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
+  await field(page, "Email").fill(email);
+  await field(page, "Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
 }
 

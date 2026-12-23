@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, type SQL } from "drizzle-orm";
 
 import { isLinkName, type Role } from "../../lib/workspace-rules.ts";
 import { member, organization } from "../db/auth-schema.ts";
@@ -16,12 +16,19 @@ export type Workspace = {
   role: Role;
 };
 
-export const workspaceFields = {
-  id: organization.id,
-  name: organization.name,
-  linkName: organization.slug,
-  role: member.role,
-};
+/** Selects from the Workspaces the caller belongs to, never any others. */
+export function workspacesOf(caller: Caller, condition?: SQL) {
+  return getDatabase()
+    .select({
+      id: organization.id,
+      name: organization.name,
+      linkName: organization.slug,
+      role: member.role,
+    })
+    .from(organization)
+    .innerJoin(member, eq(member.organizationId, organization.id))
+    .where(and(eq(member.userId, caller.id), condition));
+}
 
 /**
  * Every data layer function calls this before anything else, except the two
@@ -36,11 +43,10 @@ export async function requireMember(
   const notFound = new Refusal("not found", "Workspace not found.");
   if (!isLinkName(linkName)) throw notFound;
 
-  const [workspace] = await getDatabase()
-    .select(workspaceFields)
-    .from(organization)
-    .innerJoin(member, eq(member.organizationId, organization.id))
-    .where(and(eq(organization.slug, linkName), eq(member.userId, caller.id)));
+  const [workspace] = await workspacesOf(
+    caller,
+    eq(organization.slug, linkName),
+  );
   if (!workspace) throw notFound;
   return workspace;
 }

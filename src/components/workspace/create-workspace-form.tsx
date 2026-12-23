@@ -1,9 +1,10 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Form, TextField } from "@/components/form";
-import { sendChange } from "@/lib/api";
+import { useChange } from "@/lib/use-change";
 import {
   LINK_NAME_MAX_LENGTH,
   linkNameProblem,
@@ -13,6 +14,8 @@ import {
 } from "@/lib/workspace-rules";
 
 export function CreateWorkspaceForm() {
+  const router = useRouter();
+  const create = useChange("POST", "/api/workspaces");
   const [name, setName] = useState("");
   // Follows the name until the User types their own.
   const [ownLinkName, setOwnLinkName] = useState<string>();
@@ -25,11 +28,12 @@ export function CreateWorkspaceForm() {
         const problem =
           workspaceNameProblem(name) ??
           linkNameProblem(linkName) ??
-          (await sendChange("POST", "/api/workspaces", { name, linkName }));
+          (await create({ name, linkName }));
         if (problem) return problem;
-        // A full page load, so coming back here starts with an empty form.
-        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-        window.location.assign(`/${linkName}`);
+        // Next.js keeps this page, so coming back must start with an empty form.
+        setName("");
+        setOwnLinkName(undefined);
+        router.push(`/${linkName}`);
       }}
     >
       <TextField

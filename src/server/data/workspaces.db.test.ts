@@ -84,6 +84,7 @@ test.concurrent.each([
   ["Acme", "api"],
   ["Acme", "sign-in"],
   ["  ", "blank-name"],
+  ["\u200b", "invisible-name"],
   ["a".repeat(61), "long-name"],
   ["null\0byte", "null-byte"],
   [undefined, "no-name"],

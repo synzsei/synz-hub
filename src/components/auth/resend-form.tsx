@@ -2,11 +2,11 @@
 
 import { useState, useSyncExternalStore } from "react";
 
+import { Form, Message, TextField } from "@/components/form";
 import { authClient } from "@/lib/auth-client";
 import { authErrorMessage } from "@/lib/auth-errors";
 import { withReturnPath } from "@/lib/return-path";
 
-import { Form, Message, TextField } from "@/components/form";
 import { readPendingEmail, rememberPendingEmail } from "./pending-email";
 
 const noChanges = () => () => {};

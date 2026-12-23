@@ -1,11 +1,10 @@
 "use client";
 
+import { Form } from "@/components/form";
 import { FieldSeparator } from "@/components/ui/field";
 import { authClient } from "@/lib/auth-client";
 import { authErrorMessage } from "@/lib/auth-errors";
 import { withReturnPath } from "@/lib/return-path";
-
-import { Form } from "@/components/form";
 
 /** Signs up or signs in with Google, whichever applies. */
 export function GoogleSignIn({ returnPath }: { returnPath: string }) {

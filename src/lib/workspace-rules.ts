@@ -72,7 +72,8 @@ const RESERVED_LINK_NAMES = new Set([
 
 /** What's wrong with a Workspace's display name, or null if it's fine. */
 export function workspaceNameProblem(name: string): string | null {
-  if (!name.trim()) return "Enter a name for the Workspace.";
+  // Some characters take up no space, so look for one that can be seen.
+  if (!/[\p{L}\p{N}\p{P}\p{S}]/u.test(name)) return "Enter a name for the Workspace.";
   if (name.trim().length > WORKSPACE_NAME_MAX_LENGTH) {
     return `Use at most ${WORKSPACE_NAME_MAX_LENGTH} characters for the name.`;
   }

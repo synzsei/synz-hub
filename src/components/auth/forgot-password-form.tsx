@@ -2,10 +2,9 @@
 
 import { useState } from "react";
 
+import { Form, Message, TextField } from "@/components/form";
 import { authClient } from "@/lib/auth-client";
 import { authErrorMessage } from "@/lib/auth-errors";
-
-import { Form, Message, TextField } from "@/components/form";
 
 export function ForgotPasswordForm() {
   const [sent, setSent] = useState(false);

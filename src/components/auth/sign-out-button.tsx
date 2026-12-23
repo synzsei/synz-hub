@@ -2,10 +2,9 @@
 
 import { useState } from "react";
 
+import { Message } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
-
-import { Message } from "@/components/form";
 
 export function SignOutButton() {
   const [state, setState] = useState<"idle" | "pending" | "failed">("idle");

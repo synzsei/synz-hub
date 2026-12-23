@@ -1,10 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 
 import { Form, Message, TextField } from "@/components/form";
-import { sendChange } from "@/lib/api";
+import { useChange } from "@/lib/use-change";
 import {
   WORKSPACE_NAME_MAX_LENGTH,
   workspaceNameProblem,
@@ -18,7 +18,10 @@ export function RenameWorkspaceForm({
   linkName: string;
 }) {
   const router = useRouter();
+  const rename = useChange("PATCH", `/api/workspaces/${linkName}`);
   const [saved, setSaved] = useState(false);
+  // Next.js keeps this page after leaving it. Coming back, "saved" is old news.
+  useLayoutEffect(() => () => setSaved(false), []);
 
   return (
     <Form
@@ -27,9 +30,7 @@ export function RenameWorkspaceForm({
         setSaved(false);
         const problem =
           workspaceNameProblem(values.name) ??
-          (await sendChange("PATCH", `/api/workspaces/${linkName}`, {
-            name: values.name,
-          }));
+          (await rename({ name: values.name }));
         if (problem) return problem;
         setSaved(true);
         router.refresh();

@@ -11,22 +11,16 @@ import {
   type Caller,
   requireMember,
   type Workspace,
-  workspaceFields,
+  workspacesOf,
 } from "./membership.ts";
 import { Refusal } from "./refusal.ts";
 
-function validName(input: unknown): string {
-  const name = typeof input === "string" ? input : "";
-  const problem = workspaceNameProblem(name);
+/** Refuses input that breaks a rule. Anything but text counts as empty. */
+function checked(input: unknown, findProblem: (text: string) => string | null) {
+  const text = typeof input === "string" ? input.trim() : "";
+  const problem = findProblem(text);
   if (problem) throw new Refusal("invalid", problem);
-  return name.trim();
-}
-
-function validLinkName(input: unknown): string {
-  const linkName = typeof input === "string" ? input : "";
-  const problem = linkNameProblem(linkName);
-  if (problem) throw new Refusal("invalid", problem);
-  return linkName;
+  return text;
 }
 
 /** Creates a Workspace with the caller as its Owner. */
@@ -34,8 +28,8 @@ export async function createWorkspace(
   caller: Caller,
   input: { name?: unknown; linkName?: unknown },
 ): Promise<void> {
-  const name = validName(input.name);
-  const linkName = validLinkName(input.linkName);
+  const name = checked(input.name, workspaceNameProblem);
+  const linkName = checked(input.linkName, linkNameProblem);
 
   // Better Auth would save the Workspace and its Owner separately. Failing in
   // between would leave a Workspace that nobody can open or delete.
@@ -58,12 +52,10 @@ export async function createWorkspace(
 
 /** The caller's own Workspaces, by name. */
 export async function listWorkspaces(caller: Caller): Promise<Workspace[]> {
-  return getDatabase()
-    .select(workspaceFields)
-    .from(organization)
-    .innerJoin(member, eq(member.organizationId, organization.id))
-    .where(eq(member.userId, caller.id))
-    .orderBy(asc(organization.name), asc(organization.slug));
+  return workspacesOf(caller).orderBy(
+    asc(organization.name),
+    asc(organization.slug),
+  );
 }
 
 export async function getWorkspace(
@@ -88,6 +80,6 @@ export async function renameWorkspace(
   }
   await getDatabase()
     .update(organization)
-    .set({ name: validName(input.name) })
+    .set({ name: checked(input.name, workspaceNameProblem) })
     .where(eq(organization.id, workspace.id));
 }

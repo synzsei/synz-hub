@@ -5,6 +5,7 @@ import type { Page } from "@playwright/test";
 import { seedPassword } from "../src/server/db/seed";
 import {
   expect,
+  field,
   linkFromEmail,
   newEmail,
   signIn,
@@ -15,8 +16,8 @@ import {
 const newLinkName = () => `w-${randomUUID().slice(0, 8)}`;
 
 async function createWorkspace(page: Page, name: string, linkName: string) {
-  await page.getByLabel("Name", { exact: true }).fill(name);
-  await page.getByLabel("Link name").fill(linkName);
+  await field(page, "Name").fill(name);
+  await field(page, "Link name").fill(linkName);
   await page.getByRole("button", { name: "Create Workspace" }).click();
   await expect(page).toHaveURL(`/${linkName}`);
   await expect(page.getByRole("heading", { name })).toBeVisible();
@@ -34,14 +35,14 @@ test("sign up, name a first Workspace, add another, switch and rename", async ({
   ).toBeVisible();
 
   // The link name is suggested from the name.
-  await page.getByLabel("Name", { exact: true }).fill("Dana's Café");
-  await expect(page.getByLabel("Link name")).toHaveValue("danas-cafe");
+  await field(page, "Name").fill("Dana's Café");
+  await expect(field(page, "Link name")).toHaveValue("danas-cafe");
 
   // A page of the app and someone else's link name are both refused.
-  await page.getByLabel("Link name").fill("sign-in");
+  await field(page, "Link name").fill("sign-in");
   await page.getByRole("button", { name: "Create Workspace" }).click();
   await expect(page.getByText("That link name is reserved")).toBeVisible();
-  await page.getByLabel("Link name").fill("acme-studio");
+  await field(page, "Link name").fill("acme-studio");
   await page.getByRole("button", { name: "Create Workspace" }).click();
   await expect(page.getByText("That link name is taken")).toBeVisible();
 
@@ -55,6 +56,8 @@ test("sign up, name a first Workspace, add another, switch and rename", async ({
   await expect(
     page.getByRole("heading", { name: "Create a Workspace" }),
   ).toBeVisible();
+  await expect(field(page, "Name")).toHaveValue("");
+  await expect(field(page, "Link name")).toHaveValue("");
   await createWorkspace(page, "Second Place", second);
 
   await page.getByRole("button", { name: "Switch Workspace" }).click();
@@ -65,13 +68,23 @@ test("sign up, name a first Workspace, add another, switch and rename", async ({
   ).toBeVisible();
 
   await page.getByRole("link", { name: "Settings" }).click();
-  await page.getByLabel("Name", { exact: true }).fill("Better Place");
+  await field(page, "Name").fill("Better Place");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("status")).toContainText("saved");
   await expect(
     page.getByRole("button", { name: "Switch Workspace" }),
   ).toContainText("Better Place");
   await expect(page).toHaveURL(`/${first}/settings`);
+
+  // Next.js keeps pages you leave, so the message must not still be there.
+  await page.getByRole("link", { name: "Your account" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Your account" }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("button", { name: "Save" })).toBeVisible();
+  await expect(field(page, "Name")).toHaveValue("Better Place");
+  await expect(page.getByText("The new name is saved")).toHaveCount(0);
 
   await page.goto("/");
   await expect(

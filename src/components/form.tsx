@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -17,17 +17,21 @@ export function TextField({
   name: string;
   hint?: string;
 }) {
+  // Next.js keeps hidden pages in the document. With the same id, this field
+  // would also get the labels of theirs.
+  const id = useId();
+
   return (
     <Field>
-      <FieldLabel htmlFor={name}>{label}</FieldLabel>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Input
-        id={name}
+        id={id}
         name={name}
         required
-        aria-describedby={hint ? `${name}-hint` : undefined}
+        aria-describedby={hint ? `${id}-hint` : undefined}
         {...props}
       />
-      {hint && <FieldDescription id={`${name}-hint`}>{hint}</FieldDescription>}
+      {hint && <FieldDescription id={`${id}-hint`}>{hint}</FieldDescription>}
     </Field>
   );
 }

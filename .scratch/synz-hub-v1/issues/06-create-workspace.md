@@ -1,6 +1,6 @@
 # 06: Create and switch Workspaces
 
-Status: ready-for-agent
+Status: resolved
 Slice: 2 Workspaces
 Blocked by: 04
 Spec: [spec.md](../spec.md)
@@ -29,5 +29,5 @@ The first use of the data layer. It sets the pattern every later ticket follows.
 - Creating and renaming write to Better Auth's tables directly instead of calling Better Auth, which differs from the spec. Better Auth saves a new Workspace and its Owner separately, so a failure in between would leave a Workspace nobody owns. Tickets 07 and 09 need shared transactions for the same reason.
 - The browser is already refused all of Better Auth's own Workspace, Member and Invitation endpoints, because they would skip the link name rules. That covers one item of ticket 07.
 - The database refuses a second Member for the same User and Workspace, which ticket 08 needs.
-- TanStack Query isn't added yet. Nothing here is read from the browser.
+- Forms send changes with `useChange`, which goes through TanStack Query.
 - Until ticket 08 there are no Invitations, so every User without a Workspace is asked to name one. Ticket 08 has to skip that for someone with an Invitation.
