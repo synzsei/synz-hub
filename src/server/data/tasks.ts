@@ -14,7 +14,7 @@ import {
 } from "../../lib/task-rules.ts";
 import { user } from "../db/auth-schema.ts";
 import { getDatabase } from "../db/index.ts";
-import { project, task, taskKey } from "../db/schema.ts";
+import { project, status, task, taskKey } from "../db/schema.ts";
 import { checked, checkedChoice, checkedId, checkedText } from "./input.ts";
 import {
   type Caller,
@@ -29,6 +29,7 @@ import {
 import { newMentions, peopleMentioned, usersById } from "./mentions.ts";
 import { notify } from "./notifications.ts";
 import {
+  byProjectName,
   type ProjectSummary,
   requireProject,
   type Status,
@@ -155,6 +156,29 @@ async function changeTask<T>(
   }
 }
 
+/** What a list shows of each Task, from a query with its current key and Assignee. */
+const summary = {
+  key: currentKey,
+  title: task.title,
+  statusId: task.statusId,
+  assignee,
+  priority: task.priority,
+  dueDate: task.dueDate,
+  createdAt: task.createdAt,
+  updatedAt: task.updatedAt,
+};
+
+/** Dates as text, the way the browser gets them. */
+const toSummary = <Row extends { createdAt: Date; updatedAt: Date }>({
+  createdAt,
+  updatedAt,
+  ...row
+}: Row) => ({
+  ...row,
+  createdAt: createdAt.toISOString(),
+  updatedAt: updatedAt.toISOString(),
+});
+
 /** A Project's Tasks and the Statuses they're under. */
 export async function listTasks(
   caller: Caller,
@@ -166,16 +190,7 @@ export async function listTasks(
   const [statuses, rows, members] = await Promise.all([
     statusesOf(id),
     getDatabase()
-      .select({
-        key: currentKey,
-        title: task.title,
-        statusId: task.statusId,
-        assignee,
-        priority: task.priority,
-        dueDate: task.dueDate,
-        createdAt: task.createdAt,
-        updatedAt: task.updatedAt,
-      })
+      .select(summary)
       .from(task)
       .innerJoin(taskKey, isCurrentKey)
       .leftJoin(user, eq(user.id, task.assigneeId))
@@ -183,12 +198,79 @@ export async function listTasks(
       .orderBy(asc(boardOrder), asc(task.id)),
     peopleIn(workspace.id),
   ]);
-  const tasks = rows.map(({ createdAt, updatedAt, ...row }) => ({
-    ...row,
-    createdAt: createdAt.toISOString(),
-    updatedAt: updatedAt.toISOString(),
-  }));
-  return { statuses, tasks, members };
+  return { statuses, tasks: rows.map(toSummary), members };
+}
+
+/** A Task in a list that spans Projects. */
+export type MyTask = TaskSummary & {
+  /** The prefix of its Project. */
+  prefix: string;
+};
+
+export type MyTasks = {
+  /** Those that have some of the Tasks, by name. */
+  projects: (ProjectSummary & { statuses: Status[] })[];
+  /** By Project and Status, in Board Order. */
+  tasks: MyTask[];
+  members: Person[];
+};
+
+/** Every Task in the Workspace that's assigned to the caller. */
+export async function listMyTasks(
+  caller: Caller,
+  linkName: string,
+): Promise<MyTasks> {
+  const workspace = await requireMember(caller, linkName);
+  const db = getDatabase();
+  const isMine = and(
+    eq(task.workspaceId, workspace.id),
+    eq(task.assigneeId, caller.id),
+  );
+  const [rows, projects, statuses, members] = await Promise.all([
+    db
+      .select({ ...summary, prefix: project.prefix })
+      .from(task)
+      .innerJoin(taskKey, isCurrentKey)
+      .innerJoin(project, eq(project.id, task.projectId))
+      .innerJoin(status, eq(status.id, task.statusId))
+      .leftJoin(user, eq(user.id, task.assigneeId))
+      .where(isMine)
+      .orderBy(...byProjectName, asc(status.position), asc(boardOrder)),
+    db
+      .selectDistinctOn([sql`lower(${project.name})`, project.prefix], {
+        id: project.id,
+        name: project.name,
+        prefix: project.prefix,
+        color: project.color,
+      })
+      .from(project)
+      .innerJoin(task, eq(task.projectId, project.id))
+      .where(isMine)
+      .orderBy(...byProjectName),
+    db
+      .selectDistinct({
+        id: status.id,
+        name: status.name,
+        category: status.category,
+        position: status.position,
+        projectId: status.projectId,
+      })
+      .from(status)
+      .innerJoin(task, eq(task.projectId, status.projectId))
+      .where(isMine)
+      .orderBy(asc(status.position)),
+    peopleIn(workspace.id),
+  ]);
+  return {
+    projects: projects.map(({ id, ...project }) => ({
+      ...project,
+      statuses: statuses
+        .filter(({ projectId }) => projectId === id)
+        .map(({ id, name, category }) => ({ id, name, category })),
+    })),
+    tasks: rows.map(toSummary),
+    members,
+  };
 }
 
 /** Counts up the Project's Task numbers. None is ever used twice. */

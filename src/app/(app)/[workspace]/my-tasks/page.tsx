@@ -1,0 +1,29 @@
+import type { Metadata } from "next";
+
+import { LiveData } from "@/components/live-data";
+import { MyTasks } from "@/components/task/my-tasks";
+import { apiPaths } from "@/lib/api-paths";
+import { requireUser } from "@/server/auth/session";
+import { listMyTasks } from "@/server/data/tasks";
+import { openWorkspace } from "@/server/workspace-page";
+
+type Props = PageProps<"/[workspace]/my-tasks">;
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { name } = await openWorkspace((await params).workspace);
+  return { title: `My Tasks · ${name}` };
+}
+
+export default async function MyTasksPage({ params }: Props) {
+  const { linkName } = await openWorkspace((await params).workspace);
+  const tasks = await listMyTasks(await requireUser(), linkName);
+
+  return (
+    <>
+      <h1 className="text-2xl font-semibold tracking-tight">My Tasks</h1>
+      <LiveData data={{ [apiPaths.myTasks(linkName)]: tasks }}>
+        <MyTasks linkName={linkName} />
+      </LiveData>
+    </>
+  );
+}

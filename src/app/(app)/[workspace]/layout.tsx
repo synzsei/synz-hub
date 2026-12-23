@@ -63,6 +63,9 @@ async function Header({ params }: Pick<LayoutProps<"/[workspace]">, "params">) {
         />
         <LiveStatus />
         <nav className="ml-auto flex shrink-0 gap-4">
+          <Link className="underline" href={`/${current.linkName}/my-tasks`}>
+            My Tasks
+          </Link>
           <InboxLink linkName={current.linkName} />
           <Link className="underline" href={`/${current.linkName}/members`}>
             Members
