@@ -1,7 +1,14 @@
 import { beforeAll, expect, inject, test, vi } from "vitest";
 
 import {
+  acceptInvitation,
+  invite,
+  listOwnInvitations,
+} from "@/server/data/invitations";
+import { listMembers } from "@/server/data/members";
+import {
   createWorkspace,
+  deleteWorkspace,
   getWorkspace,
   listWorkspaces,
   renameWorkspace,
@@ -12,6 +19,7 @@ import {
   newLinkName,
   newMember,
   newUser,
+  newWorkspace,
 } from "../../../tests/workspaces";
 
 beforeAll(() => {
@@ -114,9 +122,56 @@ test.concurrent(
       (workspace) => renameWorkspace(sam, workspace, { name: "Mine" }),
       // An invalid request must not reveal more than a valid one.
       (workspace) => renameWorkspace(sam, workspace, { name: "" }),
+      (workspace) => deleteWorkspace(sam, workspace, { name: "Dana's" }),
+      (workspace) => deleteWorkspace(sam, workspace, { name: "" }),
     ]);
 
     expect((await getWorkspace(dana, linkName)).name).toBe("Dana's");
     expect(await listWorkspaces(sam)).toMatchObject([{ name: "Sam's" }]);
+  },
+);
+
+test.concurrent(
+  "deleting a Workspace removes everything in it and frees its link name",
+  async () => {
+    const { owner, linkName } = await newWorkspace("Acme Studio");
+    const sam = await newMember(owner, linkName, "admin");
+    const guest = await newUser();
+    await invite(owner, linkName, { email: guest.email, role: "admin" });
+    const [{ id }] = await listOwnInvitations(guest);
+    const other = newLinkName();
+    await createWorkspace(sam, { name: "Sam's", linkName: other });
+
+    await deleteWorkspace(owner, linkName, { name: " Acme Studio " });
+
+    await expect(getWorkspace(owner, linkName)).rejects.toMatchObject({
+      reason: "not found",
+    });
+    expect(await listWorkspaces(sam)).toMatchObject([{ linkName: other }]);
+    expect(await listOwnInvitations(guest)).toEqual([]);
+    await expect(acceptInvitation(guest, id)).rejects.toMatchObject({
+      reason: "not found",
+    });
+    await createWorkspace(guest, { name: "New", linkName });
+    expect(await listMembers(guest, linkName)).toHaveLength(1);
+  },
+);
+
+test.concurrent(
+  "only an Owner can delete a Workspace, after typing its name",
+  async () => {
+    const { owner, linkName } = await newWorkspace("Acme Studio");
+    for (const role of ["admin", "contributor"] as const) {
+      const caller = await newMember(owner, linkName, role);
+      await expect(
+        deleteWorkspace(caller, linkName, { name: "Acme Studio" }),
+      ).rejects.toMatchObject({ reason: "not allowed" });
+    }
+    for (const name of ["acme studio", "Acme", "", undefined]) {
+      await expect(
+        deleteWorkspace(owner, linkName, { name }),
+      ).rejects.toMatchObject({ reason: "invalid" });
+    }
+    expect(await listMembers(owner, linkName)).toHaveLength(3);
   },
 );

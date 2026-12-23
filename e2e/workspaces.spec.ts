@@ -190,3 +190,38 @@ test("signed-out requests are refused, and unknown files don't lead to sign-in",
   const icon = await request.get("/favicon.ico");
   expect(icon.url()).toContain("/favicon.ico");
 });
+
+test("deleting a Workspace sends everyone who had it open somewhere else", async ({
+  page,
+  context,
+}) => {
+  const email = newEmail();
+  const [kept, gone] = [newLinkName(), newLinkName()];
+  await page.goto("/sign-up");
+  await signUp(page, email, "correct-horse");
+  await page.goto(await linkFromEmail(email));
+  await createWorkspace(page, "Kept Place", kept);
+  await page.goto("/new-workspace");
+  await createWorkspace(page, "Gone Place", gone);
+
+  const otherTab = await context.newPage();
+  await otherTab.goto(`/${gone}`);
+  await otherTab.getByRole("link", { name: "Settings" }).click();
+  await expect(
+    otherTab.getByRole("heading", { name: "Delete this Workspace" }),
+  ).toBeVisible();
+
+  await page.getByRole("link", { name: "Settings" }).click();
+  await field(page, "To confirm, type Gone Place").fill("gone place");
+  await page.getByRole("button", { name: "for good" }).click();
+  await expect(page.getByText("name exactly: Gone Place")).toBeVisible();
+  await field(page, "To confirm, type Gone Place").fill("Gone Place");
+  await page.getByRole("button", { name: "for good" }).click();
+  await expect(page).toHaveURL(`/${kept}`);
+
+  await otherTab.getByRole("link", { name: "Members" }).click();
+  await expect(otherTab).toHaveURL(`/${kept}`);
+  await expect(
+    otherTab.getByRole("heading", { name: "Kept Place" }),
+  ).toBeVisible();
+});
