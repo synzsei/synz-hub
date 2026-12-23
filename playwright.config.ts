@@ -19,8 +19,14 @@ export default defineConfig({
   use: { baseURL: url, trace: "retain-on-failure" },
   projects: [
     { name: "chromium", grepInvert: /@alone/, use: chrome },
-    // Tests of how fast something is, once nothing else runs beside them.
-    { name: "alone", grep: /@alone/, use: chrome, dependencies: ["chromium"] },
+    // Tests of how fast something is, once nothing else runs beside them. A
+    // trace copies the whole page at every step, which would be measured too.
+    {
+      name: "alone",
+      grep: /@alone/,
+      use: { ...chrome, trace: "off" },
+      dependencies: ["chromium"],
+    },
   ],
   webServer: {
     command: "node --env-file-if-exists=.env scripts/e2e-server.ts",
