@@ -31,7 +31,10 @@ type Props = { linkName: string; taskKey: string; viewer: Person };
 
 /** A Task's own page. Each field is edited and saved by itself. */
 export function TaskView({ linkName, taskKey, viewer }: Props) {
-  const task = useLive<Task>(apiPaths.task(linkName, taskKey));
+  const task = {
+    ...useLive<Task>(apiPaths.task(linkName, taskKey)),
+    openAs: taskKey,
+  };
 
   const { isArchived } = task.project;
 
