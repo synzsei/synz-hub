@@ -36,6 +36,9 @@ test("drag Tasks on the board, and see the same order after a refresh", async ({
   await drag(page, cards(page, "Todo").first(), cards(page, "Todo").last(), 40);
   await page.mouse.up();
   await expect(cards(page, "Todo")).toHaveText(["Two", "Three", "One"]);
+  // Letting go of a card isn't a click on it.
+  await page.waitForTimeout(500);
+  await expect(page).toHaveURL(`/${linkName}/projects/PLANT`);
 
   // To an empty column, and then above the Task that's there. The next column
   // is all in view, so the board doesn't scroll sideways meanwhile.
