@@ -1,5 +1,6 @@
 import {
   EMAIL_UNAVAILABLE,
+  GOOGLE_EMAIL_NOT_VERIFIED,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
 } from "./auth-rules";
@@ -16,16 +17,19 @@ const MESSAGES: Record<string, string> = {
   [EMAIL_UNAVAILABLE.code]: EMAIL_UNAVAILABLE.message,
 };
 
-const EMAIL_NOT_VERIFIED_BY_GOOGLE =
+const NOT_VERIFIED_MESSAGE =
   "Google hasn't verified that email address. Use your email and a password instead.";
 
 /** Reasons Google sign-in can fail, as they appear in the sign-in address. */
 const GOOGLE_MESSAGES: Record<string, string> = {
   access_denied:
     "You canceled signing in with Google. Try again, or use your email.",
-  email_not_verified: EMAIL_NOT_VERIFIED_BY_GOOGLE,
+  [GOOGLE_EMAIL_NOT_VERIFIED]: NOT_VERIFIED_MESSAGE,
   // The same problem, when the email already belongs to a User.
-  account_not_linked: EMAIL_NOT_VERIFIED_BY_GOOGLE,
+  account_not_linked: NOT_VERIFIED_MESSAGE,
+  // Better Auth allows five minutes. A second try in another tab also ends
+  // the first one.
+  state_mismatch: "Signing in with Google took too long. Please try again.",
 };
 
 /** Anything can be typed in the address bar, so unknown codes aren't shown. */

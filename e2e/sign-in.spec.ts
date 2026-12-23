@@ -140,3 +140,9 @@ test("canceling at Google returns to sign-in with a message", async ({
     "/sign-up?next=%2Faccount",
   );
 });
+
+test("returning from Google too late says so", async ({ page }) => {
+  await page.goto("/api/auth/callback/google?error=access_denied&state=old");
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByText("took too long")).toBeVisible();
+});

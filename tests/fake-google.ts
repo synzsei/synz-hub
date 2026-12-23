@@ -12,7 +12,18 @@ const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const encode = (value: object) =>
   Buffer.from(JSON.stringify(value)).toString("base64url");
 
-export const codeFor = (profile: GoogleProfile) => encode(profile);
+/** Where Google sends someone from its page once they sign in or cancel. */
+export function answerFromGoogle(
+  googleUrl: string,
+  answer: GoogleProfile | "cancel",
+): string {
+  const asked = new URL(googleUrl).searchParams;
+  const back = new URL(asked.get("redirect_uri")!);
+  back.searchParams.set("state", asked.get("state")!);
+  if (answer === "cancel") back.searchParams.set("error", "access_denied");
+  else back.searchParams.set("code", encode(answer));
+  return back.href;
+}
 
 /** Answers requests for Google's tokens, and passes on all others. */
 export function withFakeGoogle(realFetch: typeof fetch): typeof fetch {

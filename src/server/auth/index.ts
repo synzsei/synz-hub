@@ -6,6 +6,7 @@ import { and, eq } from "drizzle-orm";
 
 import {
   EMAIL_UNAVAILABLE,
+  GOOGLE_EMAIL_NOT_VERIFIED,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
 } from "../../lib/auth-rules.ts";
@@ -46,8 +47,8 @@ function createAuth() {
   // Signing up again, or signing in with Google, replaces a User whose email
   // was never verified. Links in earlier emails belong to the deleted User and
   // stop working, so a link can only ever activate the password from its own
-  // sign-up. Otherwise someone could sign up with your email first, and keep
-  // their password on the account once you verified it.
+  // sign-up. Otherwise someone could sign up with your email first, and still
+  // get in with their password once you verified it.
   const deleteUnverifiedUser = (email: string) =>
     database
       .delete(authSchema.user)
@@ -123,7 +124,7 @@ function createAuth() {
           source.action !== "sign-in" &&
           !user.emailVerified
         ) {
-          return { error: "email_not_verified" };
+          return { error: GOOGLE_EMAIL_NOT_VERIFIED };
         }
       },
     },

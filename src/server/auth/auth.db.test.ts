@@ -8,7 +8,7 @@ import { seedDatabase, seedPassword, seedUsers } from "@/server/db/seed";
 import type { Email } from "@/server/email";
 
 import {
-  codeFor,
+  answerFromGoogle,
   type GoogleProfile,
   withFakeGoogle,
 } from "../../../tests/fake-google";
@@ -71,24 +71,17 @@ const googleProfile = (email: string): GoogleProfile => ({
   name: "Test",
 });
 
-/** Goes to Google and comes back with what Google would add to the address. */
-async function viaGoogle(answer: Record<string, string>) {
+/** Goes to Google and back. */
+async function signInWithGoogle(answer: GoogleProfile | "cancel") {
   const start = await call("sign-in/social", {
     provider: "google",
     callbackURL: "/account",
     errorCallbackURL: "/sign-in?next=%2Faccount",
   });
-  const google = new URL(start.body.url);
-  expect(google.origin).toBe("https://accounts.google.com");
-  const back = new URL(google.searchParams.get("redirect_uri")!);
-  back.searchParams.set("state", google.searchParams.get("state")!);
-  for (const [key, value] of Object.entries(answer)) {
-    back.searchParams.set(key, value);
-  }
-  return call(back.href, undefined, start.cookie);
+  expect(new URL(start.body.url).origin).toBe("https://accounts.google.com");
+  const back = answerFromGoogle(start.body.url, answer);
+  return call(back, undefined, start.cookie);
 }
-const signInWithGoogle = (profile: GoogleProfile) =>
-  viaGoogle({ code: codeFor(profile) });
 const userId = async (cookie: string) =>
   (await call("get-session", undefined, cookie)).body?.user.id;
 
@@ -295,7 +288,7 @@ test.concurrent(
 );
 
 test.concurrent("canceling at Google returns to sign-in", async () => {
-  const canceled = await viaGoogle({ error: "access_denied" });
+  const canceled = await signInWithGoogle("cancel");
   expect(canceled.location).toBe(
     "/sign-in?next=%2Faccount&error=access_denied",
   );
