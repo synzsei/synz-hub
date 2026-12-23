@@ -48,18 +48,43 @@ export async function listMembers(
   return membersOf(id);
 }
 
-/** Refuses to take away the Role of the only Owner. */
-function requireAnotherOwner(members: Member[], target: Member) {
+/** Refuses to leave the Workspace without an Owner. */
+function requireAnotherOwner(
+  members: Member[],
+  target: Member,
+  advice = "Make someone else an Owner first.",
+) {
   const isOnlyOwner =
     target.role === "owner" &&
     members.filter(({ role }) => role === "owner").length === 1;
   if (isOnlyOwner) {
     throw new Refusal(
       "not allowed",
-      "A Workspace needs at least one Owner. Make someone else an Owner first.",
+      `A Workspace needs at least one Owner. ${advice}`,
     );
   }
 }
+
+/** The Workspace's Members, and the one to change. */
+async function findMember(
+  tx: Transaction,
+  workspaceId: string,
+  userId: string,
+) {
+  const members = await membersOf(workspaceId, tx);
+  const target = members.find((member) => member.userId === userId);
+  if (!target) {
+    throw new Refusal(
+      "not found",
+      "That person isn't a Member of this Workspace.",
+    );
+  }
+  return { members, target };
+}
+
+/** A Member is one User in one Workspace, whatever Better Auth's row id is. */
+const isMember = (workspaceId: string, userId: string) =>
+  and(eq(member.organizationId, workspaceId), eq(member.userId, userId));
 
 /** Gives a Member another Role. */
 export async function changeRole(
@@ -71,26 +96,37 @@ export async function changeRole(
   await changeMembership(caller, linkName, async (tx, workspace) => {
     requireManager(workspace.role);
     const role = checkedRole(input.role);
-
-    const members = await membersOf(workspace.id, tx);
-    const target = members.find((member) => member.userId === userId);
-    if (!target) {
-      throw new Refusal(
-        "not found",
-        "That person isn't a Member of this Workspace.",
-      );
-    }
+    const { members, target } = await findMember(tx, workspace.id, userId);
     requireManager(workspace.role, target.role, role);
     if (role !== "owner") requireAnotherOwner(members, target);
 
     await tx
       .update(member)
       .set({ role })
-      .where(
-        and(
-          eq(member.organizationId, workspace.id),
-          eq(member.userId, target.userId),
-        ),
-      );
+      .where(isMember(workspace.id, target.userId));
+  });
+}
+
+/**
+ * Takes a Member out of the Workspace. Callers can always remove themselves,
+ * which is how they leave.
+ */
+export async function removeMember(
+  caller: Caller,
+  linkName: string,
+  userId: string,
+): Promise<void> {
+  await changeMembership(caller, linkName, async (tx, workspace) => {
+    const isLeaving = userId === caller.id;
+    if (!isLeaving) requireManager(workspace.role);
+    const { members, target } = await findMember(tx, workspace.id, userId);
+    if (!isLeaving) requireManager(workspace.role, target.role);
+    requireAnotherOwner(
+      members,
+      target,
+      "Make someone else an Owner first, or delete the Workspace.",
+    );
+
+    await tx.delete(member).where(isMember(workspace.id, target.userId));
   });
 }

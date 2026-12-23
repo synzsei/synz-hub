@@ -1,6 +1,7 @@
 "use client";
 
 import { Message } from "@/components/form";
+import { ConfirmButton } from "@/components/confirm-button";
 import { RoleMenu } from "@/components/workspace/role-menu";
 import { aRole, type Role, roleNames } from "@/lib/permissions";
 import { useAction } from "@/lib/use-change";
@@ -20,6 +21,8 @@ export function MemberList({
   managed: Role[];
 }) {
   const { run, pending, outcome } = useAction();
+  const path = (userId: string) =>
+    `/api/workspaces/${linkName}/members/${userId}`;
 
   return (
     <>
@@ -48,7 +51,7 @@ export function MemberList({
                   run(
                     {
                       method: "PATCH",
-                      path: `/api/workspaces/${linkName}/members/${userId}`,
+                      path: path(userId),
                       fields: { role: chosen },
                     },
                     `${name} is now ${aRole[chosen]}.`,
@@ -57,6 +60,34 @@ export function MemberList({
               />
             ) : (
               <p className="text-sm">{roleNames[role]}</p>
+            )}
+            {userId === ownId ? (
+              <ConfirmButton
+                title="Leave this Workspace?"
+                description="You'll lose access right away. To come back, you need a new Invitation."
+                confirmLabel="Leave Workspace"
+                onConfirm={() =>
+                  run({ method: "DELETE", path: path(userId) }, { goTo: "/" })
+                }
+              >
+                Leave
+              </ConfirmButton>
+            ) : (
+              managed.includes(role) && (
+                <ConfirmButton
+                  title={`Remove ${name} from this Workspace?`}
+                  description="They'll lose access right away. Their name stays on what they did here, and you can invite them back."
+                  confirmLabel="Remove Member"
+                  onConfirm={() =>
+                    run(
+                      { method: "DELETE", path: path(userId) },
+                      `${name} is no longer a Member.`,
+                    )
+                  }
+                >
+                  Remove<span className="sr-only"> {name}</span>
+                </ConfirmButton>
+              )
             )}
           </li>
         ))}

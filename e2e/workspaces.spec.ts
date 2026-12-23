@@ -1,3 +1,5 @@
+import type { Locator } from "@playwright/test";
+
 import { seedPassword } from "../src/server/db/seed";
 import {
   createWorkspace,
@@ -134,7 +136,8 @@ test("an Admin or Owner changes Roles on the Members page, and others only see t
 }) => {
   const alex = page.getByRole("listitem").filter({ hasText: "Alex" });
   const dana = page.getByRole("listitem").filter({ hasText: "Dana" });
-  const role = page.getByRole("button", { name: "Change the Role of" });
+  const roleOf = (row: Locator) =>
+    row.getByRole("button", { name: "Change the Role of" });
 
   // Sam is an Admin here, so an Owner is out of reach.
   await page.goto("/sign-in?next=%2Facme-studio");
@@ -143,7 +146,7 @@ test("an Admin or Owner changes Roles on the Members page, and others only see t
   await expect(page.getByRole("heading", { name: "Members" })).toBeVisible();
   await expect(dana).toContainText("Owner");
   await expect(dana.getByRole("button")).toHaveCount(0);
-  await alex.getByRole("button").click();
+  await roleOf(alex).click();
   await expect(page.getByRole("menuitemradio")).toHaveText([
     "Admin",
     "Contributor",
@@ -151,18 +154,18 @@ test("an Admin or Owner changes Roles on the Members page, and others only see t
 
   // Sam is the only Owner here.
   await page.goto("/side-project/members");
-  await alex.getByRole("button").click();
+  await roleOf(alex).click();
   await page.getByRole("menuitemradio", { name: "Admin" }).click();
   await expect(page.getByText("Alex Lindqvist is now an Admin.")).toBeVisible();
-  await expect(alex.getByRole("button")).toHaveText(/Admin$/);
+  await expect(roleOf(alex)).toHaveText(/Admin$/);
   await page.reload();
-  await expect(alex.getByRole("button")).toHaveText(/Admin$/);
+  await expect(roleOf(alex)).toHaveText(/Admin$/);
 
   const sam = page.getByRole("listitem").filter({ hasText: "(you)" });
-  await sam.getByRole("button").click();
+  await roleOf(sam).click();
   await page.getByRole("menuitemradio", { name: "Contributor" }).click();
   await expect(page.getByText("needs at least one Owner")).toBeVisible();
-  await expect(sam.getByRole("button")).toHaveText(/Owner$/);
+  await expect(roleOf(sam)).toHaveText(/Owner$/);
 
   await page.goto("/account");
   await page.getByRole("button", { name: "Sign out" }).click();
@@ -170,7 +173,10 @@ test("an Admin or Owner changes Roles on the Members page, and others only see t
   await page.goto("/sign-in?next=%2Facme-studio%2Fmembers");
   await signIn(page, "alex@example.com", seedPassword);
   await expect(page.getByRole("listitem")).toHaveCount(3);
-  await expect(role).toHaveCount(0);
+  // Their own "Leave" is the only control.
+  await expect(page.getByRole("listitem").getByRole("button")).toHaveText([
+    "Leave",
+  ]);
 });
 
 test("signed-out requests are refused, and unknown files don't lead to sign-in", async ({

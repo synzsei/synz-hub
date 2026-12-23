@@ -9,7 +9,7 @@ import {
   test,
 } from "./fixtures";
 
-test("invite someone new, who signs up and joins", async ({
+test("invite someone new, who joins, is removed, comes back and leaves", async ({
   page,
   browser,
 }) => {
@@ -59,12 +59,37 @@ test("invite someone new, who signs up and joins", async ({
   await expect(guestPage).toHaveURL(`/${linkName}`);
   await guestPage.goto(link);
   await expect(guestPage).toHaveURL(`/${linkName}`);
-  await context.close();
 
   await page.goto(`/${linkName}/members`);
   await expect(page.getByText("No pending Invitations.")).toBeVisible();
   const member = page.getByRole("listitem").filter({ hasText: guest });
-  await expect(member.getByRole("button")).toHaveText(/Admin$/);
+  await expect(member.getByRole("button", { name: "Role" })).toHaveText(
+    /Admin$/,
+  );
+
+  // Removed, they lose access on their next click in a page that's still open.
+  await member.getByRole("button", { name: "Remove" }).click();
+  await page.getByRole("button", { name: "Remove Member" }).click();
+  await expect(page.getByText("is no longer a Member")).toBeVisible();
+  await expect(member).toHaveCount(0);
+  await guestPage.getByRole("link", { name: "Settings" }).click();
+  await expect(
+    guestPage.getByRole("heading", { name: "Page not found" }),
+  ).toBeVisible();
+
+  // Invited back, they're in the list again, and then leave by themselves.
+  await field(page, "Email").fill(guest);
+  await page.getByRole("button", { name: "Send Invitation" }).click();
+  await guestPage.goto(await linkFromEmail(guest, 3));
+  await guestPage.getByRole("button", { name: "Join Workspace" }).click();
+  await expect(guestPage).toHaveURL(`/${linkName}`);
+  await guestPage.getByRole("link", { name: "Members" }).click();
+  await guestPage.getByRole("button", { name: "Leave" }).click();
+  await guestPage.getByRole("button", { name: "Leave Workspace" }).click();
+  await expect(
+    guestPage.getByRole("heading", { name: "Name your first Workspace" }),
+  ).toBeVisible();
+  await context.close();
 });
 
 test("a canceled Invitation says so", async ({ page, browser }) => {

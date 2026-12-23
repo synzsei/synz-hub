@@ -44,7 +44,8 @@ export function useChange(method: Method, path: string) {
 
 /**
  * For buttons and menus. `run` makes one change at a time, then loads the
- * page's data again. `outcome` says how the last one went.
+ * page's data again. `outcome` says how the last one went. `done` is what to
+ * say once it worked, or the page to go to if this one is gone.
  */
 export function useAction() {
   const router = useRouter();
@@ -57,7 +58,7 @@ export function useAction() {
   // Next.js keeps this page after leaving it. Coming back, this is old news.
   useLayoutEffect(() => () => setOutcome(undefined), []);
 
-  function run(change: Change, done: string) {
+  function run(change: Change, done: string | { goTo: string }) {
     if (pending) return;
     setOutcome(undefined);
     startTransition(async () => {
@@ -65,11 +66,10 @@ export function useAction() {
       // The pending state lasts until the page shows the new data. That's also
       // loaded after a refusal, since the page may have been out of date.
       startTransition(() => {
-        setOutcome(
-          problem
-            ? { kind: "error", text: problem }
-            : { kind: "info", text: done },
-        );
+        if (problem) setOutcome({ kind: "error", text: problem });
+        else if (typeof done === "string") {
+          setOutcome({ kind: "info", text: done });
+        } else router.replace(done.goTo);
         router.refresh();
       });
     });
