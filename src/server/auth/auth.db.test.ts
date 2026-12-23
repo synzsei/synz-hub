@@ -7,6 +7,12 @@ import { user } from "@/server/db/auth-schema";
 import { seedDatabase, seedPassword, seedUsers } from "@/server/db/seed";
 import type { Email } from "@/server/email";
 
+import {
+  answerFromGoogle,
+  type GoogleProfile,
+  withFakeGoogle,
+} from "../../../tests/fake-google";
+
 const sent = vi.hoisted((): Email[] => []);
 vi.mock("@/server/email", async (importActual) => ({
   ...(await importActual<typeof import("@/server/email")>()),
@@ -19,6 +25,9 @@ beforeAll(() => {
   vi.stubEnv("DATABASE_URL", inject("databaseUrl"));
   vi.stubEnv("BETTER_AUTH_URL", APP);
   vi.stubEnv("BETTER_AUTH_SECRET", "only-for-tests-0123456789-abcdefghij");
+  vi.stubEnv("GOOGLE_CLIENT_ID", "test-client");
+  vi.stubEnv("GOOGLE_CLIENT_SECRET", "test-secret");
+  vi.stubGlobal("fetch", withFakeGoogle(fetch));
 });
 
 async function call(path: string, body?: object, cookie?: string) {
@@ -54,6 +63,27 @@ const emailsTo = (email: string) => sent.filter(({ to }) => to === email);
 const linkIn = (email: Email) => email.text.match(/https?:\S+\/api\/\S+/)![0];
 const isSignedIn = async (cookie: string) =>
   Boolean((await call("get-session", undefined, cookie)).body);
+
+const googleProfile = (email: string): GoogleProfile => ({
+  sub: crypto.randomUUID(),
+  email,
+  email_verified: true,
+  name: "Test",
+});
+
+/** Goes to Google and back. */
+async function signInWithGoogle(answer: GoogleProfile | "cancel") {
+  const start = await call("sign-in/social", {
+    provider: "google",
+    callbackURL: "/account",
+    errorCallbackURL: "/sign-in?next=%2Faccount",
+  });
+  expect(new URL(start.body.url).origin).toBe("https://accounts.google.com");
+  const back = answerFromGoogle(start.body.url, answer);
+  return call(back, undefined, start.cookie);
+}
+const userId = async (cookie: string) =>
+  (await call("get-session", undefined, cookie)).body?.user.id;
 
 async function verifiedUser(password: string) {
   const email = newEmail();
@@ -174,6 +204,100 @@ test.concurrent("another site can't act for a signed-in User", async () => {
   );
   expect(forged.status).toBe(403);
   expect(await isSignedIn(cookie)).toBe(true);
+});
+
+test.concurrent("a User can sign up and sign in with Google", async () => {
+  const profile = googleProfile(newEmail());
+
+  const first = await signInWithGoogle(profile);
+  expect(first.location).toBe("/account");
+  const id = await userId(first.cookie);
+  expect(id).toBeTruthy();
+
+  const again = await signInWithGoogle(profile);
+  expect(await userId(again.cookie)).toBe(id);
+});
+
+test.concurrent(
+  "email first, then Google with the same verified email, is one User",
+  async () => {
+    const email = await verifiedUser("first-password");
+    const byEmail = await signIn(email, "first-password");
+    const byGoogle = await signInWithGoogle(googleProfile(email));
+
+    expect(await userId(byGoogle.cookie)).toBeTruthy();
+    expect(await userId(byGoogle.cookie)).toBe(await userId(byEmail.cookie));
+    expect((await signIn(email, "first-password")).status).toBe(200);
+  },
+);
+
+test.concurrent(
+  "Google replaces a sign-up whose email was never verified",
+  async () => {
+    const email = newEmail();
+    await signUp(email, "strangers-password");
+    const strangersLink = linkIn(emailsTo(email)[0]);
+
+    const owner = await signInWithGoogle(googleProfile(email));
+    expect(owner.location).toBe("/account");
+    expect(await isSignedIn(owner.cookie)).toBe(true);
+
+    expect((await signIn(email, "strangers-password")).status).toBe(401);
+    const old = await call(strangersLink);
+    expect(old.cookie).toBe("");
+    expect(old.location).toContain("error=");
+  },
+);
+
+test.concurrent(
+  "an email Google hasn't verified can't sign up or sign in",
+  async () => {
+    const claim = async (email: string) => {
+      const profile = { ...googleProfile(email), email_verified: false };
+      const refused = await signInWithGoogle(profile);
+      expect(refused.cookie).not.toContain("session_token");
+      expect(refused.location).toMatch(
+        /^\/sign-in\?.*error=(email_not_verified|account_not_linked)\b/,
+      );
+      return profile;
+    };
+    await claim(await verifiedUser("first-password"));
+
+    // The email's owner signing up later must not let the stranger in.
+    const email = newEmail();
+    const stranger = await claim(email);
+    await signUp(email, "owners-password");
+    await call(linkIn(emailsTo(email)[0]));
+    const retry = await signInWithGoogle(stranger);
+    expect(retry.cookie).not.toContain("session_token");
+    expect((await signIn(email, "owners-password")).status).toBe(200);
+  },
+);
+
+test.concurrent(
+  "an unverified Google email leaves an unfinished sign-up alone",
+  async () => {
+    const email = newEmail();
+    await signUp(email, "owners-password");
+    await signInWithGoogle({ ...googleProfile(email), email_verified: false });
+
+    const verified = await call(linkIn(emailsTo(email)[0]));
+    expect(await isSignedIn(verified.cookie)).toBe(true);
+    expect((await signIn(email, "owners-password")).status).toBe(200);
+  },
+);
+
+test.concurrent("canceling at Google returns to sign-in", async () => {
+  const canceled = await signInWithGoogle("cancel");
+  expect(canceled.location).toBe(
+    "/sign-in?next=%2Faccount&error=access_denied",
+  );
+  expect(canceled.cookie).not.toContain("session_token");
+});
+
+test.concurrent("a stale Google link returns to sign-in", async () => {
+  const stale = await call("callback/google?code=old&state=unknown");
+  expect(stale.location).toBe(`${APP}/sign-in?error=state_mismatch`);
 });
 
 test.concurrent(

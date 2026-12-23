@@ -40,7 +40,14 @@ try {
 
   app = spawn(
     process.execPath,
-    ["node_modules/next/dist/bin/next", "start", "--port", "3100"],
+    [
+      "--import",
+      "./tests/use-fake-google.ts",
+      "node_modules/next/dist/bin/next",
+      "start",
+      "--port",
+      "3100",
+    ],
     { stdio: "inherit", env: { ...process.env, DATABASE_URL: database.url } },
   );
   app.on("exit", (code) => void stop(code ?? 1));

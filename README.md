@@ -23,6 +23,8 @@ Open http://localhost:3000. http://localhost:3000/api/health shows whether the d
 
 You can also sign up. No email is sent outside production: the link is printed in the terminal running `pnpm dev`.
 
+To use Google sign-in, set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` to those of a Google OAuth client that allows the redirect address `http://localhost:3000/api/auth/callback/google`. Without them, the Google button is hidden. Vercel previews don't have them, because their addresses change and Google only accepts fixed ones.
+
 ## Checks
 
 | Command | What it does |

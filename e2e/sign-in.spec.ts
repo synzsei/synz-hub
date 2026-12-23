@@ -1,5 +1,8 @@
+import { randomUUID } from "node:crypto";
+
 import {
   expect,
+  googleAnswers,
   linkFromEmail,
   newEmail,
   signIn,
@@ -101,4 +104,45 @@ test("a broken verification link offers a new one", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Send another email" }),
   ).toBeVisible();
+});
+
+test("sign up with Google and return to the page you wanted", async ({
+  page,
+}) => {
+  const email = newEmail();
+  await googleAnswers(page, {
+    sub: randomUUID(),
+    email,
+    email_verified: true,
+    name: "Dana Test",
+  });
+
+  await page.goto("/account");
+  await page.getByRole("link", { name: "Sign up" }).click();
+  await expect(page.getByRole("heading", { name: "Sign up" })).toBeVisible();
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+
+  await expect(page).toHaveURL("/account");
+  await expect(page.getByText(email)).toBeVisible();
+});
+
+test("canceling at Google returns to sign-in with a message", async ({
+  page,
+}) => {
+  await googleAnswers(page, "cancel");
+  await page.goto("/sign-in?next=%2Faccount");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByText("You canceled signing in")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Sign up" })).toHaveAttribute(
+    "href",
+    "/sign-up?next=%2Faccount",
+  );
+});
+
+test("returning from Google too late says so", async ({ page }) => {
+  await page.goto("/api/auth/callback/google?error=access_denied&state=old");
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByText("took too long")).toBeVisible();
 });

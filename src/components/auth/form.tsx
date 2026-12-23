@@ -55,10 +55,12 @@ export function Message({
  */
 export function AuthForm({
   submitLabel,
+  submitVariant,
   onSubmit,
   children,
 }: {
-  submitLabel: string;
+  submitLabel: React.ReactNode;
+  submitVariant?: React.ComponentProps<typeof Button>["variant"];
   onSubmit: (values: Record<string, string>) => Promise<string | void>;
   children?: React.ReactNode;
 }) {
@@ -88,7 +90,7 @@ export function AuthForm({
     <form method="post" onSubmit={submit} className="flex flex-col gap-4">
       {error && <Message kind="error">{error}</Message>}
       {children}
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" variant={submitVariant} disabled={pending}>
         {pending ? "One moment…" : submitLabel}
       </Button>
     </form>
