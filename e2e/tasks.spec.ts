@@ -4,6 +4,7 @@ test("create, edit and move a Task", async ({ page }) => {
   const linkName = await newWorkspace(page);
   await createProject(page, linkName, "Planting", "PLANT");
 
+  await page.getByRole("button", { name: "List" }).click();
   await field(page, "New Task").fill("Dig the beds");
   await page.getByRole("button", { name: "Add Task" }).click();
   const todo = page.getByRole("region", { name: "Todo" });

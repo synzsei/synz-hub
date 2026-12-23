@@ -553,3 +553,87 @@ test.concurrent(
     });
   },
 );
+
+/** A Project with Tasks 1 to 4 under Todo, and a function to place them. */
+async function fourTasks() {
+  const { owner, linkName, prefix } = await newProject();
+  for (const title of ["One", "Two", "Three", "Four"]) {
+    await createTask(owner, linkName, prefix, { title });
+  }
+  const { statuses } = await listTasks(owner, linkName, prefix);
+  return {
+    owner,
+    linkName,
+    board: () => board(owner, linkName, prefix),
+    place: (key: string, status: string, above?: string, below?: string) =>
+      editTask(owner, linkName, key, {
+        statusId: statuses.find(({ name }) => name === status)!.id,
+        above: above ?? null,
+        below: below ?? null,
+      }),
+  };
+}
+
+test.concurrent("Tasks are placed between others", async () => {
+  const { owner, linkName, board, place } = await fourTasks();
+  await place("WEB-4", "Todo", "WEB-1", "WEB-2");
+  await place("WEB-1", "Todo", "WEB-3");
+  expect(await board()).toEqual({
+    Todo: ["WEB-4", "WEB-2", "WEB-3", "WEB-1"],
+  });
+
+  await place("WEB-2", "Done");
+  await place("WEB-3", "Done", undefined, "WEB-2");
+  await place("WEB-1", "Done", "WEB-3", "WEB-2");
+  expect(await board()).toEqual({
+    Todo: ["WEB-4"],
+    Done: ["WEB-3", "WEB-1", "WEB-2"],
+  });
+
+  // Only a new Status is an Activity Entry. Reordering isn't.
+  expect(await listActivity(owner, linkName, "WEB-1")).toMatchObject([
+    { field: "created" },
+    { field: "status", newValue: "Done" },
+  ]);
+  expect(await listActivity(owner, linkName, "WEB-4")).toHaveLength(1);
+});
+
+test.concurrent(
+  "a place next to a Task that moved away still works",
+  async () => {
+    const { board, place } = await fourTasks();
+    await place("WEB-2", "Done");
+    await place("WEB-1", "Todo", "WEB-2", "WEB-4");
+    await place("WEB-4", "Todo", "WEB-2");
+    expect(await board()).toEqual({
+      Todo: ["WEB-3", "WEB-1", "WEB-4"],
+      Done: ["WEB-2"],
+    });
+  },
+);
+
+test.concurrent(
+  "people moving Tasks at once never lose, duplicate or tie one",
+  async () => {
+    await severalTimes(async () => {
+      const { board, place } = await fourTasks();
+      await Promise.all([
+        place("WEB-1", "Todo", "WEB-2", "WEB-3"),
+        place("WEB-4", "Todo", "WEB-2", "WEB-3"),
+        place("WEB-2", "Done"),
+        place("WEB-3", "Done"),
+        place("WEB-1", "In Review"),
+      ]);
+      const placed = await board();
+      expect(Object.values(placed).flat().toSorted()).toEqual([
+        "WEB-1",
+        "WEB-2",
+        "WEB-3",
+        "WEB-4",
+      ]);
+      // Tasks that share a place could swap whenever one of them changes.
+      const again = await board();
+      expect(again).toEqual(placed);
+    });
+  },
+);
