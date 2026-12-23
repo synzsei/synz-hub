@@ -9,7 +9,12 @@ import { type Comment, listTimeline } from "@/server/data/timeline";
 import { getDatabase } from "@/server/db";
 import { user } from "@/server/db/auth-schema";
 
-import { newMember, newProject, newUser } from "../../../tests/workspaces";
+import {
+  newMember,
+  newProject,
+  newUser,
+  severalTimes,
+} from "../../../tests/workspaces";
 
 beforeAll(() => {
   vi.stubEnv("DATABASE_URL", inject("databaseUrl"));
@@ -126,3 +131,20 @@ test.concurrent("Mentions show a new name, and none once deleted", async () => {
   await db.delete(user).where(eq(user.id, sam.id));
   expect(await comments()).toMatchObject([{ text: at(sam), mentions: [] }]);
 });
+
+test.concurrent("mentioning a Task's Assignee while they're removed", () =>
+  severalTimes(async () => {
+    const { owner, sam, linkName } = await setup();
+    await editTask(owner, linkName, "WEB-1", { assigneeId: sam.id });
+    const [edited, removed] = await Promise.allSettled([
+      editTask(owner, linkName, "WEB-1", { description: at(sam) }),
+      removeMember(owner, linkName, sam.id),
+    ]);
+    // One waits for the other, so neither fails for a reason nobody can see.
+    expect(removed.status).toBe("fulfilled");
+    if (edited.status === "rejected") {
+      expect(edited.reason).toMatchObject({ reason: "invalid" });
+    }
+    expect((await getTask(owner, linkName, "WEB-1")).assignee).toBeNull();
+  }),
+);

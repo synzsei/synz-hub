@@ -47,6 +47,7 @@ async function requireComment(
   id: string,
 ) {
   const workspace = await requireMember(caller, linkName);
+  requireAction(workspace, "write comments");
   const { id: taskId, projectId } = await requireTask(workspace, key);
   const [found] = isId(id)
     ? await getDatabase()
@@ -85,6 +86,8 @@ export async function editComment(
     throw new Refusal("not allowed", "You can only edit your own Comments.");
   }
   const text = checkedText(input.text, commentProblem);
+  // Then it isn't edited, and shouldn't say so.
+  if (text === before) return;
   await getDatabase().transaction(async (tx) => {
     await requireEditable(tx, projectId);
     const mentioned = await newMentions(tx, workspace, text, before);
