@@ -36,10 +36,15 @@ async function requireComment(
   id: string,
 ) {
   const workspace = await requireMember(caller, linkName);
+  requireAction(workspace, "write comments");
   const { id: taskId } = await requireTask(workspace, key);
   const [found] = isId(id)
     ? await getDatabase()
-        .select({ id: comment.id, authorId: comment.authorId })
+        .select({
+          id: comment.id,
+          authorId: comment.authorId,
+          text: comment.text,
+        })
         .from(comment)
         .where(and(eq(comment.id, id), eq(comment.taskId, taskId)))
     : [];
@@ -55,19 +60,21 @@ export async function editComment(
   commentId: string,
   input: { text?: unknown },
 ): Promise<void> {
-  const { id, authorId } = await requireComment(
-    caller,
-    linkName,
-    key,
-    commentId,
-  );
+  const {
+    id,
+    authorId,
+    text: before,
+  } = await requireComment(caller, linkName, key, commentId);
   if (authorId !== caller.id) {
     throw new Refusal("not allowed", "You can only edit your own Comments.");
   }
+  const text = checkedText(input.text, commentProblem);
+  // Then it isn't edited, and shouldn't say so.
+  if (text === before) return;
   await getDatabase()
     .update(comment)
     .set({
-      text: checkedText(input.text, commentProblem),
+      text,
       editedAt: new Date(),
     })
     .where(eq(comment.id, id));
