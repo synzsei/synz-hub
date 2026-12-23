@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import {
   expect,
+  field,
   googleAnswers,
   linkFromEmail,
   newEmail,
@@ -45,13 +46,13 @@ test("an unverified User stays on the check-email page and can ask again", async
   await signIn(page, email, "correct-horse");
   await expect(page).toHaveURL("/check-email");
 
-  await expect(page.getByLabel("Email")).toHaveValue(email);
+  await expect(field(page, "Email")).toHaveValue(email);
   await page.getByRole("button", { name: "Send another email" }).click();
   await expect(page.getByRole("status")).toContainText("on its way");
 
   await page.goto(await linkFromEmail(email, 2));
   await expect(
-    page.getByRole("heading", { name: "Welcome, Dana Test" }),
+    page.getByRole("heading", { name: "Name your first Workspace" }),
   ).toBeVisible();
 });
 
@@ -69,13 +70,13 @@ test("reset a forgotten password", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Forgot your password?" }),
   ).toBeVisible();
-  await page.getByLabel("Email").fill(email);
+  await field(page, "Email").fill(email);
   await page.getByRole("button", { name: "Email me a link" }).click();
   await expect(page.getByRole("status")).toContainText("on its way");
 
   const link = await linkFromEmail(email, 2);
   await page.goto(link);
-  await page.getByLabel("New password").fill("new-password");
+  await field(page, "New password").fill("new-password");
   await page.getByRole("button", { name: "Save new password" }).click();
   await expect(page.getByRole("status")).toContainText("password was changed");
 
@@ -85,7 +86,7 @@ test("reset a forgotten password", async ({ page }) => {
   ).toBeVisible();
   await signIn(page, email, "new-password");
   await expect(
-    page.getByRole("heading", { name: "Welcome, Dana Test" }),
+    page.getByRole("heading", { name: "Name your first Workspace" }),
   ).toBeVisible();
 
   await page.goto(link);

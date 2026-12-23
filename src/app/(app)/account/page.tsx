@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { requireUser } from "@/server/auth/session";
@@ -17,6 +18,9 @@ export default async function AccountPage() {
         <dt className="text-muted-foreground">Email</dt>
         <dd>{user.email}</dd>
       </dl>
+      <Link className="underline" href="/">
+        Your Workspaces
+      </Link>
       <SignOutButton />
     </>
   );

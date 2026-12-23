@@ -100,7 +100,8 @@ A responsive web app for teams of about 2–20 people. Each team has a Workspace
 **Data layer** ([ADR-0002](../../docs/adr/0002-enforce-workspace-boundary-in-data-layer.md))
 - Every function takes the signed-in User and a Workspace, checks membership and Role, and only then queries.
 - One permissions module holds the table above. The UI uses it to hide actions; the data layer uses it to enforce them.
-- Better Auth's own tables are managed by Better Auth. It is the only other code that touches the database.
+- Better Auth decides the shape of its own tables and manages Users and sessions. It is the only other code that touches the database.
+- The data layer writes to the Workspace, Member and Invitation tables itself, so that changes that belong together are saved together or not at all. Better Auth saves a new Workspace and its Owner separately, for example.
 
 **API**
 - The browser uses Route Handlers for reads and writes, through TanStack Query. No Server Actions.
@@ -110,7 +111,7 @@ A responsive web app for teams of about 2–20 people. Each team has a Workspace
 - Better Auth's organization plugin provides Workspaces, Members and Invitations.
 - Its member row is deleted on removal and recreated on return (seen in its source, December 2026). So authors and Assignees are stored as User plus Workspace, never as that row's id.
 - Contributor is added as a custom role. The plugin always accepts its own default roles too, so our code must reject any Role other than the three.
-- The plugin's own HTTP endpoints would bypass our rules, such as unassigning Tasks on removal. The browser must not be able to call the ones that change Workspaces, Members or Invitations; the data layer calls them on the server.
+- The plugin's own HTTP endpoints would bypass our rules, such as unassigning Tasks on removal. The browser must not be able to call the ones that change Workspaces, Members or Invitations.
 
 **Data model**
 

@@ -8,11 +8,15 @@ import {
   integer,
   uuid,
   index,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 
-// Better Auth's tables. Better Auth decides their shape and is the only code
-// that writes to them, apart from the seed command. After changing its settings
-// or upgrading it, compare this file with the output of `pnpm dlx auth generate`.
+import { roles } from "../../lib/workspace-rules.ts";
+
+// Better Auth's tables. Better Auth decides their shape. It is the only code
+// that writes to them, apart from the seed command, and the data layer for
+// Workspaces, Members and Invitations. After changing its settings or upgrading
+// it, compare this file with the output of `pnpm dlx auth generate`.
 
 export const user = pgTable("user", {
   id: uuid("id")
@@ -47,6 +51,8 @@ export const session = pgTable(
       .notNull(),
     ipAddress: text("ip_address"),
     userAgent: text("user_agent"),
+    // Unused: the address says which Workspace is open, so each tab can differ.
+    activeOrganizationId: text("active_organization_id"),
     userId: uuid("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
@@ -114,3 +120,71 @@ export const rateLimit = pgTable("rate_limit", {
   count: integer("count").notNull(),
   lastRequest: bigint("last_request", { mode: "number" }).notNull(),
 });
+
+/** Workspaces, under the name Better Auth gives them. */
+export const organization = pgTable("organization", {
+  id: uuid("id")
+    .default(sql`pg_catalog.gen_random_uuid()`)
+    .primaryKey(),
+  name: text("name").notNull(),
+  /** The link name. */
+  slug: text("slug").notNull().unique(),
+  logo: text("logo"),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+  metadata: text("metadata"),
+});
+
+export const member = pgTable(
+  "member",
+  {
+    id: uuid("id")
+      .default(sql`pg_catalog.gen_random_uuid()`)
+      .primaryKey(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    role: text("role", { enum: roles }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    // Better Auth doesn't stop a User from joining the same Workspace twice.
+    uniqueIndex("member_organizationId_userId_idx").on(
+      table.organizationId,
+      table.userId,
+    ),
+    index("member_userId_idx").on(table.userId),
+  ],
+);
+
+export const invitation = pgTable(
+  "invitation",
+  {
+    id: uuid("id")
+      .default(sql`pg_catalog.gen_random_uuid()`)
+      .primaryKey(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    email: text("email").notNull(),
+    role: text("role", { enum: roles }),
+    status: text("status").default("pending").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    inviterId: uuid("inviter_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    index("invitation_organizationId_idx").on(table.organizationId),
+    index("invitation_email_idx").on(table.email),
+  ],
+);

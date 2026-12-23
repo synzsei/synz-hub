@@ -3,9 +3,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { AuthCard } from "@/components/auth/auth-card";
-import { Message } from "@/components/auth/form";
 import { GoogleSignIn } from "@/components/auth/google-sign-in";
 import { SignInForm } from "@/components/auth/sign-in-form";
+import { Message } from "@/components/form";
 import { googleErrorMessage } from "@/lib/auth-errors";
 import { safeReturnPath, withReturnPath } from "@/lib/return-path";
 import { googleKeys } from "@/server/auth/google";

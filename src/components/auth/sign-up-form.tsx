@@ -2,19 +2,19 @@
 
 import { useRouter } from "next/navigation";
 
+import { Form, TextField } from "@/components/form";
 import { authClient } from "@/lib/auth-client";
 import { authErrorMessage } from "@/lib/auth-errors";
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/lib/auth-rules";
 import { withReturnPath } from "@/lib/return-path";
 
-import { AuthForm, TextField } from "./form";
 import { rememberPendingEmail } from "./pending-email";
 
 export function SignUpForm({ returnPath }: { returnPath: string }) {
   const router = useRouter();
 
   return (
-    <AuthForm
+    <Form
       submitLabel="Sign up"
       onSubmit={async ({ name, email, password }) => {
         if (!name.trim()) return "Enter your name.";
@@ -40,6 +40,6 @@ export function SignUpForm({ returnPath }: { returnPath: string }) {
         maxLength={PASSWORD_MAX_LENGTH}
         hint={`At least ${PASSWORD_MIN_LENGTH} characters.`}
       />
-    </AuthForm>
+    </Form>
   );
 }

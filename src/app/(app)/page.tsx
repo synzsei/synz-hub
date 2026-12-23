@@ -1,11 +1,12 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
-import { ForgetPendingEmail } from "@/components/auth/forget-pending-email";
 import { Loading } from "@/components/loading";
 import { requireUser } from "@/server/auth/session";
+import { listWorkspaces } from "@/server/data/workspaces";
 
-/** A placeholder until Workspaces arrive in ticket 06. */
+/** Leads to the User's Workspace, or lets them choose if there are several. */
 export default function HomePage() {
   return (
     <Suspense fallback={<Loading />}>
@@ -15,17 +16,27 @@ export default function HomePage() {
 }
 
 async function Home() {
-  const user = await requireUser();
+  const workspaces = await listWorkspaces(await requireUser());
+  if (workspaces.length === 0) redirect("/new-workspace");
+  if (workspaces.length === 1) redirect(`/${workspaces[0].linkName}`);
 
   return (
     <>
-      <ForgetPendingEmail />
       <h1 className="text-2xl font-semibold tracking-tight">
-        Welcome, {user.name}
+        Your Workspaces
       </h1>
-      <p className="text-muted-foreground">
-        You&apos;re signed in. Workspaces are coming next.
-      </p>
+      <ul className="flex flex-col gap-2">
+        {workspaces.map(({ name, linkName }) => (
+          <li key={linkName}>
+            <Link className="underline" href={`/${linkName}`}>
+              {name}
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <Link className="underline" href="/new-workspace">
+        Create a Workspace
+      </Link>
       <Link className="underline" href="/account">
         Your account
       </Link>

@@ -2,17 +2,16 @@
 
 import { useRouter } from "next/navigation";
 
+import { Form, TextField } from "@/components/form";
 import { authClient } from "@/lib/auth-client";
 import { authErrorMessage } from "@/lib/auth-errors";
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/lib/auth-rules";
-
-import { AuthForm, TextField } from "./form";
 
 export function ResetPasswordForm({ token }: { token: string }) {
   const router = useRouter();
 
   return (
-    <AuthForm
+    <Form
       submitLabel="Save new password"
       onSubmit={async ({ password }) => {
         const { error } = await authClient.resetPassword({
@@ -32,6 +31,6 @@ export function ResetPasswordForm({ token }: { token: string }) {
         maxLength={PASSWORD_MAX_LENGTH}
         hint={`At least ${PASSWORD_MIN_LENGTH} characters.`}
       />
-    </AuthForm>
+    </Form>
   );
 }
