@@ -38,7 +38,12 @@ test("create, edit and move a Task", async ({ page }) => {
   await field(page, "Description").fill("Peas only.");
   await page.getByRole("button", { name: "Save description" }).click();
   await expect(page.getByText("Peas only.")).toBeVisible();
+  // It's saved as soon as it's chosen. Reloading before that would stop it.
+  const saved = page.waitForResponse(
+    (response) => response.request().method() === "PATCH",
+  );
   await field(page, "Status").selectOption("Done");
+  await saved;
 
   await page.reload();
   await expect(
