@@ -3,6 +3,8 @@ import { defineConfig, devices } from "@playwright/test";
 const url = "http://localhost:3100";
 export const outbox = "test-results/emails.jsonl";
 
+const chrome = devices["Desktop Chrome"];
+
 export default defineConfig({
   testDir: "./e2e",
   outputDir: "./test-results/runs",
@@ -15,7 +17,11 @@ export default defineConfig({
   timeout: 120_000,
   expect: { timeout: 10_000 },
   use: { baseURL: url, trace: "retain-on-failure" },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "chromium", grepInvert: /@alone/, use: chrome },
+    // Tests of how fast something is, once nothing else runs beside them.
+    { name: "alone", grep: /@alone/, use: chrome, dependencies: ["chromium"] },
+  ],
   webServer: {
     command: "node --env-file-if-exists=.env scripts/e2e-server.ts",
     url: `${url}/sign-in`,
