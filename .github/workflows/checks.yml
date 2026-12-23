@@ -32,8 +32,13 @@ jobs:
       - run: pnpm ${{ matrix.check }}
 
   test:
+    name: ${{ matrix.suite }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [test, "test:e2e"]
     env:
       NEON_PROJECT_ID: gentle-bonus-68577728
     steps:
@@ -45,7 +50,17 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
 
+      - name: Install the test browser
+        if: matrix.suite == 'test:e2e'
+        run: pnpm exec playwright install --with-deps chromium
+
+      # Vercel previews have few settings, so building must not need any.
+      - name: Build without any settings
+        if: matrix.suite == 'test:e2e'
+        run: pnpm build
+
       - name: Check that migrations match the schema
+        if: matrix.suite == 'test'
         run: |
           pnpm db:generate
           test -z "$(git status --porcelain drizzle)"
@@ -63,12 +78,20 @@ jobs:
           project_id: ${{ env.NEON_PROJECT_ID }}
           api_key: ${{ secrets.NEON_API_KEY }}
           parent_branch: development
-          branch_name: test-${{ github.run_id }}-${{ github.run_attempt }}
+          branch_name: test-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index }}
           expires_at: ${{ steps.expiry.outputs.at }}
 
-      - run: pnpm test
+      - run: ${{ matrix.suite == 'test' && 'pnpm test' || 'pnpm exec playwright test' }}
         env:
           DATABASE_URL: ${{ steps.branch.outputs.db_url }}
+
+      - name: Keep the report if a browser test failed
+        if: failure() && matrix.suite == 'test:e2e'
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-test-report
+          path: test-results/runs
+          retention-days: 7
 
       - name: Delete the Neon branch
         if: always() && steps.branch.outputs.branch_id

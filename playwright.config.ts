@@ -1,0 +1,25 @@
+import { defineConfig, devices } from "@playwright/test";
+
+const url = "http://localhost:3100";
+export const outbox = "test-results/emails.jsonl";
+
+export default defineConfig({
+  testDir: "./e2e",
+  outputDir: "./test-results/runs",
+  fullyParallel: true,
+  forbidOnly: Boolean(process.env.CI),
+  retries: process.env.CI ? 1 : 0,
+  use: { baseURL: url, trace: "retain-on-failure" },
+  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  webServer: {
+    command: "node --env-file-if-exists=.env scripts/e2e-server.ts",
+    url: `${url}/sign-in`,
+    timeout: 90_000,
+    gracefulShutdown: { signal: "SIGTERM", timeout: 20_000 },
+    env: {
+      BETTER_AUTH_URL: url,
+      BETTER_AUTH_SECRET: "only-for-tests-0123456789-abcdefghij",
+      EMAIL_OUTBOX: outbox,
+    },
+  },
+});
