@@ -28,7 +28,9 @@ export async function linkFromEmail(to: string, nth = 1): Promise<string> {
         .filter(Boolean)
         .map((line) => JSON.parse(line) as { to: string; text: string })
         .filter((email) => email.to === to);
-      link = emails[nth - 1]?.text.match(/https?:\S+\/api\/\S+/)?.[0];
+      link = emails[nth - 1]?.text.match(
+        /https?:\S+\/(?:api|invitation)\/\S+/,
+      )?.[0];
       return link;
     })
     .toBeTruthy();
@@ -64,4 +66,19 @@ export async function googleAnswers(
     const location = answerFromGoogle(route.request().url(), answer);
     await route.fulfill({ status: 302, headers: { location } });
   });
+}
+
+export const newLinkName = () => `w-${randomUUID().slice(0, 8)}`;
+
+/** Fills in the form that creates a Workspace. */
+export async function createWorkspace(
+  page: Page,
+  name: string,
+  linkName: string,
+) {
+  await field(page, "Name").fill(name);
+  await field(page, "Link name").fill(linkName);
+  await page.getByRole("button", { name: "Create Workspace" }).click();
+  await expect(page).toHaveURL(`/${linkName}`);
+  await expect(page.getByRole("heading", { name })).toBeVisible();
 }

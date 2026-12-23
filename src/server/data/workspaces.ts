@@ -7,6 +7,7 @@ import {
 } from "../../lib/workspace-rules.ts";
 import { member, organization } from "../db/auth-schema.ts";
 import { getDatabase } from "../db/index.ts";
+import { checked } from "./input.ts";
 import {
   type Caller,
   requireMember,
@@ -14,14 +15,6 @@ import {
   workspacesOf,
 } from "./membership.ts";
 import { Refusal } from "./refusal.ts";
-
-/** Refuses input that breaks a rule. Anything but text counts as empty. */
-function checked(input: unknown, findProblem: (text: string) => string | null) {
-  const text = typeof input === "string" ? input.trim() : "";
-  const problem = findProblem(text);
-  if (problem) throw new Refusal("invalid", problem);
-  return text;
-}
 
 /** Creates a Workspace with the caller as its Owner. */
 export async function createWorkspace(

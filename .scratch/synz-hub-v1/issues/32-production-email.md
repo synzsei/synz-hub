@@ -13,6 +13,7 @@ Must be done before inviting anyone. It can happen any time after ticket 08.
 - [ ] Production sends verification, password reset and Invitation emails from that domain
 - [ ] All three arrive in a Gmail inbox, not in spam
 - [ ] Failed sends are visible to whoever runs the app
+- [ ] One Workspace or User can't use Invitations to send lots of unwanted email
 
 ## Notes
 

@@ -5,6 +5,7 @@ const STATUS: Record<Refusal["reason"], number> = {
   invalid: 400,
   "not allowed": 403,
   "not found": 404,
+  unavailable: 503,
 };
 
 const refuse = (status: number, message: string) =>

@@ -1,27 +1,15 @@
-import { randomUUID } from "node:crypto";
-
-import type { Page } from "@playwright/test";
-
 import { seedPassword } from "../src/server/db/seed";
 import {
+  createWorkspace,
   expect,
   field,
   linkFromEmail,
   newEmail,
+  newLinkName,
   signIn,
   signUp,
   test,
 } from "./fixtures";
-
-const newLinkName = () => `w-${randomUUID().slice(0, 8)}`;
-
-async function createWorkspace(page: Page, name: string, linkName: string) {
-  await field(page, "Name").fill(name);
-  await field(page, "Link name").fill(linkName);
-  await page.getByRole("button", { name: "Create Workspace" }).click();
-  await expect(page).toHaveURL(`/${linkName}`);
-  await expect(page.getByRole("heading", { name })).toBeVisible();
-}
 
 test("sign up, name a first Workspace, add another, switch and rename", async ({
   page,

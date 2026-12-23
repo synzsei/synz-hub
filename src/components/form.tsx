@@ -37,6 +37,25 @@ export function TextField({
   );
 }
 
+/** A choice from a short list. Its children are the options. */
+export function SelectField({
+  label,
+  ...props
+}: React.ComponentProps<"select"> & { label: string; name: string }) {
+  const id = useId();
+
+  return (
+    <Field>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <select
+        id={id}
+        className="h-8 w-full rounded-lg border border-input bg-background px-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
+        {...props}
+      />
+    </Field>
+  );
+}
+
 export function Message({
   kind = "info",
   children,

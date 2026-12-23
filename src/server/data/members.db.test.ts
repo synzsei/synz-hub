@@ -136,7 +136,8 @@ test.concurrent.each(["each other", "themselves"])(
     for (let i = 0; i < 5; i++) {
       const { owner, linkName } = await newWorkspace();
       const sam = await newMember(owner, linkName, "owner");
-      const [first, second] = whom === "themselves" ? [owner, sam] : [sam, owner];
+      const [first, second] =
+        whom === "themselves" ? [owner, sam] : [sam, owner];
       const results = await Promise.allSettled([
         changeRole(owner, linkName, first.id, { role: "contributor" }),
         changeRole(sam, linkName, second.id, { role: "contributor" }),

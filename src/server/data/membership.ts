@@ -1,7 +1,7 @@
 import { and, eq, type SQL } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 
-import type { Role } from "../../lib/permissions.ts";
+import { manageableRoles, type Role } from "../../lib/permissions.ts";
 import { isLinkName } from "../../lib/workspace-rules.ts";
 import { member, organization } from "../db/auth-schema.ts";
 import { getDatabase } from "../db/index.ts";
@@ -42,10 +42,10 @@ export function workspacesOf(
 }
 
 /**
- * Every data layer function calls this before anything else, except the two
- * with no Workspace yet: creating one, and listing the caller's own. It finds the
- * Workspace through the caller's membership, so one they don't belong to can't
- * be told apart from one that doesn't exist.
+ * Every data layer function calls this before anything else, except those with
+ * no Workspace yet: creating one, listing the caller's own, and answering an
+ * Invitation. It finds the Workspace through the caller's membership, so one
+ * they don't belong to can't be told apart from one that doesn't exist.
  */
 export async function requireMember(
   caller: Caller,
@@ -64,6 +64,29 @@ export async function requireMember(
   return workspace;
 }
 
+/** Refuses callers who can't manage Members, or not those with these Roles. */
+export function requireManager(caller: Role, ...managed: Role[]) {
+  const allowed = manageableRoles(caller);
+  if (allowed.length > 0 && managed.every((role) => allowed.includes(role))) {
+    return;
+  }
+  throw new Refusal(
+    "not allowed",
+    allowed.length === 0
+      ? "Only Admins and Owners can manage Members."
+      : "Only Owners can make someone an Owner or manage one.",
+  );
+}
+
+/** Waits for other changes to who the Members are, then keeps them waiting. */
+export async function lockWorkspace(tx: Transaction, id: string) {
+  await tx
+    .select({ id: organization.id })
+    .from(organization)
+    .where(eq(organization.id, id))
+    .for("no key update");
+}
+
 /**
  * Like `requireMember`, for changes that depend on who the Members are, such as
  * keeping at least one Owner. Only one such change runs in a Workspace at a
@@ -76,11 +99,7 @@ export async function changeMembership<T>(
 ): Promise<T> {
   const { id } = await requireMember(caller, linkName);
   return getDatabase().transaction(async (tx) => {
-    await tx
-      .select({ id: organization.id })
-      .from(organization)
-      .where(eq(organization.id, id))
-      .for("no key update");
+    await lockWorkspace(tx, id);
     // While waiting for its turn, the caller may have lost their Role.
     return change(tx, await requireMember(caller, linkName, tx));
   });
