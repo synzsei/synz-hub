@@ -1,6 +1,6 @@
 # 05: Sign in with Google
 
-Status: ready-for-human
+Status: resolved
 Slice: 1 Foundation
 Blocked by: 04
 Spec: [spec.md](../spec.md)
@@ -18,10 +18,12 @@ Spec: [spec.md](../spec.md)
 
 ## Comments
 
-2026-12-23: Built. To finish, sign in with a real Google account on the live site.
+2026-12-23: Built.
 - Signing in with Google replaces a sign-up whose email was never verified, as signing up again does. Otherwise a stranger could keep you out by signing up with your email first, or get in with their password later.
 - An email Google hasn't verified is refused, even for a new User. It could otherwise wait for the email's real owner to verify it, then get in.
 - The Google button is hidden where the Google keys aren't set, such as Vercel previews.
 - Tests use a stand-in for Google. Google was checked to accept the localhost credentials and redirect address, but only a real sign-in proves the settings are right.
 
-2026-12-23: Signing in with a real Google account works locally. The live site still needs the same check once this is merged, because it has its own keys and address.
+2026-12-23: Signing in with a real Google account works locally.
+
+2026-12-23: Done. It also works on the live site, where anyone can now sign up with Google. Email sign-ups there still wait for ticket 32.
