@@ -3,6 +3,7 @@ import {
   bigint,
   boolean,
   check,
+  date,
   index,
   integer,
   pgTable,
@@ -14,7 +15,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { projectColors, statusCategories } from "../../lib/project-rules.ts";
-import { activityFields } from "../../lib/task-rules.ts";
+import { activityFields, priorities } from "../../lib/task-rules.ts";
 import { organization, user } from "./auth-schema.ts";
 
 export const environmentNames = ["production", "development", "test"] as const;
@@ -114,6 +115,13 @@ export const task = pgTable(
     title: text("title").notNull(),
     /** Markdown. */
     description: text("description").default("").notNull(),
+    /** Current Members only, except on finished Tasks. */
+    assigneeId: uuid("assignee_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    priority: text("priority", { enum: priorities }).default("none").notNull(),
+    /** A calendar day, without a time or timezone. */
+    dueDate: date("due_date", { mode: "string" }),
     /** Board Order within the Status. Sorted as plain bytes: see `inOrder`. */
     boardOrder: text("board_order").notNull(),
     createdAt: createdAt(),
@@ -125,6 +133,7 @@ export const task = pgTable(
     index("task_projectId_idx").on(table.projectId),
     index("task_statusId_idx").on(table.statusId),
     index("task_workspaceId_idx").on(table.workspaceId),
+    index("task_assigneeId_idx").on(table.assigneeId),
   ],
 );
 

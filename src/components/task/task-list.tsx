@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useId } from "react";
 
+import { TaskDetails } from "@/components/task/task-details";
 import { apiPaths } from "@/lib/api-paths";
 import { useLive } from "@/lib/use-live";
 import type { TaskList as Tasks } from "@/server/data/tasks";
@@ -29,16 +30,17 @@ export function TaskList({
           </span>
         </h2>
         <ul className="divide-y">
-          {inStatus.map(({ key, title }) => (
-            <li key={key}>
+          {inStatus.map((task) => (
+            <li key={task.key}>
               <Link
-                href={`/${linkName}/${key}`}
+                href={`/${linkName}/${task.key}`}
                 className="flex items-baseline gap-3 py-2 hover:underline"
               >
                 <span className="shrink-0 text-sm text-muted-foreground">
-                  {key}
+                  {task.key}
                 </span>
-                <span className="min-w-0 break-words">{title}</span>
+                <span className="min-w-0 break-words">{task.title}</span>
+                <TaskDetails task={task} category={status.category} />
               </Link>
             </li>
           ))}

@@ -38,7 +38,16 @@ test("create, edit and move a Task", async ({ page }) => {
   await field(page, "Description").fill("Peas only.");
   await page.getByRole("button", { name: "Save description" }).click();
   await expect(page.getByText("Peas only.")).toBeVisible();
+  // Each of these is saved as soon as it's chosen.
+  await field(page, "Assignee").selectOption("Dana Test");
+  await expect(page.getByText("The Assignee is saved.")).toBeVisible();
+  await field(page, "Priority").selectOption("High");
+  await expect(page.getByText("The Priority is saved.")).toBeVisible();
+  await field(page, "Due Date").fill("2020-02-29");
+  await expect(page.getByText("Overdue: Feb 29, 2020")).toBeVisible();
   await field(page, "Status").selectOption("Done");
+  await expect(page.getByText("The Status is saved.")).toBeVisible();
+  await expect(page.getByText("Overdue")).toHaveCount(0);
 
   await page.reload();
   await expect(
@@ -51,7 +60,7 @@ test("create, edit and move a Task", async ({ page }) => {
   await page.getByRole("link", { name: "Planting" }).first().click();
   await expect(
     page.getByRole("region", { name: "Done" }).getByRole("listitem"),
-  ).toHaveText(["PLANT-2Order seeds"]);
+  ).toHaveText(["PLANT-2Order seedsHighFeb 29, 2020Dana Test"]);
   await expect(todo.getByRole("listitem")).toHaveCount(1);
 
   // Small letters lead to the same Task.
