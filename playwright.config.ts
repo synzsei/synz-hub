@@ -9,6 +9,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
+  // Mostly waiting for the database, so two at once fit on GitHub's computers.
+  workers: process.env.CI ? 2 : undefined,
   // Each query to Neon takes a while, and some tests follow a whole story.
   timeout: 120_000,
   expect: { timeout: 10_000 },
