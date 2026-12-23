@@ -63,3 +63,10 @@ export async function expectNoAccess(
     expect(refusals[2]).toEqual(refusals[0]);
   }
 }
+
+/**
+ * Runs a test of two things happening at once a few times over, since one try
+ * could pass by luck. All at once, because each query to Neon takes a while.
+ */
+export const severalTimes = (run: () => Promise<void>) =>
+  Promise.all([run(), run(), run()]);

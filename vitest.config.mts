@@ -23,7 +23,9 @@ export default defineConfig({
           environment: "node",
           include: ["src/**/*.db.test.ts"],
           globalSetup: ["./tests/database.setup.ts"],
-          testTimeout: 30_000,
+          // Each query to Neon takes a while, so most of the time is waiting.
+          maxConcurrency: 10,
+          testTimeout: 60_000,
           hookTimeout: 60_000,
         },
       },
