@@ -9,6 +9,7 @@ Self-hosted Better Auth with email and password, including verification and pass
 
 ## Done when
 
+- [ ] The seed command adds fake Users to `development` (the first tables worth seeding)
 - [ ] A new User can sign up, verify their email, sign in and sign out
 - [ ] An unverified User can't get past a "check your email" page, and can ask for another email
 - [ ] A User can reset a forgotten password

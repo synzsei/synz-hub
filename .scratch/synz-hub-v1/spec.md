@@ -136,9 +136,10 @@ A responsive web app for teams of about 2–20 people. Each team has a Workspace
 |---|---|
 | `production` | The live site only |
 | `development` | Development on your machine, and Vercel previews |
-| Short-lived | Each automated test run, deleted afterwards |
+| Short-lived | Each automated test run on GitHub, deleted afterwards |
 
-- There is no local database.
+- There is no local database. Tests run on your machine use temporary databases on the `development` branch, separate from its data.
+- Each database records which environment it belongs to. Migrating, seeding and the health check refuse the wrong one.
 - Development uses seeded fake data, never a copy of real Users.
 - Production's schema changes only through migrations run at deploy.
 - Emails are printed to the terminal or preview logs outside production. Production never prints them, since they contain sign-in links.

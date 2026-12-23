@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: [typecheck, lint, test]
+        check: [typecheck, lint]
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -30,3 +30,50 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm ${{ matrix.check }}
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      NEON_PROJECT_ID: gentle-bonus-68577728
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Check that migrations match the schema
+        run: |
+          pnpm db:generate
+          test -z "$(git status --porcelain drizzle)"
+
+      # Neon deletes the branch by itself if the job is killed before cleanup.
+      - name: Set the test branch's expiry
+        id: expiry
+        run: echo "at=$(date -u -d '+1 hour' +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+      # Branched from development, never production, so no real data is copied.
+      - name: Create a Neon branch for this run
+        id: branch
+        uses: neondatabase/create-branch-action@v6
+        with:
+          project_id: ${{ env.NEON_PROJECT_ID }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+          parent_branch: development
+          branch_name: test-${{ github.run_id }}-${{ github.run_attempt }}
+          expires_at: ${{ steps.expiry.outputs.at }}
+
+      - run: pnpm test
+        env:
+          DATABASE_URL: ${{ steps.branch.outputs.db_url }}
+
+      - name: Delete the Neon branch
+        if: always() && steps.branch.outputs.branch_id
+        uses: neondatabase/delete-branch-action@v3
+        with:
+          project_id: ${{ env.NEON_PROJECT_ID }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+          branch: ${{ steps.branch.outputs.branch_id }}
