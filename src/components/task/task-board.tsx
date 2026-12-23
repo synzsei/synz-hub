@@ -124,7 +124,8 @@ export function TaskBoard({ linkName, prefix }: Props) {
     if (!held) return;
     if (isLost(held)) return setHeld(undefined);
     const { key, place } = held;
-    if (!samePlace(place, startPlace(key))) move(key, place);
+    const start = startPlace(key);
+    if (!samePlace(place, start)) move(key, place, start.statusId);
     say("Dropped", key, place);
     // A moment later, once the board shows the change by itself.
     setTimeout(() => setHeld(undefined));

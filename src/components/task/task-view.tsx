@@ -25,7 +25,10 @@ type Props = { linkName: string; taskKey: string };
 
 /** A Task's own page. Each field is edited and saved by itself. */
 export function TaskView({ linkName, taskKey }: Props) {
-  const task = useLive<Task>(apiPaths.task(linkName, taskKey));
+  const task = {
+    ...useLive<Task>(apiPaths.task(linkName, taskKey)),
+    openAs: taskKey,
+  };
 
   return (
     <>

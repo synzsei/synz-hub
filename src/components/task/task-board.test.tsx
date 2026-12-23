@@ -118,6 +118,21 @@ test("a Task is moved with the keyboard, and each step is announced", async () =
   expect(board().Done).toEqual(["WEB-1", "WEB-3"]);
 });
 
+test("a new order within a column leaves the Status alone", async () => {
+  const { sent } = setup();
+  focus("Task WEB-1");
+  for (const key of [" ", "ArrowDown", " "]) press(key);
+  await waitFor(() =>
+    expect(sent).toEqual([
+      {
+        path: "/api/workspaces/acme/tasks/WEB-1",
+        fields: { above: "WEB-2", below: null },
+      },
+    ]),
+  );
+  expect(board().Todo).toEqual(["WEB-2", "WEB-1"]);
+});
+
 test("Escape puts a Task back, and nothing is sent", async () => {
   const { sent } = setup();
   focus("Task WEB-2");
