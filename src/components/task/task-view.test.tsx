@@ -67,9 +67,10 @@ test("a new title shows right away, and comes back to the form if it's refused",
 test("a Task that someone moved to another Project still shows edits right away", async () => {
   vi.stubGlobal("fetch", () => new Promise(() => {}));
   const client = new QueryClient();
-  client.setQueryData([apiPaths.task("acme", "OLD-7")], task);
-  client.setQueryData([apiPaths.timeline("acme", "OLD-7")], []);
-  client.setQueryData([apiPaths.projects("acme")], []);
+  // Everything is still kept under the key it was opened with.
+  for (const path in data) {
+    client.setQueryData([path.replace("WEB-1", "OLD-7")], data[path]);
+  }
   render(
     <QueryClientProvider client={client}>
       <TaskView
