@@ -1,0 +1,282 @@
+import { AxeBuilder } from "@axe-core/playwright";
+import type { Page } from "@playwright/test";
+
+import { createProject, expect, field, newWorkspace, test } from "./fixtures";
+
+const COMPUTER = { width: 1280, height: 800 };
+const PHONE = { width: 375, height: 812 };
+
+/** Words that can't be broken, as wide as anyone may write them. */
+const LONG = "Rhododendron".repeat(8);
+
+/** Serious problems on the page, each with where it is. */
+async function problems(page: Page): Promise<string[]> {
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  return violations
+    .filter(({ impact }) => impact === "serious" || impact === "critical")
+    .flatMap(({ id, nodes }) =>
+      nodes.map(({ html }) => `${id}: ${html.slice(0, 200)}`),
+    );
+}
+
+/** What sticks out of the screen, if the page scrolls sideways. */
+const tooWide = (page: Page) =>
+  page.evaluate(() => {
+    const { scrollWidth, clientWidth } = document.documentElement;
+    if (scrollWidth <= clientWidth) return [];
+    return [...document.body.querySelectorAll("*")]
+      .filter(
+        (element) =>
+          element.getBoundingClientRect().right > clientWidth + 1 &&
+          !element.closest('[aria-label="Board"], .markdown pre'),
+      )
+      .map((element) => element.outerHTML.slice(0, 160));
+  });
+
+/**
+ * Goes through the page with Tab. Resolves to what never got focus, and to what
+ * got it without looking any different.
+ */
+async function keyboardGaps(page: Page): Promise<string[]> {
+  await page.evaluate(() => {
+    const reach = [
+      ...document.querySelectorAll<HTMLElement>(
+        "a[href], button, input, select, textarea, summary",
+      ),
+    ].filter(
+      (element) =>
+        element.checkVisibility({ visibilityProperty: true }) &&
+        element.tabIndex >= 0 &&
+        // The arrow keys choose among radio buttons.
+        !element.matches(":disabled, [type=radio]:not(:checked)"),
+    );
+    // Some controls lie invisibly over what they look like.
+    const look = (element: Element) =>
+      [element, element.parentElement!]
+        .map((part) => getComputedStyle(part))
+        .map(({ outlineStyle, outlineWidth, boxShadow, borderColor }) =>
+          [outlineStyle, outlineWidth, boxShadow, borderColor].join(),
+        )
+        .join();
+    (document.activeElement as HTMLElement | null)?.blur();
+    const before = new Map(reach.map((element) => [element, look(element)]));
+    Object.assign(window, { before, look, seen: new Set() });
+  });
+  const total = await page.evaluate(
+    () => (window as unknown as { before: Map<Element, string> }).before.size,
+  );
+  const gaps = new Set<string>();
+  // Some more, because a date has three parts.
+  for (let i = 0; i < total + 10; i++) {
+    await page.keyboard.press("Tab");
+    // Rings appear gradually.
+    await page.waitForTimeout(20);
+    const invisible = await page.evaluate(async () => {
+      const { before, look, seen } = window as unknown as {
+        before: Map<Element, string>;
+        look: (element: Element) => string;
+        seen: Set<Element>;
+      };
+      const element = document.activeElement;
+      if (!element || !before.has(element)) return;
+      seen.add(element);
+      await Promise.all(
+        element.getAnimations().map(({ finished }) => finished),
+      );
+      if (look(element) === before.get(element)) {
+        return element.outerHTML.slice(0, 160);
+      }
+    });
+    if (invisible) gaps.add(`no visible focus: ${invisible}`);
+  }
+  const missed = await page.evaluate(() => {
+    const { before, seen } = window as unknown as {
+      before: Map<Element, string>;
+      seen: Set<Element>;
+    };
+    return [...before.keys()]
+      .filter((element) => !seen.has(element) && element.isConnected)
+      .map((element) => element.outerHTML.slice(0, 160));
+  });
+  return [...gaps, ...missed.map((html) => `not reached: ${html}`)];
+}
+
+/** Checks the page as it is now. All screens are checked before the test fails. */
+async function check(page: Page, screen: string) {
+  await expect(
+    page.getByText("Loading…").filter({ visible: true }),
+  ).toHaveCount(0);
+  await page.setViewportSize(PHONE);
+  expect
+    .soft(await tooWide(page), `${screen}: too wide for a phone`)
+    .toEqual([]);
+  expect.soft(await problems(page), `${screen}: on a phone`).toEqual([]);
+  await page.setViewportSize(COMPUTER);
+  expect.soft(await problems(page), `${screen}: on a computer`).toEqual([]);
+}
+
+async function checkWithKeyboard(page: Page, screen: string) {
+  await check(page, screen);
+  expect.soft(await keyboardGaps(page), `${screen}: by keyboard`).toEqual([]);
+}
+
+test("the pages before signing in are accessible and fit a phone", async ({
+  page,
+}) => {
+  for (const path of [
+    "/sign-in",
+    "/sign-in?error=access_denied",
+    "/sign-up",
+    "/forgot-password",
+    "/reset-password",
+    "/check-email",
+    "/verify-email",
+    "/no-such-page/at-all",
+  ]) {
+    await page.goto(path);
+    await checkWithKeyboard(page, path);
+  }
+});
+
+test("all screens of a Workspace are accessible and fit a phone", async ({
+  page,
+}) => {
+  test.setTimeout(360_000);
+  const linkName = await newWorkspace(page, "Garden Club");
+  const screens = [
+    "",
+    "/projects/new",
+    "/my-tasks",
+    "/inbox",
+    "/members",
+    "/settings",
+    "/archived",
+    "/trash",
+  ];
+  // First without anything in it.
+  for (const path of screens) {
+    await page.goto(`/${linkName}${path}`);
+    await check(page, `empty ${path || "home"}`);
+  }
+
+  await createProject(page, linkName, LONG.slice(0, 60), "PLANT");
+  await check(page, "empty Project");
+  for (const title of ["Dig the beds", LONG, "Old Task"]) {
+    await field(page, "New Task").fill(title);
+    await page.getByRole("button", { name: "Add Task" }).click();
+    await expect(field(page, "New Task")).toHaveValue("");
+  }
+  await checkWithKeyboard(page, "board");
+  await page.getByRole("button", { name: "List" }).click();
+  await checkWithKeyboard(page, "list");
+
+  // A Task with everything that can be wide.
+  await page.goto(`/${linkName}/PLANT-2`);
+  await field(page, "Assignee").selectOption({ label: "Dana Test" });
+  await page.getByRole("button", { name: "Edit description" }).click();
+  await field(page, "Description").fill(
+    `# Plan\n\n${LONG}\n\n\`\`\`\n${LONG} ${LONG}\n\`\`\`\n\n| ${LONG} | b |\n| - | - |\n| 1 | 2 |\n\n- [x] done\n\n[${LONG}](https://example.com)`,
+  );
+  await page.getByRole("button", { name: "Save description" }).click();
+  await expect(page.getByRole("heading", { name: "Plan" })).toBeVisible();
+  await field(page, "New Comment").fill(LONG);
+  await page.getByRole("button", { name: "Comment", exact: true }).click();
+  await expect(field(page, "New Comment")).toHaveValue("");
+  await checkWithKeyboard(page, "Task");
+
+  await page.goto(`/${linkName}/PLANT-3`);
+  await page.getByRole("button", { name: "Move to Trash" }).click();
+  await expect(page).toHaveURL(`/${linkName}/projects/PLANT`);
+
+  for (const path of [...screens, "/projects/PLANT/settings"]) {
+    await page.goto(`/${linkName}${path}`);
+    await checkWithKeyboard(page, path || "home");
+  }
+
+  await page.goto(`/${linkName}/projects/PLANT/settings`);
+  await page.getByRole("button", { name: "Move Project to Trash" }).click();
+  await expect(page.getByRole("alertdialog")).toBeVisible();
+  await check(page, "asking to confirm");
+  await page.keyboard.press("Escape");
+
+  await page.goto(`/${linkName}`);
+  await page.getByRole("button", { name: "Search" }).click();
+  await field(page, "Search").fill("Rhodo");
+  await expect(page.getByRole("option").first()).toBeVisible();
+  await check(page, "search");
+  await page.keyboard.press("Escape");
+
+  for (const path of ["/account", "/new-workspace"]) {
+    await page.goto(path);
+    await checkWithKeyboard(page, path);
+  }
+});
+
+test("plan and finish a Task with only the keyboard", async ({ page }) => {
+  const linkName = await newWorkspace(page);
+  await page.goto(`/${linkName}`);
+  const press = async (...keys: string[]) => {
+    for (const key of keys) await page.keyboard.press(key);
+  };
+  /** Presses Tab until this has focus. */
+  const tabTo = async (
+    role: "button" | "link" | "textbox" | "combobox",
+    name: string,
+  ) => {
+    const target = page
+      .getByRole(role, { name, exact: true })
+      .filter({ visible: true });
+    await expect(target).toBeVisible();
+    for (let i = 0; i < 60; i++) {
+      await press("Tab");
+      if (
+        await target.evaluate((element) => element === document.activeElement)
+      )
+        return;
+    }
+    throw new Error(`Tab never reached ${name}.`);
+  };
+
+  // The link comes first, and passes the menu.
+  await press("Tab");
+  await expect(
+    page.getByRole("link", { name: "Skip to the page" }),
+  ).toBeFocused();
+
+  await tabTo("link", "New Project");
+  await press("Enter");
+  await expect(page).toHaveURL(`/${linkName}/projects/new`);
+  await tabTo("textbox", "Name");
+  await page.keyboard.type("Planting");
+  await tabTo("textbox", "Prefix");
+  await press("ControlOrMeta+a");
+  await page.keyboard.type("PLANT");
+  await press("Enter");
+  await expect(page).toHaveURL(`/${linkName}/projects/PLANT`);
+
+  await tabTo("textbox", "New Task");
+  await page.keyboard.type("Dig the beds");
+  await press("Enter");
+  await tabTo("link", "Dig the beds");
+  await press("Enter");
+  await expect(page).toHaveURL(`/${linkName}/PLANT-1`);
+
+  await tabTo("combobox", "Status");
+  await page.keyboard.type("Done");
+  await expect(
+    field(page, "Status").getByRole("option", { selected: true }),
+  ).toHaveText("Done");
+  await tabTo("textbox", "New Comment");
+  await page.keyboard.type("All dug.");
+  await tabTo("button", "Comment");
+  await press("Enter");
+  await expect(page.getByRole("listitem").getByText("All dug.")).toBeVisible();
+
+  await press("ControlOrMeta+k");
+  await page.keyboard.type("dig");
+  await expect(page.getByRole("option").first()).toBeVisible();
+  await press("ArrowDown", "Enter");
+  await expect(page).toHaveURL(new RegExp(`/${linkName}/`));
+});
