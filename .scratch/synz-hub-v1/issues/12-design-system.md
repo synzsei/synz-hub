@@ -23,5 +23,5 @@ Turn the chosen board into shared settings, and restyle every screen built so fa
 - `/docs/components` shows every component in all its states, to anyone signed in. When a component is added, add it there.
 - The switch is at the bottom of the sidebar, and under the forms before signing in. The choice is kept on the device, not in the account.
 - Workspace pages now have a sidebar with everything in it. On phones it opens with a button.
-- Unlike in the prototype, other Tasks don't slide aside while one is dragged. Measuring 500 of them would cost the smoothness that 16 asks for, to show 90 ms of motion.
+- Unlike in the prototype, other Tasks don't slide aside while one is dragged. Measuring 500 of them would cost the smoothness that 19 asks for, to show 90 ms of motion.
 - After each run on GitHub, "pictures" holds every screen on a phone, in light and in dark.

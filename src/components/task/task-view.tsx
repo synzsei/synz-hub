@@ -39,7 +39,7 @@ export function TaskView({ linkName, taskKey, viewer }: Props) {
 
   return (
     <ReadOnly isReadOnly={isArchived}>
-      <p className="flex items-center gap-2 text-sm text-muted-foreground">
+      <p className="-mx-(--gutter) flex min-h-12 max-w-none items-center gap-2 border-b px-(--gutter) text-sm text-muted-foreground">
         <ProjectDot color={task.project.color} />
         <TextLink
           className="min-w-0 truncate"
@@ -49,31 +49,33 @@ export function TaskView({ linkName, taskKey, viewer }: Props) {
         </TextLink>
         <span>{task.key}</span>
       </p>
-      {isArchived && (
-        <ArchiveNotice
-          linkName={linkName}
-          prefix={task.project.prefix}
-          taskKey={taskKey}
-        />
-      )}
-      <Title linkName={linkName} task={task} />
-      <TaskFields linkName={linkName} task={task} />
-      <Description linkName={linkName} task={task} />
-      {!isArchived && (
-        <>
-          <MoveTaskForm
+      <div className="flex max-w-3xl flex-col gap-4">
+        {isArchived && (
+          <ArchiveNotice
             linkName={linkName}
-            taskKey={taskKey}
             prefix={task.project.prefix}
-          />
-          <TrashTaskButton
-            linkName={linkName}
             taskKey={taskKey}
-            prefix={task.project.prefix}
           />
-        </>
-      )}
-      <TaskTimeline linkName={linkName} taskKey={taskKey} viewer={viewer} />
+        )}
+        <Title linkName={linkName} task={task} />
+        <TaskFields linkName={linkName} task={task} />
+        <Description linkName={linkName} task={task} />
+        {!isArchived && (
+          <>
+            <MoveTaskForm
+              linkName={linkName}
+              taskKey={taskKey}
+              prefix={task.project.prefix}
+            />
+            <TrashTaskButton
+              linkName={linkName}
+              taskKey={taskKey}
+              prefix={task.project.prefix}
+            />
+          </>
+        )}
+        <TaskTimeline linkName={linkName} taskKey={taskKey} viewer={viewer} />
+      </div>
     </ReadOnly>
   );
 }
