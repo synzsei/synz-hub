@@ -35,6 +35,9 @@ async function Header({
         workspaces={workspaces.map(choice)}
       />
       <nav className="ml-auto flex shrink-0 gap-4">
+        <Link className="underline" href={`/${current.linkName}/members`}>
+          Members
+        </Link>
         <Link className="underline" href={`/${current.linkName}/settings`}>
           Settings
         </Link>

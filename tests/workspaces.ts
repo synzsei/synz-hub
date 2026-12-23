@@ -1,0 +1,65 @@
+// Users and Workspaces for the data layer's tests.
+import { expect } from "vitest";
+
+import type { Role } from "@/lib/permissions";
+import { Refusal } from "@/server/data/refusal";
+import { createWorkspace, getWorkspace } from "@/server/data/workspaces";
+import { getDatabase } from "@/server/db";
+import { member, user } from "@/server/db/auth-schema";
+
+export const newLinkName = () => `w-${crypto.randomUUID().slice(0, 30)}`;
+
+export async function newUser(name = "Test") {
+  const [created] = await getDatabase()
+    .insert(user)
+    .values({
+      name,
+      email: `${crypto.randomUUID()}@example.com`,
+      emailVerified: true,
+    })
+    .returning({ id: user.id, name: user.name, email: user.email });
+  return created;
+}
+
+/** A new Workspace and its Owner. */
+export async function newWorkspace(name = "Test") {
+  const owner = await newUser();
+  const linkName = newLinkName();
+  await createWorkspace(owner, { name, linkName });
+  return { owner, linkName };
+}
+
+export async function newMember(
+  owner: { id: string },
+  linkName: string,
+  role: Role,
+  name?: string,
+) {
+  const { id: organizationId } = await getWorkspace(owner, linkName);
+  const created = await newUser(name);
+  await getDatabase()
+    .insert(member)
+    .values({ organizationId, userId: created.id, role });
+  return created;
+}
+
+/**
+ * Checks that each call, made by someone outside this Workspace, is refused
+ * exactly as if the Workspace didn't exist.
+ */
+export async function expectNoAccess(
+  linkName: string,
+  calls: ((linkName: string) => Promise<unknown>)[],
+) {
+  for (const call of calls) {
+    const refusals = [];
+    for (const workspace of [linkName, newLinkName(), "null\0byte"]) {
+      const refusal = await call(workspace).catch((error: unknown) => error);
+      if (!(refusal instanceof Refusal)) throw refusal ?? new Error("Allowed.");
+      refusals.push({ reason: refusal.reason, message: refusal.message });
+    }
+    expect(refusals[0].reason).toBe("not found");
+    expect(refusals[1]).toEqual(refusals[0]);
+    expect(refusals[2]).toEqual(refusals[0]);
+  }
+}

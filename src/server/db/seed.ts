@@ -3,7 +3,7 @@ import { inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Client } from "pg";
 
-import type { Role } from "../../lib/workspace-rules.ts";
+import type { Role } from "../../lib/permissions.ts";
 import { account, member, organization, user } from "./auth-schema.ts";
 import { directUrl } from "./connection.ts";
 import { readEnvironment } from "./environment.ts";
@@ -34,7 +34,10 @@ export const seedWorkspaces: {
   {
     name: "Side Project",
     linkName: "side-project",
-    members: { "sam@example.com": "owner" },
+    members: {
+      "sam@example.com": "owner",
+      "alex@example.com": "contributor",
+    },
   },
 ];
 

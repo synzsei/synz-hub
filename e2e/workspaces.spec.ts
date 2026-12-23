@@ -141,6 +141,49 @@ test("a Contributor sees the Workspace's settings but can't change them", async 
   expect(renamed.status()).toBe(403);
 });
 
+test("an Admin or Owner changes Roles on the Members page, and others only see them", async ({
+  page,
+}) => {
+  const alex = page.getByRole("listitem").filter({ hasText: "Alex" });
+  const dana = page.getByRole("listitem").filter({ hasText: "Dana" });
+  const role = page.getByRole("button", { name: "Change the Role of" });
+
+  // Sam is an Admin here, so an Owner is out of reach.
+  await page.goto("/sign-in?next=%2Facme-studio");
+  await signIn(page, "sam@example.com", seedPassword);
+  await page.getByRole("link", { name: "Members" }).click();
+  await expect(page.getByRole("heading", { name: "Members" })).toBeVisible();
+  await expect(dana).toContainText("Owner");
+  await expect(dana.getByRole("button")).toHaveCount(0);
+  await alex.getByRole("button").click();
+  await expect(page.getByRole("menuitemradio")).toHaveText([
+    "Admin",
+    "Contributor",
+  ]);
+
+  // Sam is the only Owner here.
+  await page.goto("/side-project/members");
+  await alex.getByRole("button").click();
+  await page.getByRole("menuitemradio", { name: "Admin" }).click();
+  await expect(alex.getByRole("button")).toHaveText(/Admin$/);
+  await page.reload();
+  await expect(alex.getByRole("button")).toHaveText(/Admin$/);
+
+  const sam = page.getByRole("listitem").filter({ hasText: "(you)" });
+  await sam.getByRole("button").click();
+  await page.getByRole("menuitemradio", { name: "Contributor" }).click();
+  await expect(page.getByText("needs at least one Owner")).toBeVisible();
+  await expect(sam.getByRole("button")).toHaveText(/Owner$/);
+
+  await page.goto("/account");
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL("/sign-in");
+  await page.goto("/sign-in?next=%2Facme-studio%2Fmembers");
+  await signIn(page, "alex@example.com", seedPassword);
+  await expect(page.getByRole("listitem")).toHaveCount(3);
+  await expect(role).toHaveCount(0);
+});
+
 test("signed-out requests are refused, and unknown files don't lead to sign-in", async ({
   request,
 }) => {

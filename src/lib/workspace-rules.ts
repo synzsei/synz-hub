@@ -1,13 +1,5 @@
 // Shared by the server and the forms, so they always agree.
 
-export const roles = ["owner", "admin", "contributor"] as const;
-export type Role = (typeof roles)[number];
-
-/** Ticket 07 moves this into the permissions module. */
-export function canRenameWorkspace(role: Role): boolean {
-  return role === "owner" || role === "admin";
-}
-
 export const WORKSPACE_NAME_MAX_LENGTH = 60;
 export const LINK_NAME_MIN_LENGTH = 2;
 export const LINK_NAME_MAX_LENGTH = 40;

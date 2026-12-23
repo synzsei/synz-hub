@@ -41,7 +41,7 @@ Both kinds of test need `DATABASE_URL`. They create temporary databases on that 
 
 ## Reading and writing data
 
-All of it goes through functions in `src/server/data/`. Each takes the signed-in User and a Workspace's link name, and calls `requireMember` before anything else. Only creating a Workspace and listing your own don't, because there's no Workspace to check yet. Each also gets a test that calls it from another Workspace. The lint check stops other code from importing the database client ([why](docs/adr/0002-enforce-workspace-boundary-in-data-layer.md)).
+All of it goes through functions in `src/server/data/`. Each takes the signed-in User and a Workspace's link name, and calls `requireMember` before anything else. Only creating a Workspace and listing your own don't, because there's no Workspace to check yet. What each Role can do is in `src/lib/permissions.ts`, which pages use too. Changes to who the Members are, or to their Roles, go through `changeMembership`, so that two at once can't leave a Workspace without an Owner. Each function also gets a test that calls it from another Workspace. The lint check stops other code from importing the database client ([why](docs/adr/0002-enforce-workspace-boundary-in-data-layer.md)).
 
 A new page at the top level, such as `/pricing`, needs its name added to the reserved link names in `src/lib/workspace-rules.ts`. A test fails if you forget.
 
