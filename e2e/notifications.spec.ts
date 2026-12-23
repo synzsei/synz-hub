@@ -28,7 +28,9 @@ test("mention someone in a Comment, who gets a Notification that leads there", a
 
   // By keyboard only, from the "@" to the end of the name.
   await field(page, "New Comment").pressSequentially("Can you help, @al");
-  await expect(page.getByRole("option")).toHaveText(["Alex Lindqvist"]);
+  await expect(page.getByRole("listbox").getByRole("option")).toHaveText([
+    "Alex Lindqvist",
+  ]);
   await page.keyboard.press("Enter");
   await page.keyboard.type("today?");
   await expect(field(page, "New Comment")).toHaveValue(
