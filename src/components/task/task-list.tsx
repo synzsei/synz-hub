@@ -3,8 +3,11 @@
 import Link from "next/link";
 import { useId } from "react";
 
+import { ProjectProgress } from "@/components/project/project-progress";
 import { TaskDetails } from "@/components/task/task-details";
 import { apiPaths } from "@/lib/api-paths";
+import { progress } from "@/lib/progress";
+import type { StatusCategory } from "@/lib/project-rules";
 import { useLive } from "@/lib/use-live";
 import type { TaskList as Tasks } from "@/server/data/tasks";
 
@@ -19,7 +22,13 @@ export function TaskList({
   const { statuses, tasks } = useLive<Tasks>(apiPaths.tasks(linkName, prefix));
   const id = useId();
 
-  return statuses.map((status) => {
+  const counts: Partial<Record<StatusCategory, number>> = {};
+  for (const { id, category } of statuses) {
+    const count = tasks.filter(({ statusId }) => statusId === id).length;
+    counts[category] = (counts[category] ?? 0) + count;
+  }
+
+  const sections = statuses.map((status) => {
     const inStatus = tasks.filter(({ statusId }) => statusId === status.id);
     return (
       <section key={status.id} aria-labelledby={`${id}-${status.id}`}>
@@ -48,4 +57,11 @@ export function TaskList({
       </section>
     );
   });
+
+  return (
+    <>
+      <ProjectProgress progress={progress(counts)} />
+      {sections}
+    </>
+  );
 }

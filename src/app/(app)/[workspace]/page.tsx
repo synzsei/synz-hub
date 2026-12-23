@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { ProjectDot } from "@/components/project/project-color";
+import { ProjectProgress } from "@/components/project/project-progress";
 import { buttonVariants } from "@/components/ui/button";
 import { requireUser } from "@/server/auth/session";
 import { listProjects } from "@/server/data/projects";
@@ -40,8 +41,8 @@ export default async function WorkspacePage({ params }: Props) {
               <span className="min-w-0 font-medium break-words">
                 {project.name}
               </span>
-              <span className="ml-auto text-sm text-muted-foreground">
-                {project.prefix}
+              <span className="ml-auto shrink-0">
+                <ProjectProgress progress={project.progress} />
               </span>
             </Link>
           </li>

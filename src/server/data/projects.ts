@@ -1,6 +1,7 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 
+import { progress } from "../../lib/progress.ts";
 import {
   defaultStatuses,
   prefixProblem,
@@ -11,7 +12,7 @@ import {
   type StatusCategory,
 } from "../../lib/project-rules.ts";
 import { getDatabase } from "../db/index.ts";
-import { project, projectPrefix, status } from "../db/schema.ts";
+import { project, projectPrefix, status, task } from "../db/schema.ts";
 import { checked, checkedChoice, checkedText } from "./input.ts";
 import {
   type Caller,
@@ -27,6 +28,11 @@ export type ProjectSummary = {
   name: string;
   prefix: string;
   color: ProjectColor;
+};
+
+export type ListedProject = ProjectSummary & {
+  /** Null if it has no Tasks that count. */
+  progress: number | null;
 };
 
 export type Status = { id: string; name: string; category: StatusCategory };
@@ -77,21 +83,36 @@ export function statusesOf(
     .orderBy(asc(status.position));
 }
 
+/** How many of a Project's Tasks there are in each category. */
+const taskCounts = sql<Partial<Record<StatusCategory, number>> | null>`(
+  select json_object_agg(category, count) from (
+    select ${status.category} as category, count(*)
+    from ${task} join ${status} on ${eq(status.id, task.statusId)}
+    where ${eq(task.projectId, project.id)}
+    group by ${status.category}
+  ) as counts
+)`;
+
 /** The Workspace's Projects, by name. */
 export async function listProjects(
   caller: Caller,
   linkName: string,
-): Promise<ProjectSummary[]> {
+): Promise<ListedProject[]> {
   const workspace = await requireMember(caller, linkName);
-  return getDatabase()
+  const rows = await getDatabase()
     .select({
       name: project.name,
       prefix: project.prefix,
       color: project.color,
+      taskCounts,
     })
     .from(project)
     .where(eq(project.workspaceId, workspace.id))
     .orderBy(asc(sql`lower(${project.name})`), asc(project.prefix));
+  return rows.map(({ taskCounts, ...row }) => ({
+    ...row,
+    progress: progress(taskCounts ?? {}),
+  }));
 }
 
 export async function getProject(
