@@ -37,20 +37,30 @@ test("drag Tasks on the board, and see the same order after a refresh", async ({
   await page.mouse.up();
   await expect(cards(page, "Todo")).toHaveText(["Two", "Three", "One"]);
 
-  // To an empty column, and then above the Task that's there.
+  // To an empty column, and then above the Task that's there. The next column
+  // is all in view, so the board doesn't scroll sideways meanwhile.
   const saved = () =>
     page.waitForResponse((answer) => answer.request().method() === "PATCH");
-  await drag(page, cards(page, "Todo").first(), column(page, "Done"), 60);
-  await expect(cards(page, "Done")).toHaveText(["Two"]);
+  await drag(
+    page,
+    cards(page, "Todo").first(),
+    column(page, "In Progress"),
+    60,
+  );
+  await expect(cards(page, "In Progress")).toHaveText(["Two"]);
   await page.mouse.up();
-  await drag(page, cards(page, "Todo").last(), cards(page, "Done").first());
+  await drag(
+    page,
+    cards(page, "Todo").last(),
+    cards(page, "In Progress").first(),
+  );
   const last = saved();
   await page.mouse.up();
-  await expect(cards(page, "Done")).toHaveText(["One", "Two"]);
+  await expect(cards(page, "In Progress")).toHaveText(["One", "Two"]);
   await last;
 
   await page.reload();
-  await expect(cards(page, "Done")).toHaveText(["One", "Two"]);
+  await expect(cards(page, "In Progress")).toHaveText(["One", "Two"]);
   await expect(cards(page, "Todo")).toHaveText(["Three"]);
 
   // By keyboard.
@@ -74,7 +84,7 @@ test("drag Tasks on the board, and see the same order after a refresh", async ({
   await expect(cards(page, "Canceled")).toHaveCount(0);
 
   // Clicking still opens a Task, and the choice of view is remembered.
-  await cards(page, "Done").first().click();
+  await cards(page, "In Progress").first().click();
   await expect(page).toHaveURL(`/${linkName}/PLANT-1`);
   await page.goto(`/${linkName}/projects/PLANT`);
   await page.getByRole("button", { name: "List" }).click();
