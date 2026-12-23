@@ -15,12 +15,21 @@ type Editable =
 /** Shows changed fields of a Task on every screen that has it. */
 export function taskEdits(
   linkName: string,
-  { key, project }: { key: string; project: { prefix: string } },
+  {
+    key,
+    project,
+    openAs = key,
+  }: {
+    key: string;
+    project: { prefix: string };
+    /** The key its own page was opened with, if it has another one by now. */
+    openAs?: string;
+  },
   { status, ...changes }: Partial<Pick<Task, Editable>>,
 ): Edit[] {
   return [
     {
-      path: apiPaths.task(linkName, key),
+      path: apiPaths.task(linkName, openAs),
       apply: (task: Task) => ({
         ...task,
         ...changes,

@@ -8,7 +8,9 @@ import { Refusal } from "./refusal.ts";
 
 /**
  * The ids of the Members who are newly mentioned in a text. Refuses anyone who
- * isn't a Member, unless the text mentioned them before.
+ * isn't a Member, unless the text mentioned them before. They stay Members until
+ * this transaction is over. Call it before changing the Task, because removing a
+ * Member changes their Tasks after that, and the two would wait for each other.
  */
 export async function newMentions(
   tx: Transaction,
@@ -27,7 +29,9 @@ export async function newMentions(
         eq(member.organizationId, workspace.id),
         inArray(member.userId, added),
       ),
-    );
+    )
+    .orderBy(member.userId)
+    .for("key share");
   if (members.length < added.length) {
     throw new Refusal("invalid", "You can only mention current Members.");
   }
