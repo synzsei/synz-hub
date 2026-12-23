@@ -32,6 +32,12 @@ test("drag Tasks on the board, and see the same order after a refresh", async ({
   await addTasks(page, "One", "Two", "Three");
   await expect(cards(page, "Todo")).toHaveText(["One", "Two", "Three"]);
 
+  // Moves are shown at once, but saved one after the other.
+  let saves = 0;
+  page.on("response", (answer) => {
+    if (answer.request().method() === "PATCH" && answer.ok()) saves++;
+  });
+
   // Within a column, to the bottom.
   await drag(page, cards(page, "Todo").first(), cards(page, "Todo").last(), 40);
   await page.mouse.up();
@@ -42,8 +48,6 @@ test("drag Tasks on the board, and see the same order after a refresh", async ({
 
   // To an empty column, and then above the Task that's there. The next column
   // is all in view, so the board doesn't scroll sideways meanwhile.
-  const saved = () =>
-    page.waitForResponse((answer) => answer.request().method() === "PATCH");
   await drag(
     page,
     cards(page, "Todo").first(),
@@ -57,10 +61,9 @@ test("drag Tasks on the board, and see the same order after a refresh", async ({
     cards(page, "Todo").last(),
     cards(page, "In Progress").first(),
   );
-  const last = saved();
   await page.mouse.up();
   await expect(cards(page, "In Progress")).toHaveText(["One", "Two"]);
-  await last;
+  await expect.poll(() => saves, { timeout: 30_000 }).toBe(3);
 
   await page.reload();
   await expect(cards(page, "In Progress")).toHaveText(["One", "Two"]);
