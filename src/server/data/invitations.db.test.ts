@@ -12,6 +12,7 @@ import {
   resendInvitation,
 } from "@/server/data/invitations";
 import { changeRole, listMembers } from "@/server/data/members";
+import { requireMember } from "@/server/data/membership";
 import { createWorkspace, deleteWorkspace } from "@/server/data/workspaces";
 import { getDatabase } from "@/server/db";
 import { invitation, user } from "@/server/db/auth-schema";
@@ -421,9 +422,20 @@ test.concurrent(
       message:
         "Only 30 Invitations can be sent in 24 hours. Try again tomorrow.",
     };
+    // Sending these for real would take a minute, and hold up the other tests.
+    const { id: workspaceId } = await requireMember(owner, linkName);
+    await getDatabase()
+      .insert(sentInvitation)
+      .values(
+        Array.from({ length: 28 }, () => ({
+          senderId: owner.id,
+          workspaceId,
+          recipient: crypto.randomUUID(),
+        })),
+      );
     // All at once, which mustn't let more through.
     const results = await Promise.allSettled(
-      Array.from({ length: 32 }, () => invite(owner, linkName, someone())),
+      Array.from({ length: 4 }, () => invite(owner, linkName, someone())),
     );
     const refused = results.filter(({ status }) => status === "rejected");
     expect(refused).toMatchObject([{ reason: tooMany }, { reason: tooMany }]);
