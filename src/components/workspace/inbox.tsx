@@ -16,6 +16,7 @@ import type { Notification } from "@/server/data/notifications";
 const did: Record<NotificationReason, string> = {
   assigned: "assigned you",
   commented: "commented on",
+  mentioned: "mentioned you in",
 };
 
 /** The viewer's Notifications in a Workspace. */
@@ -42,8 +43,8 @@ export function Inbox({ linkName }: { linkName: string }) {
       {outcome && <Message {...outcome} />}
       {notifications.length === 0 && (
         <p className="text-muted-foreground">
-          Nothing yet. You&apos;ll hear about Tasks assigned to you, and about
-          Comments on them.
+          Nothing yet. You&apos;ll hear when someone assigns you a Task,
+          comments on one of yours, or mentions you.
         </p>
       )}
       <ul aria-label="Notifications" className="flex flex-col divide-y">

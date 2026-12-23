@@ -44,3 +44,16 @@ test.each([
     }
   }
 });
+
+test("Mentions show names, also in code, and never as markdown", () => {
+  const id = "00000001-0000-4000-8000-000000000000";
+  const { container } = render(
+    <Markdown people={[{ userId: id, name: "*Dana* [x](y)" }]}>
+      {`**Ask @{${id}}**, \`@{${id}}\``}
+    </Markdown>,
+  );
+  expect(container.textContent).toBe("Ask @*Dana* [x](y), @*Dana* [x](y)");
+  expect(container.querySelector("strong .mention")?.innerHTML).toBe(
+    "@*Dana* [x](y)",
+  );
+});

@@ -22,8 +22,24 @@ const items: TimelineItem[] = [
     by: dana,
     at,
   },
-  { kind: "comment", id: "c1", text: "Hi", by: sam, at, isEdited: true },
-  { kind: "comment", id: "c2", text: "Bye", by: null, at, isEdited: false },
+  {
+    kind: "comment",
+    id: "c1",
+    text: "Hi @{00000001-0000-4000-8000-000000000000}",
+    mentions: [{ userId: "00000001-0000-4000-8000-000000000000", name: "Al" }],
+    by: sam,
+    at,
+    isEdited: true,
+  },
+  {
+    kind: "comment",
+    id: "c2",
+    text: "Bye @{00000002-0000-4000-8000-000000000000}",
+    mentions: [],
+    by: null,
+    at,
+    isEdited: false,
+  },
 ];
 
 function setup(role: Role) {
@@ -33,7 +49,7 @@ function setup(role: Role) {
     [apiPaths.timeline("acme", "WEB-1")]: items,
   };
   vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => {
-    if (!init?.method) return Response.json(data[path]);
+    if (!init?.method) return Response.json(data[path] ?? []);
     await new Promise<void>((resolve) => (answer = resolve));
     return Response.json({ message: "Not today." }, { status: 400 });
   });
@@ -56,8 +72,8 @@ test("reads as sentences, and only shows what the viewer may do", () => {
   setup("contributor");
   expect(timeline()).toEqual([
     "Dana moved this from Todo to Done TIME",
-    expect.stringContaining("SamTIMEeditedHi"),
-    expect.stringContaining("Deleted UserTIMEBye"),
+    expect.stringContaining("SamTIMEeditedHi @Al"),
+    expect.stringContaining("Deleted UserTIMEBye @Deleted User"),
   ]);
   expect(screen.queryByRole("button", { name: /this Comment/ })).toBeNull();
 });

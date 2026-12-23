@@ -1,6 +1,10 @@
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 
+import { splitMentions } from "@/lib/mentions";
+import { DELETED_USER } from "@/lib/task-rules";
+import type { Person } from "@/server/data/membership";
+
 const components: Components = {
   // The page has its own headings, so these start two levels down.
   h1: ({ children }) => <h3>{children}</h3>,
@@ -22,14 +26,63 @@ const components: Components = {
     ) : null,
 };
 
+/** The parts of remark's tree that matter here. */
+type Node = {
+  type: string;
+  value?: string;
+  children?: Node[];
+  data?: object;
+};
+
+/** Puts names in place of the ids in all text, also in code. */
+function showMentions(node: Node, nameOf: (id: string) => string) {
+  if (node.type !== "text" && node.value) {
+    node.value = splitMentions(node.value)
+      .map((part) => ("text" in part ? part.text : nameOf(part.userId)))
+      .join("");
+  }
+  node.children = node.children?.flatMap((child): Node[] => {
+    if (child.type !== "text") {
+      showMentions(child, nameOf);
+      return [child];
+    }
+    return splitMentions(child.value ?? "").map((part) =>
+      "text" in part
+        ? { type: "text", value: part.text }
+        : {
+            type: "mention",
+            data: { hName: "span", hProperties: { className: "mention" } },
+            children: [{ type: "text", value: nameOf(part.userId) }],
+          },
+    );
+  });
+}
+
 /**
  * Shows markdown that a Member wrote. HTML in it is shown as text, and links
  * can't run scripts: react-markdown only allows safe addresses.
  */
-export function Markdown({ children }: { children: string }) {
+export function Markdown({
+  children,
+  people = [],
+}: {
+  children: string;
+  /** Those who may be mentioned in it, with their current names. */
+  people?: Person[];
+}) {
+  const showNames = () => (tree: Node) => {
+    showMentions(tree, (id) => {
+      const person = people.find(({ userId }) => userId === id);
+      return `@${person?.name ?? DELETED_USER}`;
+    });
+  };
+
   return (
     <div className="markdown break-words">
-      <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm, showNames]}
+        components={components}
+      >
         {children}
       </ReactMarkdown>
     </div>

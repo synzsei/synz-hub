@@ -155,6 +155,9 @@
     a {
       @apply underline;
     }
+    .mention {
+      @apply rounded bg-muted px-1 font-medium;
+    }
     blockquote {
       @apply border-l-2 pl-3 text-muted-foreground;
     }

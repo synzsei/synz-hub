@@ -20,6 +20,7 @@ import { taskEdits } from "@/lib/task-edits";
 import { useChange } from "@/lib/use-change";
 import { useInPlaceForm } from "@/lib/use-in-place-form";
 import { useLive } from "@/lib/use-live";
+import { useKnownMembers } from "@/lib/use-members";
 import type { Person } from "@/server/data/membership";
 import type { Task } from "@/server/data/tasks";
 
@@ -102,6 +103,7 @@ function Title({ linkName, task }: EditProps) {
 }
 
 function Description({ linkName, task }: EditProps) {
+  const knownMembers = useKnownMembers(linkName);
   const change = useChange("PATCH", apiPaths.task(linkName, task.key));
   const { isOpen, isSaving, open, close, save } = useInPlaceForm();
 
@@ -110,7 +112,7 @@ function Description({ linkName, task }: EditProps) {
       {(!isOpen || isSaving) && (
         <section aria-label="Description" className="flex flex-col gap-3">
           {task.description.trim() ? (
-            <Markdown>{task.description}</Markdown>
+            <Markdown people={task.mentions}>{task.description}</Markdown>
           ) : (
             <p className="text-muted-foreground">No description.</p>
           )}
@@ -133,12 +135,17 @@ function Description({ linkName, task }: EditProps) {
             save(
               change(
                 { description },
-                taskEdits(linkName, task, { description }),
+                taskEdits(linkName, task, {
+                  description,
+                  mentions: [...task.mentions, ...knownMembers()],
+                }),
               ),
             )
           }
         >
           <MarkdownField
+            linkName={linkName}
+            mentions={task.mentions}
             label="Description"
             name="description"
             maxLength={TASK_DESCRIPTION_MAX_LENGTH}

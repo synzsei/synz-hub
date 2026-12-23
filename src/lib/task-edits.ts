@@ -4,7 +4,13 @@ import type { Edit } from "@/lib/use-change";
 import type { Task, TaskList } from "@/server/data/tasks";
 
 type Editable =
-  "title" | "description" | "status" | "assignee" | "priority" | "dueDate";
+  | "title"
+  | "description"
+  | "mentions"
+  | "status"
+  | "assignee"
+  | "priority"
+  | "dueDate";
 
 /** Shows changed fields of a Task on its own page and in its Project. */
 export function taskEdits(

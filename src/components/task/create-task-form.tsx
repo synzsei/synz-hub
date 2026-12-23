@@ -46,6 +46,7 @@ export function CreateTaskForm({
       />
       {hasDescription ? (
         <MarkdownField
+          linkName={linkName}
           label="Description"
           name="description"
           maxLength={TASK_DESCRIPTION_MAX_LENGTH}

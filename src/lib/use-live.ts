@@ -12,7 +12,7 @@ export class ReadFailed extends Error {
   }
 }
 
-async function read(path: string) {
+export async function read(path: string) {
   const response = await fetch(path, { signal: AbortSignal.timeout(20_000) });
   if (!response.ok) throw new ReadFailed(path, response.status);
   return response.json();
