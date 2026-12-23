@@ -1,17 +1,26 @@
 import { waitUntil } from "@vercel/functions";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { APIError, createAuthMiddleware } from "better-auth/api";
+import {
+  APIError,
+  createAuthMiddleware,
+  getSessionFromCtx,
+} from "better-auth/api";
 import { organization } from "better-auth/plugins/organization";
 import { and, eq } from "drizzle-orm";
 
 import {
+  ACCOUNT_NEEDED,
   EMAIL_UNAVAILABLE,
+  FRESH_MINUTES,
   GOOGLE_EMAIL_NOT_VERIFIED,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
+  PASSWORD_REQUIRED,
 } from "../../lib/auth-rules.ts";
 import { appUrls } from "../app-url.ts";
+import { deleteAccount, usesPassword } from "../data/accounts.ts";
+import { Refusal } from "../data/refusal.ts";
 import * as authSchema from "../db/auth-schema.ts";
 import { getDatabase } from "../db/index.ts";
 import { canSendEmail, sendEmail } from "../email.ts";
@@ -70,7 +79,13 @@ function createAuth() {
       backgroundTasks: { handler: waitUntil },
     },
     // Counted in the database, because each server has its own memory.
-    rateLimit: { storage: "database" },
+    rateLimit: {
+      storage: "database",
+      // Someone at an unlocked computer could guess passwords here too.
+      customRules: { "/delete-user": { window: 60, max: 5 } },
+    },
+    // Only deleting an account asks for this.
+    session: { freshAge: FRESH_MINUTES * 60 },
     emailAndPassword: {
       enabled: true,
       requireEmailVerification: true,
@@ -108,6 +123,20 @@ function createAuth() {
         }
       : {},
     user: {
+      deleteUser: {
+        enabled: true,
+        // This deletes the User itself too, all in one go. Better Auth then
+        // finds nothing left to delete, and clears the cookies.
+        beforeDelete: async (user) => {
+          await deleteAccount(user).catch((error) => {
+            if (!(error instanceof Refusal)) throw error;
+            throw new APIError("FORBIDDEN", {
+              code: ACCOUNT_NEEDED,
+              message: error.message,
+            });
+          });
+        },
+      },
       // Google can vouch for a person without having checked their email. Such
       // a User could wait for the email's owner to verify it, then get in.
       validateUserInfo: ({ user, source }) => {
@@ -135,6 +164,14 @@ function createAuth() {
         if (NEEDS_EMAIL.includes(ctx.path) && !canSendEmail()) {
           console.error("Set RESEND_API_KEY and EMAIL_FROM to send email.");
           throw new APIError("SERVICE_UNAVAILABLE", EMAIL_UNAVAILABLE);
+        }
+
+        if (ctx.path === "/delete-user" && !ctx.body?.password) {
+          // Better Auth would accept a recent sign-in from anyone.
+          const session = await getSessionFromCtx(ctx);
+          if (session && (await usesPassword(session.user))) {
+            throw new APIError("BAD_REQUEST", PASSWORD_REQUIRED);
+          }
         }
 
         if (
