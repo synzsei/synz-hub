@@ -60,6 +60,8 @@ test.concurrent("only the author edits a Comment", async () => {
   await expect(
     editComment(owner, linkName, "WEB-1", id, { text: "Not Sam's words" }),
   ).rejects.toMatchObject({ reason: "not allowed" });
+  await editComment(sam, linkName, "WEB-1", id, { text: "Redy" });
+  expect(await comments()).toMatchObject([{ isEdited: false }]);
   await editComment(sam, linkName, "WEB-1", id, { text: "Ready" });
   expect(await comments()).toMatchObject([
     { text: "Ready", isEdited: true, at },

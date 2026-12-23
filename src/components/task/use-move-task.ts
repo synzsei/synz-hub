@@ -7,11 +7,16 @@ import type { TaskList } from "@/server/data/tasks";
 export function useMoveTask(linkName: string, prefix: string) {
   const { change, outcome } = useInstantChange();
 
-  function move(key: string, place: Place) {
+  /**
+   * `from` is the Status it's under now. Within one, only the order is sent:
+   * someone else may have changed the Status meanwhile, which must survive.
+   */
+  function move(key: string, place: Place, from?: string) {
+    const { statusId, ...order } = place;
     void change({
       method: "PATCH",
       path: apiPaths.task(linkName, key),
-      fields: place,
+      fields: statusId === from ? order : place,
       edits: [
         {
           path: apiPaths.tasks(linkName, prefix),
