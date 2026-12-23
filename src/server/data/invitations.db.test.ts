@@ -12,12 +12,15 @@ import {
   resendInvitation,
 } from "@/server/data/invitations";
 import { changeRole, listMembers } from "@/server/data/members";
+import { createWorkspace, deleteWorkspace } from "@/server/data/workspaces";
 import { getDatabase } from "@/server/db";
 import { invitation, user } from "@/server/db/auth-schema";
+import { sentInvitation } from "@/server/db/schema";
 import type { Email } from "@/server/email";
 
 import {
   expectNoAccess,
+  newLinkName,
   newMember,
   newUser,
   newWorkspace,
@@ -357,5 +360,79 @@ test.concurrent(
       }
     }
     expect(await listInvitations(owner, linkName)).toHaveLength(1);
+  },
+);
+
+/** Makes earlier emails of this User look as if they were sent a day ago. */
+const dayPasses = (sender: { id: string }) =>
+  getDatabase()
+    .update(sentInvitation)
+    .set({ sentAt: new Date(Date.now() - DAY - 1000) })
+    .where(eq(sentInvitation.senderId, sender.id));
+
+test.concurrent("nobody gets more than 3 emails a day", async () => {
+  const { owner, linkName, guest, id } = await invited();
+  await resendInvitation(owner, linkName, id);
+  await cancelInvitation(owner, linkName, id);
+  await invite(owner, linkName, { email: guest.email, role: "contributor" });
+  const again = invitationFor(guest.email);
+
+  // Neither again, nor by someone else here, nor from another Workspace.
+  const tooMany = {
+    reason: "not allowed",
+    message: expect.stringContaining("already got 3 emails"),
+  };
+  await expect(resendInvitation(owner, linkName, again)).rejects.toMatchObject(
+    tooMany,
+  );
+  const admin = await newMember(owner, linkName, "admin");
+  await expect(resendInvitation(admin, linkName, again)).rejects.toMatchObject(
+    tooMany,
+  );
+  const other = newLinkName();
+  await createWorkspace(owner, { name: "Other", linkName: other });
+  await expect(
+    invite(owner, other, { email: guest.email, role: "admin" }),
+  ).rejects.toMatchObject(tooMany);
+  expect(await listInvitations(owner, other)).toEqual([]);
+  expect(emailsTo(guest.email)).toHaveLength(3);
+
+  await dayPasses(owner);
+  await resendInvitation(owner, linkName, again);
+  expect(emailsTo(guest.email)).toHaveLength(4);
+});
+
+test.concurrent(
+  "a User or a Workspace sends at most 30 Invitations a day",
+  async () => {
+    const { owner, linkName } = await newWorkspace();
+    const admin = await newMember(owner, linkName, "admin");
+    const someone = () => ({
+      email: `${crypto.randomUUID()}@example.com`,
+      role: "contributor",
+    });
+    const tooMany = {
+      reason: "not allowed",
+      message:
+        "Only 30 Invitations can be sent in 24 hours. Try again tomorrow.",
+    };
+    // All at once, which mustn't let more through.
+    const results = await Promise.allSettled(
+      Array.from({ length: 32 }, () => invite(owner, linkName, someone())),
+    );
+    const refused = results.filter(({ status }) => status === "rejected");
+    expect(refused).toMatchObject([{ reason: tooMany }, { reason: tooMany }]);
+
+    // The Workspace is full, so someone else in it can't go on.
+    await expect(invite(admin, linkName, someone())).rejects.toMatchObject(
+      tooMany,
+    );
+    // And a new Workspace doesn't help, even without the old one.
+    await deleteWorkspace(owner, linkName, { name: "Test" });
+    const other = newLinkName();
+    await createWorkspace(owner, { name: "Other", linkName: other });
+    await expect(invite(owner, other, someone())).rejects.toMatchObject(
+      tooMany,
+    );
   },
 );

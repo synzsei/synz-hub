@@ -47,12 +47,14 @@ test.concurrent(
   },
 );
 
-// Tables that hold nothing of a Workspace's. Every other table must be emptied
+// Tables that hold nothing of a Workspace's, or only who sent emails from it, for
+// a day. Every other table must be emptied
 // of a Workspace's rows when it's deleted.
 const TABLES_WITHOUT_WORKSPACES = [
   "account",
   "environment",
   "rate_limit",
+  "sent_invitation",
   "session",
   "user",
   "verification",

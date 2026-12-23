@@ -19,7 +19,7 @@ import { projectColors, statusCategories } from "../../lib/project-rules.ts";
 import { notificationReasons } from "../../lib/notification-rules.ts";
 import { SEPARATORS } from "../../lib/search-words.ts";
 import { activityFields, priorities } from "../../lib/task-rules.ts";
-import { organization, user } from "./auth-schema.ts";
+import { invitation, organization, user } from "./auth-schema.ts";
 
 export const environmentNames = ["production", "development", "test"] as const;
 
@@ -40,6 +40,35 @@ export const environment = pgTable(
       "environment_name",
       sql`${table.name} in ('production', 'development', 'test')`,
     ),
+  ],
+);
+
+/**
+ * One row for each email with an Invitation, so nobody can send too many. They
+ * outlast the Workspace, or deleting it would allow as many again. Deleted
+ * after a day.
+ */
+export const sentInvitation = pgTable(
+  "sent_invitation",
+  {
+    id: uuid("id")
+      .default(sql`pg_catalog.gen_random_uuid()`)
+      .primaryKey(),
+    senderId: uuid("sender_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    workspaceId: uuid("workspace_id").references(() => organization.id, {
+      onDelete: "set null",
+    }),
+    invitationId: uuid("invitation_id").references(() => invitation.id, {
+      onDelete: "set null",
+    }),
+    sentAt: timestamp("sent_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("sent_invitation_senderId_idx").on(table.senderId),
+    index("sent_invitation_workspaceId_idx").on(table.workspaceId),
+    index("sent_invitation_invitationId_idx").on(table.invitationId),
   ],
 );
 
