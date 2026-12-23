@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Synz Hub board options</title>
+<meta name="claude:search" content="Three clickable sample boards for a project management app, to compare and choose from. Each shows the same made-up tasks in columns that can be dragged, in light or dark and at desktop or phone width. A design prototype, like a kanban board mock-up.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- PROTOTYPE for ticket 11. Throwaway: the question is which of these three boards Synz Hub should look like. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&family=Figtree:wght@400..800&family=Instrument+Sans:wght@400..700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dfe3e8,#0c0e12);--ink:light-dark(#15181e,#eef0f4);--panel:light-dark(#fff,#1b1f27);--line:light-dark(#c4cad3,#39404d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+button,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #2f6bff;outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.bar{position:sticky;top:0;z-index:20;background:var(--panel);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+.bar h1{font-size:17px;margin:0 auto 0 0}
+.seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{border:0;background:none;padding:0 13px;min-height:40px;cursor:pointer;font-size:14px;font-weight:550}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.note{padding:14px 16px 0;max-width:1500px;margin:auto;font-size:15px}
+.note p{margin:0;max-width:75ch}
+#stage{display:grid;gap:22px;padding:16px;max-width:1500px;margin:auto}
+#stage.phone{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),375px));justify-content:center}
+.pick h2{font-size:16px;margin:0 0 8px}.pick h2 span{font-weight:400}
+.frame{border-radius:12px;overflow:hidden;container-type:inline-size;box-shadow:0 1px 0 var(--line),0 12px 34px -18px #0007}
+.board{overflow-x:auto;scrollbar-width:thin}
+.task{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;position:relative}
+.ghost{position:fixed;z-index:50;pointer-events:none;left:0;top:0;cursor:grabbing;color:var(--i)}
+.move{appearance:none;border:0;width:28px;height:28px;border-radius:6px;color:transparent;cursor:pointer;flex:none;background:center/16px no-repeat var(--dots)}
+.move option{color:#111;background:#fff}
+[data-mode=light]{color-scheme:light;--dots:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23555b66'%3E%3Ccircle cx='3' cy='8' r='1.5'/%3E%3Ccircle cx='8' cy='8' r='1.5'/%3E%3Ccircle cx='13' cy='8' r='1.5'/%3E%3C/svg%3E")}
+[data-mode=dark]{color-scheme:dark;--dots:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23b4bac6'%3E%3Ccircle cx='3' cy='8' r='1.5'/%3E%3Ccircle cx='8' cy='8' r='1.5'/%3E%3Ccircle cx='13' cy='8' r='1.5'/%3E%3C/svg%3E")}
+.who{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;font-size:11px;font-weight:700;flex:none}
+
+/* A: Workbench. Rows, not cards. */
+[data-v=a]{--g:#fff;--i:#17191e;--m:#5d6470;--l:#e2e5ea;--s:#f5f6f8;--p:#2346e8;--late:#c2210f;font:14px/1.4 "Instrument Sans",system-ui,sans-serif}
+[data-v=a][data-mode=dark]{--g:#15171c;--i:#eceef2;--m:#a0a7b4;--l:#2b2f38;--s:#1c1f26;--p:#8ea2ff;--late:#ff8d7a}
+.frame[data-v=a]{background:var(--g);color:var(--i)}.a-grid{display:grid;grid-template-columns:190px minmax(0,1fr);min-height:640px}
+.a-side{background:var(--s);border-right:1px solid var(--l);padding:14px 10px}
+.a-side b{display:block;padding:4px 8px 14px;font-size:15px}
+.a-side p{margin:0;padding:6px 8px;border-radius:6px;color:var(--m)}.a-side p.on{background:var(--l);color:var(--i);font-weight:600}
+.a-top{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--l)}
+.a-top h3{margin:0;font-size:15px}.a-top span{color:var(--m)}
+.a-top i{margin-left:auto;font-style:normal;background:var(--p);color:var(--g);border-radius:6px;padding:5px 11px;font-weight:600}
+[data-v=a] .board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(212px,1fr);min-height:584px}
+[data-v=a] [data-col]{border-right:1px solid var(--l);display:flex;flex-direction:column}
+[data-v=a] [data-col]:last-child{border:0}
+[data-v=a] h4{margin:0;padding:9px 12px;font-size:13px;font-weight:650;display:flex;gap:7px;border-bottom:1px solid var(--l)}
+[data-v=a] h4 span{color:var(--m);font-weight:500}
+[data-v=a] .list{flex:1}
+[data-v=a] .task{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 6px;padding:8px 6px 8px 12px;border-bottom:1px solid var(--l);background:var(--g)}
+[data-v=a] .task:hover{background:var(--s)}
+.a-t{font-weight:530}
+.a-m{display:flex;align-items:center;gap:8px;color:var(--m);font-size:12.5px;grid-column:1/-1}
+.a-m .who{margin-left:auto;width:20px;height:20px;font-size:10px;background:var(--l);color:var(--i);margin-right:6px}
+.late{color:var(--late)!important;font-weight:650}
+[data-v=a] .move{height:20px}
+[data-v=a] .held>*{visibility:hidden}[data-v=a] .held{padding:0;height:3px;overflow:hidden;background:var(--p)!important;border:0}
+[data-v=a].ghost .task{border:1px solid var(--p);box-shadow:0 3px 10px #0003;opacity:.94}
+.a-none{color:var(--m);padding:12px;margin:0}
+.prio{display:inline-flex;gap:4px;align-items:center}.prio svg{width:14px;height:14px}
+@container (max-width:640px){.a-grid{grid-template-columns:minmax(0,1fr)}.frame .a-side{display:none}[data-v=a] .board{grid-auto-columns:78%}}
+
+/* B: Color fields. The column is the color, the card is big and friendly. */
+[data-v=b]{--g:#fff;--i:#1c2450;--m:#535b84;--card:#fff;--p:#e23d2c;--late:#c02617;--c1:#d5e4ff;--c2:#ffe08a;--c3:#ffcbd8;--c4:#bfe9cc;--c5:#e3e4ea;font:15px/1.4 Figtree,system-ui,sans-serif}
+[data-v=b][data-mode=dark]{--g:#131733;--i:#f1f2ff;--m:#b9bfe4;--card:#1f2549;--p:#ff7a68;--late:#ffa194;--c1:#263c74;--c2:#6b5312;--c3:#702f48;--c4:#1f5a3b;--c5:#363b56}
+.frame[data-v=b]{background:var(--g);color:var(--i);min-height:640px;padding:22px}
+.b-top{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-bottom:18px}
+.b-top h3{margin:0;font-size:30px;line-height:1.05;font-weight:800;letter-spacing:-.02em}
+.b-prog{flex:1 1 160px;max-width:260px;font-size:14px;color:var(--m)}
+.b-prog div{height:10px;border-radius:9px;background:var(--c5);margin-top:4px;overflow:hidden}.b-prog div i{display:block;height:100%;background:var(--p);border-radius:9px;transition:width .5s}
+.b-new{margin-left:auto;background:var(--i);color:var(--g);border-radius:99px;padding:10px 18px;font-weight:700}
+[data-v=b] .board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(238px,1fr);gap:12px;align-items:stretch;padding-bottom:6px}
+[data-v=b] [data-col]{border-radius:20px;padding:14px 10px 10px;display:flex;flex-direction:column;min-height:500px}
+[data-c="1"]{background:var(--c1)}[data-c="2"]{background:var(--c2)}[data-c="3"]{background:var(--c3)}[data-c="4"]{background:var(--c4)}[data-c="5"]{background:var(--c5)}
+[data-v=b] h4{margin:0 6px 10px;font-size:18px;font-weight:750;display:flex;justify-content:space-between}
+[data-v=b] h4 span{font-weight:600;opacity:.75}
+[data-v=b] .list{display:flex;flex-direction:column;gap:9px;flex:1}
+[data-v=b] .task{background:var(--card);border-radius:13px;padding:13px 10px 11px 14px}
+.b-h{display:flex;gap:4px;align-items:flex-start}.b-t{font-size:16px;font-weight:650;line-height:1.28;flex:1;text-wrap:balance}
+.b-m{display:flex;align-items:center;gap:8px;margin-top:11px;color:var(--m);font-size:13.5px}
+.b-m .who{margin-left:auto;width:30px;height:30px;font-size:12px}
+.b-due{padding:2px 8px;border-radius:7px;background:var(--c5);color:var(--i);font-weight:600}.b-due.late{background:var(--late);color:var(--card)!important}
+[data-v=b] .held{background:none;outline:2.5px dashed var(--i);outline-offset:-3px;opacity:.45}[data-v=b] .held>*{visibility:hidden}
+[data-v=b].ghost .task{transform:rotate(3deg) scale(1.04);box-shadow:0 22px 34px -14px #10154088;transition:transform .25s cubic-bezier(.3,1.7,.5,1)}
+.b-none{border:2.5px dashed currentColor;border-radius:13px;padding:26px 16px;text-align:center;margin:0;opacity:.7;font-weight:600;text-wrap:balance}
+@container (max-width:640px){.frame .b-top h3{font-size:25px}[data-v=b] .board{grid-auto-columns:84%;scroll-snap-type:x mandatory}[data-v=b] [data-col]{scroll-snap-align:start}}
+.dana{background:#ffc53d;color:#3b2a00}.sam{background:#5ec8e6;color:#04303c}.alex{background:#d9a3f5;color:#3a0d52}
+
+/* C: Focus. Work in progress gets the room, the rest waits in narrow rails. */
+[data-v=c]{--g:#e6ecee;--i:#0c2730;--m:#4a636c;--card:#fff;--band:#0b4a5a;--on:#fff;--rail:#cbd8dc;--p:#ff6a1f;--late:#bb3600;font:15px/1.4 Archivo,system-ui,sans-serif}
+[data-v=c][data-mode=dark]{--g:#0a1b21;--i:#e8f1f3;--m:#a0b8c0;--card:#14303a;--band:#0e5c70;--rail:#1a3a45;--p:#ff8a4c;--late:#ffa877}
+.frame[data-v=c]{background:var(--g);color:var(--i);min-height:640px}
+.c-top{background:var(--band);color:var(--on);padding:20px 22px;display:flex;flex-wrap:wrap;gap:6px 26px;align-items:end}
+.c-top h3{margin:0 auto 0 0;font-size:34px;line-height:1;font-weight:700;font-stretch:80%}
+.c-top b{font-size:34px;line-height:1;font-stretch:80%}.c-top p{margin:0}
+[data-v=c] .board{display:flex;gap:12px;padding:16px;min-height:556px;align-items:stretch}
+[data-v=c] [data-col]{flex:1 0 285px;display:flex;flex-direction:column}
+[data-v=c] h4{margin:0 0 10px;font-size:21px;font-weight:700;font-stretch:80%;line-height:1.1}
+[data-v=c] h4 button{all:unset;cursor:pointer;display:flex;gap:8px;align-items:baseline}[data-v=c] h4 button:focus-visible{outline:3px solid var(--p);outline-offset:3px}
+[data-v=c] h4 span{color:var(--m);font-weight:500}
+[data-v=c] .rail{flex:0 0 58px;background:var(--rail);border-radius:8px;transition:flex-basis .22s}
+[data-v=c] .rail h4{margin:0;height:100%}[data-v=c] .rail h4 button{writing-mode:vertical-rl;padding:14px 16px;height:100%;width:58px;box-sizing:border-box;align-items:center}
+[data-v=c] .rail .list{display:none}
+[data-v=c] .list{display:flex;flex-direction:column;gap:7px;flex:1}
+[data-v=c] .task{background:var(--card);border-radius:5px;padding:12px 8px 12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px}
+.c-t{font-size:17px;font-weight:600;font-stretch:88%;line-height:1.22}
+.c-m{grid-column:1/-1;color:var(--m);font-size:14px;display:flex;flex-wrap:wrap;gap:0 14px}.c-m .hot{color:var(--late);font-weight:700}
+[data-v=c] .held{background:none;box-shadow:inset 0 0 0 2px var(--p)}[data-v=c] .held>*{visibility:hidden}
+[data-v=c].ghost .task{background:var(--p);color:#1d0b00;transform:scale(.86);transform-origin:var(--ox,50%) 20px;transition:transform .16s}[data-v=c].ghost .c-m,[data-v=c].ghost .move{display:none}
+.c-none{margin:0;padding:22px 0;color:var(--m);font-size:17px}
+@container (max-width:640px){.frame .c-top h3,.frame .c-top b{font-size:27px}[data-v=c] .board{flex-direction:column;overflow:visible}[data-v=c] [data-col]{flex:0 0 auto}[data-v=c] .rail h4 button{writing-mode:horizontal-tb;width:100%;height:auto;padding:12px 14px}[data-v=c] .rail{flex-basis:auto}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>Pick a board for Synz Hub</h1>
+  <div class="seg" id="which" role="group" aria-label="Board"><button data-k="all">All three</button><button data-k="a">A Workbench</button><button data-k="b">B Color fields</button><button data-k="c">C Focus</button></div>
+  <div class="seg" id="mode" role="group" aria-label="Light or dark"><button data-k="light">Light</button><button data-k="dark">Dark</button></div>
+  <div class="seg" id="size" role="group" aria-label="Screen size"><button data-k="desktop">Desktop</button><button data-k="phone">Phone</button></div>
+</div>
+<div class="note"><p>Drag a Task to feel how each one moves. On a touch screen, hold it for a moment first. The dots on a Task move it without dragging. All the Tasks are made up.</p></div>
+<main id="stage"></main>
+<div class="sr" role="status" id="say"></div>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const statuses = [["todo", "Todo"], ["doing", "In Progress"], ["review", "In Review"], ["done", "Done"], ["canceled", "Canceled"]];
+const people = { dana: ["Dana", "DR"], sam: ["Sam", "SO"], alex: ["Alex", "AL"] };
+// title, Status, Priority, Assignee, days until due
+const tasks = [
+  ["Write the pricing page", "todo", "High", "dana", 2],
+  ["Choose photos for the team page", "todo", "None", "", null],
+  ["Set up redirects from the old site, including the blog posts people still link to", "todo", "Medium", "sam", 6],
+  ["Ask three customers for a quote", "todo", "Low", "alex", 12],
+  ["Check contrast on every button", "todo", "None", "alex", null],
+  ["Fix the contact form", "doing", "Urgent", "sam", -2],
+  ["Build the new home page", "doing", "High", "dana", 1],
+  ["Move the blog", "doing", "Medium", "alex", 4],
+  ["Agree on the new name", "done", "High", "dana", -9],
+  ["Buy the domain", "done", "Medium", "sam", -7],
+  ["Draw the logo", "done", "None", "alex", -3],
+  ["Collect analytics from the old site", "done", "Low", "sam", null],
+  ["Live chat on every page", "canceled", "Low", "", null],
+].map(([title, status, priority, who, due], i) => ({ id: `WEB-${i + 11}`, title, status, priority, who, due }));
+
+const store = { get(k) { try { return localStorage.getItem("boards-" + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem("boards-" + k, v); } catch {} } };
+const view = {
+  which: store.get("which") || "all",
+  mode: store.get("mode") || (matchMedia("(prefers-color-scheme:dark)").matches ? "dark" : "light"),
+  size: store.get("size") || (innerWidth < 700 ? "phone" : "desktop"),
+};
+const openRails = new Set(["doing", "review"]);
+const finished = (t) => t.status === "done" || t.status === "canceled";
+const isLate = (t) => t.due !== null && t.due < 0 && !finished(t);
+const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString("en", { month: "short", day: "numeric" }); };
+const progress = () => { const all = tasks.filter((t) => t.status !== "canceled"); return Math.round((all.filter((t) => t.status === "done").length / all.length) * 100); };
+const move = (t) => `<select class="move" aria-label="Move ${t.id} to another Status" data-move="${t.id}">${statuses.map(([id, name]) => `<option value="${id}"${id === t.status ? " selected" : ""}>${name}</option>`).join("")}</select>`;
+const avatar = (t, color) => t.who ? `<span class="who ${color ? t.who : ""}" title="${people[t.who][0]}">${people[t.who][1]}</span>` : "";
+const bars = { Urgent: 4, High: 3, Medium: 2, Low: 1, None: 0 };
+const signal = (p) => p === "Urgent"
+  ? `<span class="prio late"><svg viewBox="0 0 14 14" aria-hidden="true"><rect width="14" height="14" rx="3" fill="currentColor"/><path d="M7 3v5M7 10.2v.8" stroke="var(--g)" stroke-width="1.8"/></svg>Urgent</span>`
+  : p === "None" ? "" : `<span class="prio" title="${p}"><svg viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">${[0, 1, 2].map((n) => `<rect x="${n * 5}" y="${9 - n * 4}" width="3.4" height="${5 + n * 4}" rx="1" opacity="${n < bars[p] ? 1 : 0.28}"/>`).join("")}</svg><span class="sr">${p}</span></span>`;
+
+const boards = {
+  a: {
+    name: "A Workbench", about: "Dense rows and quiet lines. The most Tasks on one screen.",
+    motion: { duration: 90, easing: "linear" },
+    top: () => `<div class="a-side"><b>Acme Studio</b><p>Inbox</p><p>My Tasks</p><p class="on">Website relaunch</p><p>Spring newsletter</p><p>Hiring</p></div>`,
+    head: () => `<div class="a-top"><h3>Website relaunch</h3><span>${progress()}% done</span><i>New Task</i></div>`,
+    task: (t) => `<span class="a-t">${t.title}</span>${move(t)}<span class="a-m">${t.id}${signal(t.priority)}${t.due === null ? "" : `<span class="${isLate(t) ? "late" : ""}">${isLate(t) ? "Overdue, " : ""}${day(t.due)}</span>`}${avatar(t)}</span>`,
+    none: "No Tasks",
+  },
+  b: {
+    name: "B Color fields", about: "Each Status has its own color, with big, friendly cards.",
+    motion: { duration: 330, easing: "cubic-bezier(.3,1.5,.5,1)" },
+    top: () => `<div class="b-top"><h3>Website relaunch</h3><div class="b-prog">${progress()}% done<div><i style="width:${progress()}%"></i></div></div><span class="b-new">New Task</span></div>`,
+    task: (t) => `<div class="b-h"><span class="b-t">${t.title}</span>${move(t)}</div><div class="b-m">${t.due === null ? "" : `<span class="b-due ${isLate(t) ? "late" : ""}">${isLate(t) ? "Overdue " : ""}${day(t.due)}</span>`}${t.priority === "None" ? "" : `<span class="${t.priority === "Urgent" ? "late" : ""}">${t.priority}</span>`}${avatar(t, true)}</div>`,
+    none: "Drop a Task here when it's ready for someone to check",
+  },
+  c: {
+    name: "C Focus", about: "Active work gets the room. The rest waits in narrow rails that open when you drag over them.",
+    motion: { duration: 210, easing: "cubic-bezier(.2,.8,.2,1)" },
+    top: () => `<div class="c-top"><h3>Website relaunch</h3><p>${tasks.filter(isLate).length} overdue</p><b>${progress()}%</b></div>`,
+    task: (t) => `<span class="c-t">${t.title}</span>${move(t)}<span class="c-m">${isLate(t) ? `<span class="hot">Overdue since ${day(t.due)}</span>` : t.due === null ? "" : `<span>Due ${day(t.due)}</span>`}${t.priority === "Urgent" ? `<span class="hot">Urgent</span>` : t.priority === "None" ? "" : `<span>${t.priority}</span>`}<span>${t.who ? people[t.who][0] : "Unassigned"}</span><span>${t.id}</span></span>`,
+    none: "Nothing here yet",
+  },
+};
+
+const column = (v, [id, name], n) => {
+  const here = tasks.filter((t) => t.status === id);
+  const rail = v === "c" && !openRails.has(id);
+  const title = v === "c" ? `<button aria-expanded="${!rail}" data-rail="${id}">${name} <span>${here.length}</span></button>` : `${name} <span>${here.length}</span>`;
+  const list = here.map((t) => `<div class="task" data-task="${t.id}">${boards[v].task(t)}</div>`).join("") || `<p class="${v}-none">${boards[v].none}</p>`;
+  return `<section data-col="${id}" data-c="${n + 1}" class="${rail ? "rail" : ""}"><h4>${title}</h4><div class="list">${list}</div></section>`;
+};
+const boardHtml = (v) => `<div class="board" tabindex="0" aria-label="${boards[v].name}">${statuses.map((s, n) => column(v, s, n)).join("")}</div>`;
+
+function draw() {
+  for (const [name, value] of Object.entries(view)) {
+    for (const b of $(name).children) b.setAttribute("aria-pressed", b.dataset.k === value);
+    store.set(name, value);
+  }
+  const scrolled = Object.fromEntries([...document.querySelectorAll(".frame")].map((f) => [f.dataset.v, f.querySelector(".board").scrollLeft]));
+  $("stage").className = view.size;
+  $("stage").innerHTML = Object.keys(boards).filter((v) => view.which === "all" || view.which === v).map((v) => {
+    const b = boards[v];
+    const inside = v === "a" ? `<div class="a-grid">${b.top()}<div>${b.head()}${boardHtml(v)}</div></div>` : b.top() + boardHtml(v);
+    return `<article class="pick"><h2>${b.name}<span>. ${b.about}</span></h2><div class="frame" data-v="${v}" data-mode="${view.mode}">${inside}</div></article>`;
+  }).join("");
+  for (const f of document.querySelectorAll(".frame")) f.querySelector(".board").scrollLeft = scrolled[f.dataset.v] || 0;
+}
+
+for (const name of Object.keys(view)) $(name).addEventListener("click", (e) => {
+  const k = e.target.closest("button")?.dataset.k;
+  if (k) { view[name] = k; draw(); }
+});
+$("stage").addEventListener("click", (e) => {
+  const rail = e.target.closest("[data-rail]")?.dataset.rail;
+  if (!rail) return;
+  openRails.has(rail) ? openRails.delete(rail) : openRails.add(rail);
+  draw();
+  document.querySelector(`[data-rail=${rail}]`)?.focus();
+});
+$("stage").addEventListener("change", (e) => {
+  const id = e.target.dataset.move;
+  if (!id) return;
+  const v = e.target.closest(".frame").dataset.v;
+  const t = tasks.splice(tasks.findIndex((t) => t.id === id), 1)[0];
+  t.status = e.target.value;
+  tasks.push(t);
+  draw();
+  document.querySelector(`[data-v=${v}] [data-move="${id}"]`)?.focus();
+  announce(t);
+});
+const announce = (t) => { $("say").textContent = `${t.id} moved to ${statuses.find(([id]) => id === t.status)[1]}`; };
+
+// Dragging. `drag` is set from the press; `drag.ghost` once it has begun.
+let drag = null;
+const still = matchMedia("(prefers-reduced-motion:reduce)");
+const timing = (v) => (still.matches ? { duration: 0 } : boards[v].motion);
+
+function begin() {
+  const { el, frame } = drag;
+  const box = el.getBoundingClientRect();
+  const ghost = document.createElement("div");
+  ghost.className = "ghost";
+  ghost.dataset.v = frame.dataset.v;
+  ghost.dataset.mode = frame.dataset.mode;
+  ghost.style.width = box.width + "px";
+  ghost.append(el.cloneNode(true));
+  ghost.style.setProperty("--ox", drag.x - box.left + "px");
+  document.body.append(ghost);
+  Object.assign(drag, { ghost, dx: drag.x - box.left, dy: drag.y - box.top });
+  el.classList.add("held");
+  place();
+}
+function place() {
+  drag.ghost.style.transform = `translate(${drag.x - drag.dx}px,${drag.y - drag.dy}px)`;
+}
+function follow() {
+  place();
+  const { el, frame } = drag;
+  const col = document.elementFromPoint(drag.x, drag.y)?.closest("[data-col]");
+  const board = frame.querySelector(".board");
+  const edge = board.getBoundingClientRect();
+  if (drag.x > edge.right - 40) board.scrollLeft += 14;
+  if (drag.x < edge.left + 40) board.scrollLeft -= 14;
+  if (!col || !frame.contains(col)) return;
+  if (col.classList.contains("rail")) { col.classList.remove("rail"); openRails.add(col.dataset.col); }
+  const list = col.querySelector(".list");
+  const others = [...list.querySelectorAll(".task")].filter((o) => o !== el);
+  const next = others.find((o) => { const r = o.getBoundingClientRect(); return drag.y < r.top + r.height / 2; }) || null;
+  if (el.parentNode === list && el.nextElementSibling === next) return;
+  const all = [...frame.querySelectorAll(".task")].filter((o) => o !== el);
+  const before = all.map((o) => o.getBoundingClientRect());
+  list.insertBefore(el, next);
+  all.forEach((o, i) => {
+    const now = o.getBoundingClientRect(), x = before[i].left - now.left, y = before[i].top - now.top;
+    if (now.width && before[i].width && (x || y)) o.animate([{ transform: `translate(${x}px,${y}px)` }, { transform: "none" }], timing(frame.dataset.v));
+  });
+}
+function end(keep) {
+  if (!drag) return;
+  clearTimeout(drag.timer);
+  const { ghost, el, frame } = drag;
+  drag = null;
+  if (!ghost) return;
+  if (keep) {
+    const t = tasks.splice(tasks.findIndex((t) => t.id === el.dataset.task), 1)[0];
+    t.status = el.closest("[data-col]").dataset.col;
+    let next = el.nextElementSibling;
+    while (next && !next.dataset.task) next = next.nextElementSibling;
+    const at = next ? tasks.findIndex((o) => o.id === next.dataset.task) : tasks.length;
+    tasks.splice(at, 0, t);
+    announce(t);
+  }
+  const from = ghost.style.transform;
+  draw();
+  const landed = document.querySelector(`.frame[data-v=${frame.dataset.v}] [data-task="${el.dataset.task}"]`);
+  const box = landed?.getBoundingClientRect();
+  if (!box?.width) return ghost.remove();
+  landed.style.visibility = "hidden";
+  const finish = () => { landed.style.visibility = ""; ghost.remove(); };
+  const fly = ghost.animate([{ transform: from }, { transform: `translate(${box.left}px,${box.top}px)` }], { ...timing(frame.dataset.v), fill: "forwards" });
+  fly.onfinish = finish; fly.oncancel = finish;
+}
+$("stage").addEventListener("pointerdown", (e) => {
+  const el = e.target.closest(".task");
+  if (!el || e.button || e.target.closest("select")) return;
+  drag = { el, frame: el.closest(".frame"), x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, touch: e.pointerType === "touch" };
+  if (drag.touch) drag.timer = setTimeout(() => drag && begin(), 220);
+});
+addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  drag.x = e.clientX; drag.y = e.clientY;
+  if (drag.ghost) return follow();
+  const far = Math.hypot(drag.x - drag.sx, drag.y - drag.sy);
+  if (drag.touch) { if (far > 8) end(false); } else if (far > 4) { begin(); follow(); }
+});
+addEventListener("pointerup", () => end(true));
+addEventListener("pointercancel", () => end(false));
+addEventListener("keydown", (e) => { if (e.key === "Escape") end(false); });
+// Once a Task is held, a finger moves it instead of scrolling the page.
+document.addEventListener("touchmove", (e) => { if (drag?.ghost) e.preventDefault(); }, { passive: false });
+document.addEventListener("contextmenu", (e) => { if (drag) e.preventDefault(); });
+draw();
+}
+</script>
+</body>
+</html>
