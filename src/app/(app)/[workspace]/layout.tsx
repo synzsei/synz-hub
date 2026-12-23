@@ -30,7 +30,7 @@ export default function WorkspaceLayout({
       <Suspense>
         <Header params={params} />
       </Suspense>
-      <div className="grid gap-6 md:grid-cols-[13rem_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[13rem_minmax(0,1fr)]">
         <Suspense>
           <Sidebar params={params} />
         </Suspense>
