@@ -69,7 +69,7 @@ test("sign up, name a first Workspace, add another, switch and rename", async ({
   // Next.js keeps pages you leave, so the message must not still be there.
   await page.getByRole("link", { name: "Your account" }).click();
   await expect(
-    page.getByRole("heading", { name: "Your account" }),
+    page.getByRole("heading", { name: "Your account", exact: true }),
   ).toBeVisible();
   await page.goBack();
   await expect(page.getByRole("button", { name: "Save" })).toBeVisible();
