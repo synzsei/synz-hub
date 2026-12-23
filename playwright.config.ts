@@ -19,6 +19,8 @@ export default defineConfig({
     env: {
       BETTER_AUTH_URL: url,
       BETTER_AUTH_SECRET: "only-for-tests-0123456789-abcdefghij",
+      GOOGLE_CLIENT_ID: "test-client",
+      GOOGLE_CLIENT_SECRET: "test-secret",
       EMAIL_OUTBOX: outbox,
     },
   },

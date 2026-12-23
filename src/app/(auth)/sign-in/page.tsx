@@ -4,8 +4,11 @@ import { redirect } from "next/navigation";
 
 import { AuthCard } from "@/components/auth/auth-card";
 import { Message } from "@/components/auth/form";
+import { GoogleSignIn } from "@/components/auth/google-sign-in";
 import { SignInForm } from "@/components/auth/sign-in-form";
+import { googleErrorMessage } from "@/lib/auth-errors";
 import { safeReturnPath, withReturnPath } from "@/lib/return-path";
+import { googleKeys } from "@/server/auth/google";
 import { getCurrentUser } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Sign in" };
@@ -18,7 +21,7 @@ const MESSAGES: Record<string, string> = {
 export default async function SignInPage({
   searchParams,
 }: PageProps<"/sign-in">) {
-  const { next, message } = await searchParams;
+  const { next, message, error } = await searchParams;
   const returnPath = safeReturnPath(next);
   if (await getCurrentUser()) redirect(returnPath);
 
@@ -41,6 +44,10 @@ export default async function SignInPage({
     >
       <div className="flex flex-col gap-4">
         {text && <Message>{text}</Message>}
+        {typeof error === "string" && (
+          <Message kind="error">{googleErrorMessage(error)}</Message>
+        )}
+        {googleKeys() && <GoogleSignIn returnPath={returnPath} />}
         <SignInForm returnPath={returnPath} />
         <Link className="text-sm underline" href="/forgot-password">
           Forgot your password?

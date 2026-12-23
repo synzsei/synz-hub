@@ -17,6 +17,7 @@ import {
   passwordResetEmail,
   verificationEmail,
 } from "./emails.ts";
+import { googleKeys } from "./google.ts";
 
 const ONE_HOUR = 60 * 60;
 
@@ -40,6 +41,22 @@ function addresses(): [string, ...string[]] {
 function createAuth() {
   const [appUrl, ...otherUrls] = addresses();
   const database = getDatabase();
+  const google = googleKeys();
+
+  // Signing up again, or signing in with Google, replaces a User whose email
+  // was never verified. Links in earlier emails belong to the deleted User and
+  // stop working, so a link can only ever activate the password from its own
+  // sign-up. Otherwise someone could sign up with your email first, and keep
+  // their password on the account once you verified it.
+  const deleteUnverifiedUser = (email: string) =>
+    database
+      .delete(authSchema.user)
+      .where(
+        and(
+          eq(authSchema.user.email, email.toLowerCase()),
+          eq(authSchema.user.emailVerified, false),
+        ),
+      );
 
   return betterAuth({
     appName: "Synz Hub",
@@ -79,6 +96,39 @@ function createAuth() {
       sendVerificationEmail: ({ user, url }) =>
         sendEmail(verificationEmail(user, url)),
     },
+    socialProviders: google
+      ? {
+          google: {
+            ...google,
+            // Otherwise Google silently reuses the account from last time.
+            prompt: "select_account",
+            // Better Auth would refuse to sign in while someone else's
+            // unfinished sign-up holds this email. This runs once Google has
+            // confirmed who it is, and before Better Auth looks for a User.
+            mapProfileToUser: async (profile) => {
+              if (profile.email_verified) {
+                await deleteUnverifiedUser(profile.email);
+              }
+              return {};
+            },
+          },
+        }
+      : {},
+    user: {
+      // Google can vouch for a person without having checked their email. Such
+      // a User could wait for the email's owner to verify it, then get in.
+      validateUserInfo: ({ user, source }) => {
+        if (
+          source.oauth &&
+          source.action !== "sign-in" &&
+          !user.emailVerified
+        ) {
+          return { error: "email_not_verified" };
+        }
+      },
+    },
+    // Where failed Google sign-ins go if we don't know where they started.
+    onAPIError: { errorURL: `${appUrl}/sign-in` },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
         if (NEEDS_EMAIL.includes(ctx.path) && !canSendEmail()) {
@@ -86,23 +136,11 @@ function createAuth() {
           throw new APIError("SERVICE_UNAVAILABLE", EMAIL_UNAVAILABLE);
         }
 
-        // Signing up again with an unverified email starts over. Links in
-        // earlier emails belong to the deleted User and stop working, so a
-        // link can only ever activate the password from its own sign-up.
-        // Otherwise someone could sign up with your email first, and keep
-        // their password on the account once you verified it.
         if (
           ctx.path === "/sign-up/email" &&
           typeof ctx.body?.email === "string"
         ) {
-          await database
-            .delete(authSchema.user)
-            .where(
-              and(
-                eq(authSchema.user.email, ctx.body.email.toLowerCase()),
-                eq(authSchema.user.emailVerified, false),
-              ),
-            );
+          await deleteUnverifiedUser(ctx.body.email);
         }
       }),
     },

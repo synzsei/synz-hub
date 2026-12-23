@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { expect, type Page, test as base } from "@playwright/test";
 
 import { outbox } from "../playwright.config";
+import { codeFor, type GoogleProfile } from "../tests/fake-google";
 
 /** Each test gets its own IP address, so sign-in limits don't add up across tests. */
 export const test = base.extend({
@@ -48,4 +49,19 @@ export async function signIn(page: Page, email: string, password: string) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
+}
+
+/** Stands in for Google's own page, which signs in or cancels right away. */
+export async function googleAnswers(
+  page: Page,
+  answer: GoogleProfile | "cancel",
+) {
+  await page.route("https://accounts.google.com/**", async (route) => {
+    const asked = new URL(route.request().url()).searchParams;
+    const back = new URL(asked.get("redirect_uri")!);
+    back.searchParams.set("state", asked.get("state")!);
+    if (answer === "cancel") back.searchParams.set("error", "access_denied");
+    else back.searchParams.set("code", codeFor(answer));
+    await route.fulfill({ status: 302, headers: { location: back.href } });
+  });
 }
