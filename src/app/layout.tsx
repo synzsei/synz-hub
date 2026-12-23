@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
-import { Geist } from "next/font/google";
 
-import { cn } from "@/lib/utils";
+import { font } from "@/app/font";
+import { ThemeScript } from "@/components/theme";
 
 import "./globals.css";
-
-const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 
 export const metadata: Metadata = {
   title: { default: "Synz Hub", template: "%s · Synz Hub" },
@@ -14,7 +12,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={cn("font-sans", geist.variable)}>
+    // The script changes this element before React knows it.
+    <html lang="en" className={font.variable} suppressHydrationWarning>
+      <head>
+        <ThemeScript />
+      </head>
       <body>{children}</body>
     </html>
   );

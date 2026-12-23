@@ -54,7 +54,7 @@ export function TaskFields({
       className="flex min-w-0 flex-col gap-3"
     >
       {outcome && <Message {...outcome} />}
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-3">
         <SelectField
           label="Status"
           name="status"
@@ -139,7 +139,7 @@ function DueDateField({
         name="dueDate"
         type="date"
         // Also while the focus is on the button that opens the calendar.
-        className="focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50"
+        className="focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-primary"
         required={false}
         value={typed ?? dueDate ?? ""}
         onChange={(event) => {

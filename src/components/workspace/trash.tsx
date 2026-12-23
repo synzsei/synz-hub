@@ -2,7 +2,9 @@
 
 import { ConfirmButton } from "@/components/confirm-button";
 import { Message } from "@/components/form";
+import { PageHeading } from "@/components/headings";
 import { ProjectDot } from "@/components/project/project-color";
+import { Rows } from "@/components/rows";
 import { Button } from "@/components/ui/button";
 import { apiPaths } from "@/lib/api-paths";
 import { dayAt, formatDay } from "@/lib/days";
@@ -54,29 +56,33 @@ export function Trash({ linkName }: { linkName: string }) {
 
   return (
     <>
-      <div className="flex items-center gap-3">
-        <h1 className="flex-1 text-2xl font-semibold tracking-tight">Trash</h1>
-        {canDoProjects && items.length > 0 && (
-          <ConfirmButton
-            title="Delete everything in the Trash for good?"
-            description={`${items.length === 1 ? "1 item is" : `${items.length} items are`} deleted right away, for everyone. Nothing can bring them back.`}
-            confirmLabel="Delete for good"
-            onConfirm={() =>
-              void change(
-                {
-                  method: "DELETE",
-                  path,
-                  fields: { upTo: items[0].trashedAt },
-                  edits: [{ path, apply: () => [] }],
-                },
-                "The Trash is empty.",
-              )
-            }
-          >
-            Empty Trash
-          </ConfirmButton>
-        )}
-      </div>
+      <PageHeading
+        actions={
+          canDoProjects &&
+          items.length > 0 && (
+            <ConfirmButton
+              title="Delete everything in the Trash for good?"
+              description={`${items.length === 1 ? "1 item is" : `${items.length} items are`} deleted right away, for everyone. Nothing can bring them back.`}
+              confirmLabel="Delete for good"
+              onConfirm={() =>
+                void change(
+                  {
+                    method: "DELETE",
+                    path,
+                    fields: { upTo: items[0].trashedAt },
+                    edits: [{ path, apply: () => [] }],
+                  },
+                  "The Trash is empty.",
+                )
+              }
+            >
+              Empty Trash
+            </ConfirmButton>
+          )
+        }
+      >
+        Trash
+      </PageHeading>
       <p className="text-muted-foreground">
         Deleted Projects and Tasks stay here for {TRASH_DAYS} days. Then
         they&apos;re gone for good.
@@ -85,11 +91,11 @@ export function Trash({ linkName }: { linkName: string }) {
       {items.length === 0 && (
         <p className="text-muted-foreground">Nothing in the Trash.</p>
       )}
-      <ul aria-label="Trash" className="divide-y">
+      <Rows aria-label="Trash">
         {items.map((item) => (
           <li
             key={`${item.kind} ${idOf(item)}`}
-            className="flex flex-wrap items-center gap-3 py-3"
+            className="flex flex-wrap items-center gap-3"
           >
             <div className="min-w-0 flex-1">
               <p className="flex items-baseline gap-2">
@@ -118,7 +124,7 @@ export function Trash({ linkName }: { linkName: string }) {
             )}
           </li>
         ))}
-      </ul>
+      </Rows>
     </>
   );
 }

@@ -109,18 +109,35 @@ async function keyboardGaps(page: Page): Promise<string[]> {
   return [...gaps, ...missed.map((html) => `not reached: ${html}`)];
 }
 
+/** Keeps a picture of the page, to look at after a run on GitHub. */
+const keepPicture = (page: Page, screen: string, how: string) =>
+  page.screenshot({
+    path: `test-results/pictures/${screen.replace(/\W+/g, "-")} ${how}.png`,
+  });
+
 /** Checks the page as it is now. All screens are checked before the test fails. */
 async function check(page: Page, screen: string) {
   await expect(
     page.getByText("Loading…").filter({ visible: true }),
   ).toHaveCount(0);
+  await checkLooks(page, screen);
+}
+
+async function checkLooks(page: Page, screen: string) {
   await page.setViewportSize(PHONE);
   expect
     .soft(await tooWide(page), `${screen}: too wide for a phone`)
     .toEqual([]);
   expect.soft(await problems(page), `${screen}: on a phone`).toEqual([]);
+  await keepPicture(page, screen, "phone");
   await page.setViewportSize(COMPUTER);
-  expect.soft(await problems(page), `${screen}: on a computer`).toEqual([]);
+  for (const colorScheme of ["dark", "light"] as const) {
+    await page.emulateMedia({ colorScheme });
+    expect
+      .soft(await problems(page), `${screen}: on a computer, ${colorScheme}`)
+      .toEqual([]);
+    await keepPicture(page, screen, colorScheme);
+  }
 }
 
 async function checkWithKeyboard(page: Page, screen: string) {
@@ -149,7 +166,7 @@ test("the pages before signing in are accessible and fit a phone", async ({
 test("all screens of a Workspace are accessible and fit a phone", async ({
   page,
 }) => {
-  test.setTimeout(360_000);
+  test.setTimeout(480_000);
   const linkName = await newWorkspace(page, "Garden Club");
   const screens = [
     "",
@@ -221,6 +238,64 @@ test("all screens of a Workspace are accessible and fit a phone", async ({
     await page.goto(path);
     await checkWithKeyboard(page, path);
   }
+});
+
+test("all components are accessible in all their states", async ({ page }) => {
+  await newWorkspace(page);
+  await page.goto("/docs/components");
+  await page.getByRole("button", { name: "Save and fail" }).click();
+  await expect(page.getByText("That name is taken.")).toBeVisible();
+  await checkLooks(page, "components");
+  expect.soft(await keyboardGaps(page), "by keyboard").toEqual([]);
+  await page.screenshot({
+    path: "test-results/pictures/components whole.png",
+    fullPage: true,
+  });
+
+  await page.getByRole("button", { name: "Several" }).click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await checkLooks(page, "menu");
+});
+
+test("choose dark or light, whatever the device uses", async ({ page }) => {
+  const background = () =>
+    page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const LIGHT = "rgb(255, 255, 255)";
+  const DARK = "rgb(21, 23, 28)";
+  const choose = async (theme: string) => {
+    await page.getByRole("button", { name: "Light or dark" }).click();
+    await page.getByRole("menuitemradio", { name: theme }).click();
+  };
+
+  await page.goto("/sign-in");
+  expect(await background()).toBe(LIGHT);
+  await page.emulateMedia({ colorScheme: "dark" });
+  expect(await background()).toBe(DARK);
+
+  await choose("Light");
+  await expect.poll(background).toBe(LIGHT);
+  // Also before React runs, or the page would flash.
+  await page.route("**/*.js", (route) => route.abort());
+  await page.goto("/sign-up");
+  expect(await background()).toBe(LIGHT);
+  await page.unroute("**/*.js");
+
+  await page.goto("/sign-in");
+  await choose("Same as device");
+  await expect.poll(background).toBe(DARK);
+});
+
+test("nothing moves for those who asked their device for less", async ({
+  page,
+}) => {
+  const speed = () =>
+    page
+      .getByRole("button", { name: "Sign in" })
+      .evaluate((button) => getComputedStyle(button).transitionDuration);
+  await page.goto("/sign-in");
+  expect(await speed()).toBe("0.09s");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await speed()).toBe("0s");
 });
 
 test("plan and finish a Task with only the keyboard", async ({ page }) => {

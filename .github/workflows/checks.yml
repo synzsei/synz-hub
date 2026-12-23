@@ -93,6 +93,14 @@ jobs:
           path: test-results/runs
           retention-days: 7
 
+      - name: Keep pictures of all screens
+        if: always() && matrix.suite == 'test:e2e'
+        uses: actions/upload-artifact@v7
+        with:
+          name: pictures
+          path: test-results/pictures
+          retention-days: 7
+
       - name: Delete the Neon branch
         if: always() && steps.branch.outputs.branch_id
         uses: neondatabase/delete-branch-action@v3

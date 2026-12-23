@@ -3,7 +3,9 @@
 import Link from "next/link";
 
 import { Message } from "@/components/form";
+import { PageHeading } from "@/components/headings";
 import { Moment } from "@/components/moment";
+import { Rows } from "@/components/rows";
 import { Button } from "@/components/ui/button";
 import { apiPaths } from "@/lib/api-paths";
 import type { NotificationReason } from "@/lib/notification-rules";
@@ -28,18 +30,21 @@ export function Inbox({ linkName }: { linkName: string }) {
 
   return (
     <>
-      <div className="flex items-center gap-3">
-        <h1 className="flex-1 text-2xl font-semibold tracking-tight">Inbox</h1>
-        {notifications.some(({ isRead }) => !isRead) && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => markAllRead(notifications[0].id)}
-          >
-            Mark all as read
-          </Button>
-        )}
-      </div>
+      <PageHeading
+        actions={
+          notifications.some(({ isRead }) => !isRead) && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => markAllRead(notifications[0].id)}
+            >
+              Mark all as read
+            </Button>
+          )
+        }
+      >
+        Inbox
+      </PageHeading>
       {outcome && <Message {...outcome} />}
       {notifications.length === 0 && (
         <p className="text-muted-foreground">
@@ -47,22 +52,20 @@ export function Inbox({ linkName }: { linkName: string }) {
           comments on one of yours, or mentions you.
         </p>
       )}
-      <ul aria-label="Notifications" className="flex flex-col divide-y">
+      <Rows aria-label="Notifications">
         {notifications.map((notification) => {
           const { id, by, reason, task, commentId, at, isRead } = notification;
           const read = () => markRead(notification);
           return (
-            <li key={id} className="flex items-start gap-3 py-3">
+            <li key={id} className="flex items-center gap-3">
               <Link
                 href={`/${linkName}/${task.key}${commentId ? `#comment-${commentId}` : ""}`}
-                className="group flex min-w-0 flex-1 flex-col gap-1"
+                className="group flex min-w-0 flex-1 flex-col"
                 onClick={read}
                 // A middle click opens it in another tab.
                 onAuxClick={read}
               >
-                <span
-                  className={isRead ? "break-words" : "font-medium break-words"}
-                >
+                <span className={isRead ? undefined : "font-medium"}>
                   {!isRead && <span className="sr-only">Unread: </span>}
                   {by?.name ?? DELETED_USER} {did[reason]} {task.key}{" "}
                   <span className="group-hover:underline">{task.title}</span>
@@ -80,7 +83,7 @@ export function Inbox({ linkName }: { linkName: string }) {
             </li>
           );
         })}
-      </ul>
+      </Rows>
     </>
   );
 }

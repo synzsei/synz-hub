@@ -2,6 +2,7 @@
 
 import { Suspense } from "react";
 
+import { SectionHeading } from "@/components/headings";
 import { InvitationList } from "@/components/workspace/invitation-list";
 import { InviteForm } from "@/components/workspace/invite-form";
 import { MemberList } from "@/components/workspace/member-list";
@@ -26,13 +27,9 @@ export function MembersView({
       <MemberList linkName={linkName} ownId={ownId} managed={managed} />
       {can(role, "manage members") && (
         <>
-          <h2 className="text-lg font-semibold tracking-tight">
-            Invite someone
-          </h2>
+          <SectionHeading>Invite someone</SectionHeading>
           <InviteForm linkName={linkName} choices={managed.toReversed()} />
-          <h2 className="text-lg font-semibold tracking-tight">
-            Pending Invitations
-          </h2>
+          <SectionHeading>Pending Invitations</SectionHeading>
           {/* Someone who just got a higher Role doesn't have these yet. */}
           <Suspense>
             <InvitationList linkName={linkName} managed={managed} />

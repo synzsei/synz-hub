@@ -28,9 +28,7 @@ export function GoogleSignIn({ returnPath }: { returnPath: string }) {
           if (error) return authErrorMessage(error);
         }}
       />
-      <FieldSeparator className="my-0 *:data-[slot=field-separator-content]:bg-card">
-        or
-      </FieldSeparator>
+      <FieldSeparator>or</FieldSeparator>
     </>
   );
 }

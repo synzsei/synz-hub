@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 
-import { Form, TextField } from "@/components/form";
+import { Form } from "@/components/form";
 import { MarkdownField } from "@/components/markdown-field";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { apiPaths } from "@/lib/api-paths";
 import {
   TASK_DESCRIPTION_MAX_LENGTH,
@@ -27,6 +28,7 @@ export function CreateTaskForm({
 
   return (
     <Form
+      isRow
       submitLabel="Add Task"
       onSubmit={async ({ description }) => {
         const problem =
@@ -36,27 +38,30 @@ export function CreateTaskForm({
         setHasDescription(false);
       }}
     >
-      <TextField
-        label="New Task"
+      <Input
         name="title"
+        aria-label="New Task"
+        placeholder="New Task"
         autoComplete="off"
+        required
         maxLength={TASK_TITLE_MAX_LENGTH}
         value={title}
         onChange={(event) => setTitle(event.target.value)}
+        className="w-auto grow basis-60"
       />
       {hasDescription ? (
-        <MarkdownField
-          linkName={linkName}
-          label="Description"
-          name="description"
-          maxLength={TASK_DESCRIPTION_MAX_LENGTH}
-        />
+        <div className="basis-full">
+          <MarkdownField
+            linkName={linkName}
+            label="Description"
+            name="description"
+            maxLength={TASK_DESCRIPTION_MAX_LENGTH}
+          />
+        </div>
       ) : (
         <Button
           type="button"
           variant="outline"
-          size="sm"
-          className="self-start"
           onClick={() => setHasDescription(true)}
         >
           Add a description

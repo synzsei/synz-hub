@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
+import { PageHeading } from "@/components/headings";
 import { CreateWorkspaceForm } from "@/components/workspace/create-workspace-form";
+import { TextLink } from "@/components/text-link";
 import { requireUser } from "@/server/auth/session";
 import { listWorkspaces } from "@/server/data/workspaces";
 
@@ -13,22 +14,16 @@ export default async function NewWorkspacePage() {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">
+      <PageHeading>
         {isFirst ? "Name your first Workspace" : "Create a Workspace"}
-      </h1>
+      </PageHeading>
       <p className="text-muted-foreground">
         A Workspace is the space your team shares. Nobody outside it can see
         what&apos;s inside.
       </p>
       <CreateWorkspaceForm />
-      {!isFirst && (
-        <Link className="underline" href="/">
-          Your Workspaces
-        </Link>
-      )}
-      <Link className="underline" href="/account">
-        Your account
-      </Link>
+      {!isFirst && <TextLink href="/">Your Workspaces</TextLink>}
+      <TextLink href="/account">Your account</TextLink>
     </>
   );
 }

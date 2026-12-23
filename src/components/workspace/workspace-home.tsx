@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeading } from "@/components/headings";
 import { ProjectList } from "@/components/project/project-list";
 import { apiPaths } from "@/lib/api-paths";
 import { useLive } from "@/lib/use-live";
@@ -15,9 +16,7 @@ export function WorkspaceHome({ linkName }: { linkName: string }) {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight break-words">
-        {name}
-      </h1>
+      <PageHeading>{name}</PageHeading>
       {projects.length === 0 && (
         <p className="text-muted-foreground">
           There are no Projects yet. A Project is a named body of work with its

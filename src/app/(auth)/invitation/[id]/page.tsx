@@ -7,6 +7,7 @@ import { SignOutButton } from "@/components/auth/sign-out-button";
 import { QueryProvider } from "@/components/query-provider";
 import { buttonVariants } from "@/components/ui/button";
 import { AcceptInvitationForm } from "@/components/workspace/accept-invitation-form";
+import { TextLink } from "@/components/text-link";
 import { aRole } from "@/lib/permissions";
 import { withReturnPath } from "@/lib/return-path";
 import { type CurrentUser, getCurrentUser } from "@/server/auth/session";
@@ -79,9 +80,9 @@ function Refused({ user, message }: { user: CurrentUser; message: string }) {
       footer={`You're signed in as ${user.email}.`}
     >
       <div className="flex flex-col items-start gap-4">
-        <Link className="text-sm underline" href="/">
+        <TextLink className="text-sm" href="/">
           Your Workspaces
-        </Link>
+        </TextLink>
         <SignOutButton />
       </div>
     </AuthCard>

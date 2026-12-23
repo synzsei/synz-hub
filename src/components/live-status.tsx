@@ -53,7 +53,7 @@ export function LiveStatus() {
 
   if (problem !== "unreachable") return null;
   return (
-    <div className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md shadow-lg">
+    <div className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md rounded-md shadow-float">
       <Message>
         Can&apos;t reach Synz Hub. This page may be out of date. It catches up
         by itself once the connection is back.

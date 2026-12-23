@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { PageHeading } from "@/components/headings";
 import { LiveData } from "@/components/live-data";
 import { WorkspaceSettings } from "@/components/workspace/workspace-settings";
 import { apiPaths } from "@/lib/api-paths";
@@ -18,9 +19,7 @@ export default async function WorkspaceSettingsPage({ params }: Props) {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">
-        Workspace settings
-      </h1>
+      <PageHeading>Workspace settings</PageHeading>
       <LiveData data={{ [apiPaths.workspace(linkName)]: workspace }}>
         <WorkspaceSettings linkName={linkName} />
       </LiveData>

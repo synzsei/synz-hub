@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
 import { AuthCard } from "@/components/auth/auth-card";
 import { ResetPasswordForm } from "@/components/auth/reset-password-form";
+import { TextLink } from "@/components/text-link";
 
 export const metadata: Metadata = {
   title: "Choose a new password",
@@ -20,11 +20,7 @@ export default async function ResetPasswordPage({
       <AuthCard
         title="This link doesn't work"
         description="It has expired or was already used."
-        footer={
-          <Link className="text-foreground underline" href="/forgot-password">
-            Ask for a new link
-          </Link>
-        }
+        footer={<TextLink href="/forgot-password">Ask for a new link</TextLink>}
       />
     );
   }

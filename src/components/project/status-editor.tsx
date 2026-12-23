@@ -4,6 +4,7 @@ import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 import { useState } from "react";
 
 import { Form, Message, SelectField, TextField } from "@/components/form";
+import { Rows } from "@/components/rows";
 import { Button } from "@/components/ui/button";
 import { apiPaths } from "@/lib/api-paths";
 import {
@@ -75,7 +76,7 @@ export function StatusEditor({ linkName, prefix }: Props) {
   return (
     <>
       {outcome && <Message {...outcome} />}
-      <ol aria-label="Statuses" className="divide-y">
+      <Rows aria-label="Statuses">
         {statuses.map((status, i) => (
           <StatusRow
             key={status.id}
@@ -104,7 +105,7 @@ export function StatusEditor({ linkName, prefix }: Props) {
             onDelete={(moveTo) => remove(status, moveTo)}
           />
         ))}
-      </ol>
+      </Rows>
       <AddForm linkName={linkName} prefix={prefix} />
     </>
   );
@@ -137,7 +138,7 @@ function StatusRow({
   const [isDeleting, setIsDeleting] = useState(false);
 
   return (
-    <li className="flex flex-col gap-3 py-3">
+    <li className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <div className="min-w-0 flex-1">
           <p className="font-medium break-words">{name}</p>

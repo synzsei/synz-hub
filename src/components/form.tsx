@@ -2,11 +2,12 @@
 
 import { useId, useState } from "react";
 
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Input, Select, Textarea } from "@/components/ui/input";
 import { NO_CONNECTION } from "@/lib/use-change";
+import { cn } from "@/lib/utils";
 
 export function TextField({
   label,
@@ -46,12 +47,7 @@ export function TextAreaField({
   return (
     <Field>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <textarea
-        id={id}
-        rows={4}
-        className="field-sizing-content min-h-20 w-full rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm dark:bg-input/30"
-        {...props}
-      />
+      <Textarea id={id} rows={4} {...props} />
     </Field>
   );
 }
@@ -66,11 +62,7 @@ export function SelectField({
   return (
     <Field>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <select
-        id={id}
-        className="h-8 w-full rounded-lg border border-input bg-background px-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
-        {...props}
-      />
+      <Select id={id} {...props} />
     </Field>
   );
 }
@@ -87,7 +79,7 @@ export function Message({
       variant={kind === "error" ? "destructive" : "default"}
       role={kind === "error" ? "alert" : "status"}
     >
-      <AlertDescription>{children}</AlertDescription>
+      {children}
     </Alert>
   );
 }
@@ -102,6 +94,7 @@ export function Form({
   onSubmit,
   onCancel,
   hidden,
+  isRow,
   children,
 }: {
   submitLabel: React.ReactNode;
@@ -111,6 +104,8 @@ export function Form({
   onCancel?: () => void;
   /** Keeps what was typed while the page shows something else instead. */
   hidden?: boolean;
+  /** Puts everything beside each other, for a small form above a list. */
+  isRow?: boolean;
   children?: React.ReactNode;
 }) {
   const [error, setError] = useState<string>();
@@ -140,29 +135,28 @@ export function Form({
       method="post"
       onSubmit={submit}
       hidden={hidden}
-      className="flex flex-col gap-4"
+      className={cn(
+        "flex gap-2",
+        isRow ? "max-w-3xl flex-wrap items-center" : "max-w-xl flex-col gap-4",
+      )}
     >
       {error && <Message kind="error">{error}</Message>}
       {children}
-      <Button
-        type="submit"
-        variant={submitVariant}
-        disabled={pending}
-        // Some labels hold a name or an email address, of any length.
-        className="h-auto min-h-8 py-1 wrap-anywhere whitespace-normal"
-      >
-        {pending ? "One moment…" : submitLabel}
-      </Button>
-      {onCancel && (
-        <Button
-          type="button"
-          variant="outline"
-          disabled={pending}
-          onClick={onCancel}
-        >
-          Cancel
+      <div className="flex flex-wrap gap-2 in-data-[slot=card]:*:grow">
+        <Button type="submit" variant={submitVariant} disabled={pending}>
+          {pending ? "One moment…" : submitLabel}
         </Button>
-      )}
+        {onCancel && (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={pending}
+            onClick={onCancel}
+          >
+            Cancel
+          </Button>
+        )}
+      </div>
     </form>
   );
 }

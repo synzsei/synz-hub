@@ -3,7 +3,8 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
 import { Inbox } from "@/components/workspace/inbox";
-import { InboxLink } from "@/components/workspace/inbox-link";
+import { SidebarLink } from "@/components/workspace/sidebar-link";
+import { UnreadCount } from "@/components/workspace/unread-count";
 import { apiPaths } from "@/lib/api-paths";
 import type { Notification } from "@/server/data/notifications";
 
@@ -34,7 +35,10 @@ function setup() {
   for (const path in data) client.setQueryData([path], data[path]);
   render(
     <QueryClientProvider client={client}>
-      <InboxLink linkName="acme" />
+      <SidebarLink href="/acme/inbox">
+        Inbox
+        <UnreadCount linkName="acme" />
+      </SidebarLink>
       <Inbox linkName="acme" />
     </QueryClientProvider>,
   );

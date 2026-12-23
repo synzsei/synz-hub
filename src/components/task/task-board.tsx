@@ -31,6 +31,7 @@ import { MoveToMenu } from "@/components/task/move-to-menu";
 import { TaskDetails } from "@/components/task/task-details";
 import { useMoveTask } from "@/components/task/use-move-task";
 import { atBottom, moveTo, type Place, placeAt } from "@/lib/board";
+import { motionTime } from "@/lib/motion";
 import { sortTasks, type TaskSort, taskSorts } from "@/lib/task-filters";
 import { cn } from "@/lib/utils";
 import type { Status } from "@/server/data/projects";
@@ -53,6 +54,7 @@ export function TaskBoard({
 }: ShownTasks) {
   const { move, outcome } = useMoveTask(linkName, prefix);
   const [held, setHeld] = useState<Held>();
+  const [landing, setLanding] = useState({ duration: 0, easing: "linear" });
   const [announcement, setAnnouncement] = useState("");
   const board = useRef<HTMLDivElement>(null);
   /** What has focus on a card that's moving to another column. */
@@ -112,6 +114,7 @@ export function TaskBoard({
   function pickUp(key: string, by: Held["by"]) {
     const place = startPlace(key);
     setHeld({ key, place, by });
+    setLanding({ ...landing, duration: motionTime() });
     say("Picked up", key, place);
   }
 
@@ -263,7 +266,7 @@ export function TaskBoard({
           aria-label="Board"
           // So that the arrow keys can scroll it, also without any Tasks.
           tabIndex={0}
-          className="flex items-stretch gap-3 overflow-x-auto pb-2"
+          className="-mx-(--gutter) -mb-6 flex grow divide-x overflow-x-auto border-t focus-visible:-outline-offset-2"
         >
           {statuses.map((status) => (
             <Column
@@ -271,9 +274,7 @@ export function TaskBoard({
               status={status}
               statuses={allStatuses}
               tasks={columns.get(status.id) ?? NONE}
-              heldKey={
-                held?.place.statusId === status.id ? held.key : undefined
-              }
+              held={held?.place.statusId === status.id ? held : undefined}
               linkName={linkName}
               helpId={helpId}
               onKeyDown={onKeyDown}
@@ -281,10 +282,11 @@ export function TaskBoard({
             />
           ))}
         </div>
-        <DragOverlay>
+        <DragOverlay dropAnimation={landing}>
           {dragged && (
-            <div className="rotate-1 cursor-grabbing rounded-lg border bg-card p-2.5 shadow-lg">
-              <p className="font-medium break-words">{dragged.title}</p>
+            <div className="cursor-grabbing border border-primary bg-background px-3 py-2 shadow-float">
+              <p className="font-medium">{dragged.title}</p>
+              <p className="text-sm text-muted-foreground">{dragged.key}</p>
             </div>
           )}
         </DragOverlay>
@@ -343,13 +345,13 @@ type CardProps = {
 type ColumnProps = CardProps & {
   status: Status;
   tasks: TaskSummary[];
-  heldKey?: string;
+  held?: Held;
 };
 
 const Column = memo(function Column({
   status,
   tasks,
-  heldKey,
+  held,
   ...card
 }: ColumnProps) {
   const { setNodeRef } = useDroppable({ id: status.id });
@@ -360,27 +362,27 @@ const Column = memo(function Column({
       ref={setNodeRef}
       aria-labelledby={id}
       data-status={status.id}
-      className="flex min-h-60 w-64 shrink-0 flex-col gap-2 rounded-xl bg-muted/60 p-2"
+      className="flex min-h-60 min-w-53 flex-1 flex-col max-md:min-w-[78%]"
     >
-      <h2 id={id} className="px-1 font-medium">
+      <h2 id={id} className="border-b px-3 py-2 text-sm font-semibold">
         {status.name}{" "}
         <span className="font-normal text-muted-foreground">
           {tasks.length}
         </span>
       </h2>
-      <ul className="flex flex-col gap-2">
+      <ul>
         {tasks.map((task) => (
           <Card
             key={task.key}
             task={task}
             status={status}
-            isHeld={task.key === heldKey}
+            heldBy={task.key === held?.key ? held.by : undefined}
             {...card}
           />
         ))}
       </ul>
       {tasks.length === 0 && (
-        <p className="px-1 text-sm text-muted-foreground">No Tasks</p>
+        <p className="p-3 text-muted-foreground">No Tasks</p>
       )}
     </section>
   );
@@ -400,9 +402,9 @@ function isSameColumn(before: ColumnProps, after: ColumnProps) {
 type CardContentProps = CardProps & { task: TaskSummary; status: Status };
 
 const Card = memo(function Card({
-  isHeld,
+  heldBy,
   ...content
-}: CardContentProps & { isHeld: boolean }) {
+}: CardContentProps & { heldBy?: Held["by"] }) {
   const { task } = content;
   const isReadOnly = useIsReadOnly();
   const { setNodeRef, listeners } = useDraggable({
@@ -417,8 +419,12 @@ const Card = memo(function Card({
       {...listeners}
       className={cn(
         !isReadOnly && "cursor-grab",
-        "flex touch-manipulation flex-col gap-1 rounded-lg border bg-card p-2.5 text-sm select-none [content-visibility:auto] [contain-intrinsic-size:auto_4.5rem]",
-        isHeld && "border-dashed border-foreground opacity-60",
+        "touch-manipulation border-b bg-background py-2 pr-1.5 pl-3 select-none [contain-intrinsic-size:auto_3.5rem] [content-visibility:auto] hover:bg-muted",
+        // With a pointer, the Task itself is under it, so a line is enough.
+        heldBy === "pointer" &&
+          "h-[3px] overflow-hidden bg-primary p-0 *:opacity-0 hover:bg-primary",
+        heldBy === "keyboard" &&
+          "bg-accent outline-2 -outline-offset-2 outline-primary",
       )}
     >
       <CardContent {...content} />
@@ -449,7 +455,7 @@ const CardContent = memo(function CardContent({
           onKeyDown={(event) => {
             if (!isReadOnly) onKeyDown(event, task.key);
           }}
-          className="min-w-0 flex-1 font-medium break-words hover:underline"
+          className="min-w-0 flex-1 font-medium hover:underline"
         >
           {task.title}
         </Link>
@@ -462,9 +468,9 @@ const CardContent = memo(function CardContent({
           />
         )}
       </div>
-      <div className="flex items-baseline gap-2 text-muted-foreground">
+      <div className="flex items-center gap-2 pr-1.5 text-sm text-muted-foreground">
         <span>{task.key}</span>
-        <TaskDetails task={task} category={status.category} />
+        <TaskDetails task={task} category={status.category} className="grow" />
       </div>
     </>
   );

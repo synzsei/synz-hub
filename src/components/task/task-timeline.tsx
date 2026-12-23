@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { SectionHeading } from "@/components/headings";
 import { ConfirmButton } from "@/components/confirm-button";
 import { Form, Message } from "@/components/form";
 import { Markdown } from "@/components/markdown";
@@ -60,7 +61,7 @@ export function TaskTimeline({ linkName, taskKey, viewer }: Props) {
       aria-label="Timeline"
       className="flex flex-col gap-4 border-t pt-4"
     >
-      <h2 className="text-lg font-semibold tracking-tight">Timeline</h2>
+      <SectionHeading>Timeline</SectionHeading>
       {outcome && <Message {...outcome} />}
       <ol className="flex flex-col gap-3">
         {items.map((item) => {
@@ -81,7 +82,7 @@ export function TaskTimeline({ linkName, taskKey, viewer }: Props) {
             );
           }
           return (
-            <li key={item.id} className="text-sm break-words">
+            <li key={item.id} className="text-sm">
               <span className="font-medium">{nameOf(item.by)}</span>{" "}
               {describeActivity(item, today)} <Moment at={item.at} />
             </li>
@@ -123,7 +124,7 @@ function CommentItem({
   return (
     <li
       id={`comment-${id}`}
-      className="flex scroll-mt-4 flex-col gap-2 rounded-lg border p-3 target:border-foreground"
+      className="flex scroll-mt-4 flex-col gap-2 rounded-md border p-3 target:border-primary"
     >
       <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
         <span className="font-medium break-words">{nameOf(by)}</span>

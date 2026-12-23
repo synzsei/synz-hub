@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
-
 import { Form, TextField } from "@/components/form";
+import { SectionHeading } from "@/components/headings";
+import { TextLink } from "@/components/text-link";
 import { authClient } from "@/lib/auth-client";
 import { authErrorMessage } from "@/lib/auth-errors";
 import { FRESH_MINUTES } from "@/lib/auth-rules";
@@ -21,9 +21,7 @@ export function DeleteAccount(props: Props) {
       aria-labelledby="delete-account"
       className="flex flex-col gap-4 border-t pt-6"
     >
-      <h2 id="delete-account" className="text-lg font-medium">
-        Delete your account
-      </h2>
+      <SectionHeading id="delete-account">Delete your account</SectionHeading>
       <p>
         This erases your name and email and takes you out of all your
         Workspaces. Your Tasks there become unassigned. Projects, Tasks and
@@ -46,9 +44,7 @@ function NextStep({ email, hasPassword, signedInJustNow, onlyOwnerOf }: Props) {
         <ul className="list-disc pl-5">
           {onlyOwnerOf.map(({ name, linkName }) => (
             <li key={linkName}>
-              <Link className="underline" href={`/${linkName}/members`}>
-                {name}
-              </Link>
+              <TextLink href={`/${linkName}/members`}>{name}</TextLink>
             </li>
           ))}
         </ul>

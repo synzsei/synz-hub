@@ -1,8 +1,9 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
+import { PageHeading } from "@/components/headings";
 import { Loading } from "@/components/loading";
+import { TextLink } from "@/components/text-link";
 import { requireUser } from "@/server/auth/session";
 import { listOwnInvitations } from "@/server/data/invitations";
 import { listWorkspaces } from "@/server/data/workspaces";
@@ -28,16 +29,16 @@ async function Home() {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">
+      <PageHeading>
         {workspaces.length > 0 ? "Your Workspaces" : "You're invited"}
-      </h1>
+      </PageHeading>
       {invitations.length > 0 && (
         <ul className="flex flex-col gap-2">
           {invitations.map(({ id, workspaceName }) => (
             <li key={id}>
-              <Link className="underline" href={`/invitation/${id}`}>
+              <TextLink href={`/invitation/${id}`}>
                 Join {workspaceName}
-              </Link>
+              </TextLink>
             </li>
           ))}
         </ul>
@@ -46,19 +47,13 @@ async function Home() {
         <ul className="flex flex-col gap-2">
           {workspaces.map(({ name, linkName }) => (
             <li key={linkName}>
-              <Link className="underline" href={`/${linkName}`}>
-                {name}
-              </Link>
+              <TextLink href={`/${linkName}`}>{name}</TextLink>
             </li>
           ))}
         </ul>
       )}
-      <Link className="underline" href="/new-workspace">
-        Create a Workspace
-      </Link>
-      <Link className="underline" href="/account">
-        Your account
-      </Link>
+      <TextLink href="/new-workspace">Create a Workspace</TextLink>
+      <TextLink href="/account">Your account</TextLink>
     </>
   );
 }
