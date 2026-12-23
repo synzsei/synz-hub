@@ -204,7 +204,9 @@ test("all screens of a Workspace are accessible and fit a phone", async ({
   await page.goto(`/${linkName}`);
   await page.getByRole("button", { name: "Search" }).click();
   await field(page, "Search").fill("Rhodo");
-  await expect(page.getByRole("option").first()).toBeVisible();
+  await expect(
+    page.getByRole("listbox").getByRole("option").first(),
+  ).toBeVisible();
   await check(page, "search");
   await page.keyboard.press("Escape");
 
@@ -276,7 +278,9 @@ test("plan and finish a Task with only the keyboard", async ({ page }) => {
 
   await press("ControlOrMeta+k");
   await page.keyboard.type("dig");
-  await expect(page.getByRole("option").first()).toBeVisible();
+  await expect(
+    page.getByRole("listbox").getByRole("option").first(),
+  ).toBeVisible();
   await press("ArrowDown", "Enter");
   await expect(page).toHaveURL(new RegExp(`/${linkName}/`));
 });
