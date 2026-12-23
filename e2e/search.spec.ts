@@ -18,7 +18,7 @@ test("find a Task by a word in a Comment, by keyboard", async ({ page }) => {
   await page.keyboard.press("ControlOrMeta+k");
   await expect(page.getByRole("combobox", { name: "Search" })).toBeFocused();
   await page.keyboard.type("irrig");
-  const results = page.getByRole("option");
+  const results = page.getByRole("listbox").getByRole("option");
   await expect(results.first()).toContainText("Dig the beds");
   await expect(results.first()).toContainText(
     "Comment: Mind the irrigation pipe.",
