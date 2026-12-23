@@ -46,6 +46,13 @@ export function moveTo<Task extends { key: string; statusId: string }>(
   });
 }
 
+/** Below everything else in a Status, also what's filtered out. */
+export const atBottom = (statusId: string): Place => ({
+  statusId,
+  above: null,
+  below: null,
+});
+
 /** The place that's `position` Tasks from the top of a Status. */
 export function placeAt(
   tasks: { key: string; statusId: string }[],

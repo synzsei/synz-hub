@@ -58,7 +58,8 @@ export function StatusEditor({ linkName, prefix }: Props) {
         method: "DELETE",
         path: path(id),
         fields: { moveTo },
-        edits: edit(({ statuses, tasks }) => ({
+        edits: edit(({ statuses, tasks, ...list }) => ({
+          ...list,
           statuses: statuses.filter((status) => status.id !== id),
           tasks: tasks.map((task) =>
             task.statusId === id && moveTo

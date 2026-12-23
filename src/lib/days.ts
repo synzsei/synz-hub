@@ -26,6 +26,13 @@ export function dayAt(moment: Date, timeZone?: string): string {
   return `${part("year")}-${part("month")}-${part("day")}`;
 }
 
+/** The day that's so many days after another. */
+export function addDays(day: string, count: number): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + count);
+  return date.toISOString().slice(0, 10);
+}
+
 /** A day to read, such as "Jan 5". The year is left out if it's this year. */
 export function formatDay(day: string, today: string | null): string {
   const isThisYear = !today || day.slice(0, 4) === today.slice(0, 4);

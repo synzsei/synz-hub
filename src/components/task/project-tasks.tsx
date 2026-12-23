@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { ProjectProgress } from "@/components/project/project-progress";
 import { TaskBoard } from "@/components/task/task-board";
+import { TaskFilterBar } from "@/components/task/task-filter-bar";
 import { TaskList } from "@/components/task/task-list";
 import { Button } from "@/components/ui/button";
 import { apiPaths } from "@/lib/api-paths";
@@ -14,10 +15,32 @@ import {
   projectViews,
   rememberProjectView,
 } from "@/lib/project-view";
+import {
+  dueChoices,
+  fitsFilters,
+  NOBODY,
+  priorityChoices,
+  type TaskSort,
+} from "@/lib/task-filters";
 import { useLive } from "@/lib/use-live";
-import type { TaskList as Tasks } from "@/server/data/tasks";
+import { useTaskFilters } from "@/lib/use-task-filters";
+import { useToday } from "@/lib/use-today";
+import type { Status } from "@/server/data/projects";
+import type { TaskList as Tasks, TaskSummary } from "@/server/data/tasks";
 
 const NAMES: Record<ProjectView, string> = { board: "Board", list: "List" };
+
+/** What the board and the list show of a Project. */
+export type ShownTasks = {
+  linkName: string;
+  prefix: string;
+  /** Those that aren't filtered out. */
+  statuses: Status[];
+  allStatuses: Status[];
+  /** Those that aren't filtered out, in Board Order. */
+  tasks: TaskSummary[];
+  sort: TaskSort | null;
+};
 
 /** A Project's Tasks, as a board or a list. */
 export function ProjectTasks({
@@ -31,6 +54,25 @@ export function ProjectTasks({
 }) {
   const [view, setView] = useState(initialView);
   const View = view === "board" ? TaskBoard : TaskList;
+  const list = useLive<Tasks>(apiPaths.tasks(linkName, prefix));
+  const filters = useTaskFilters(useChoices(list));
+  const today = useToday();
+  const shown = useMemo(() => {
+    const { chosen } = filters;
+    const statusOf = new Map(
+      list.statuses.map((status) => [status.id, status]),
+    );
+    return {
+      statuses: list.statuses.filter(
+        ({ name }) =>
+          chosen.status.length === 0 || chosen.status.includes(name),
+      ),
+      tasks: list.tasks.filter((task) => {
+        const status = statusOf.get(task.statusId);
+        return status && fitsFilters(task, status, chosen, today);
+      }),
+    };
+  }, [list, filters, today]);
 
   function choose(view: ProjectView) {
     setView(view);
@@ -53,15 +95,54 @@ export function ProjectTasks({
             </Button>
           ))}
         </div>
-        <Progress linkName={linkName} prefix={prefix} />
+        <TaskFilterBar
+          filters={filters}
+          labels={{
+            status: "Status",
+            assignee: "Assignee",
+            priority: "Priority",
+            due: "Due Date",
+          }}
+          unsorted="Board Order"
+        />
+        <Progress list={list} />
       </div>
-      <View linkName={linkName} prefix={prefix} />
+      {filters.isFiltered && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {shown.tasks.length} of {list.tasks.length} Tasks fit the filters.
+        </p>
+      )}
+      <View
+        linkName={linkName}
+        prefix={prefix}
+        sort={filters.sort}
+        allStatuses={list.statuses}
+        {...shown}
+      />
     </>
   );
 }
 
-function Progress({ linkName, prefix }: { linkName: string; prefix: string }) {
-  const { statuses, tasks } = useLive<Tasks>(apiPaths.tasks(linkName, prefix));
+function useChoices({ statuses, members, tasks }: Tasks) {
+  return useMemo(() => {
+    // Finished Tasks can still name a Former Member.
+    const people = new Map(members.map(({ userId, name }) => [userId, name]));
+    for (const { assignee } of tasks) {
+      if (assignee) people.set(assignee.userId, assignee.name);
+    }
+    return {
+      status: statuses.map(({ name }) => ({ value: name, label: name })),
+      assignee: [
+        { value: NOBODY, label: "Nobody" },
+        ...Array.from(people, ([value, label]) => ({ value, label })),
+      ],
+      priority: priorityChoices,
+      due: [...dueChoices],
+    };
+  }, [statuses, members, tasks]);
+}
+
+function Progress({ list: { statuses, tasks } }: { list: Tasks }) {
   const counts: Partial<Record<StatusCategory, number>> = {};
   for (const { id, category } of statuses) {
     const count = tasks.filter(({ statusId }) => statusId === id).length;

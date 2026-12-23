@@ -5,22 +5,21 @@ import { useId } from "react";
 
 import { Message } from "@/components/form";
 import { MoveToMenu } from "@/components/task/move-to-menu";
+import type { ShownTasks } from "@/components/task/project-tasks";
 import { TaskDetails } from "@/components/task/task-details";
 import { useMoveTask } from "@/components/task/use-move-task";
-import { apiPaths } from "@/lib/api-paths";
-import { placeAt } from "@/lib/board";
-import { useLive } from "@/lib/use-live";
-import type { TaskList as Tasks } from "@/server/data/tasks";
+import { atBottom } from "@/lib/board";
+import { sortTasks } from "@/lib/task-filters";
 
-/** A Project's Tasks, grouped by Status in Board Order. */
+/** A Project's Tasks, grouped by Status. */
 export function TaskList({
   linkName,
   prefix,
-}: {
-  linkName: string;
-  prefix: string;
-}) {
-  const { statuses, tasks } = useLive<Tasks>(apiPaths.tasks(linkName, prefix));
+  statuses,
+  allStatuses,
+  tasks,
+  sort,
+}: ShownTasks) {
   const { move, outcome } = useMoveTask(linkName, prefix);
   const id = useId();
 
@@ -28,7 +27,10 @@ export function TaskList({
     <>
       {outcome && <Message {...outcome} />}
       {statuses.map((status) => {
-        const inStatus = tasks.filter(({ statusId }) => statusId === status.id);
+        const inStatus = sortTasks(
+          tasks.filter(({ statusId }) => statusId === status.id),
+          sort,
+        );
         return (
           <section key={status.id} aria-labelledby={`${id}-${status.id}`}>
             <h2 id={`${id}-${status.id}`} className="font-medium">
@@ -54,10 +56,8 @@ export function TaskList({
                   <MoveToMenu
                     taskKey={task.key}
                     statusId={status.id}
-                    statuses={statuses}
-                    onMove={(key, statusId) =>
-                      move(key, placeAt(tasks, key, statusId, Infinity))
-                    }
+                    statuses={allStatuses}
+                    onMove={(key, statusId) => move(key, atBottom(statusId))}
                   />
                 </li>
               ))}
