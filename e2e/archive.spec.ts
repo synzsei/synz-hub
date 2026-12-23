@@ -14,6 +14,8 @@ test("archive a Project, read it, and restore it", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Save" })).toHaveCount(0);
 
   await sidebar.getByRole("link", { name: "Archived" }).click();
+  // The page before has a link back to the Project, too.
+  await expect(page.getByRole("heading", { name: "Archived" })).toBeVisible();
   await page.getByRole("link", { name: "Planting" }).click();
   await expect(field(page, "New Task")).toHaveCount(0);
   await page.getByRole("link", { name: "Dig the beds" }).click();
