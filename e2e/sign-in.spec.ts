@@ -23,7 +23,7 @@ test("sign up, verify, sign out, and return to the page you wanted", async ({
 
   await page.goto(await linkFromEmail(email));
   await expect(page).toHaveURL("/account");
-  await expect(page.getByText(email)).toBeVisible();
+  await expect(page.getByText(email, { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL("/sign-in");
@@ -124,7 +124,7 @@ test("sign up with Google and return to the page you wanted", async ({
   await page.getByRole("button", { name: "Continue with Google" }).click();
 
   await expect(page).toHaveURL("/account");
-  await expect(page.getByText(email)).toBeVisible();
+  await expect(page.getByText(email, { exact: true })).toBeVisible();
 });
 
 test("canceling at Google returns to sign-in with a message", async ({
