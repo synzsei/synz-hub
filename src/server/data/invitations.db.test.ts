@@ -21,6 +21,7 @@ import {
   newMember,
   newUser,
   newWorkspace,
+  severalTimes,
 } from "../../../tests/workspaces";
 
 const sent = vi.hoisted((): Email[] => []);
@@ -299,7 +300,7 @@ test.concurrent("accepting never changes the Role of a Member", async () => {
 test.concurrent(
   "canceling and accepting at the same moment never does both",
   async () => {
-    for (let i = 0; i < 5; i++) {
+    await severalTimes(async () => {
       const { owner, linkName, guest, id } = await invited();
       const [canceled, accepted] = await Promise.allSettled([
         cancelInvitation(owner, linkName, id),
@@ -312,7 +313,7 @@ test.concurrent(
       expect(await listMembers(owner, linkName)).toHaveLength(
         accepted.status === "fulfilled" ? 2 : 1,
       );
-    }
+    });
   },
 );
 
