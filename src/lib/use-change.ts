@@ -27,6 +27,8 @@ async function send({
 function useSend() {
   const client = useQueryClient();
   return useMutation({
+    // One at a time, so they reach the server in the order they were made.
+    scope: { id: "changes" },
     // Without a connection, fail right away instead of waiting for one.
     networkMode: "always",
     mutationFn: send,
