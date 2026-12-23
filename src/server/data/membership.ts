@@ -87,8 +87,9 @@ export function workspacesOf(
 
 /**
  * Every data layer function calls this before anything else, except those with
- * no Workspace yet: creating one, listing the caller's own, and answering an
- * Invitation. It finds the Workspace through the caller's membership, so one
+ * no Workspace yet (creating one, listing the caller's own, answering an
+ * Invitation), those about the caller's own account, and the daily job that
+ * deletes old Trash. See ADR-0002. It finds the Workspace through the caller's membership, so one
  * they don't belong to can't be told apart from one that doesn't exist.
  */
 export async function requireMember(

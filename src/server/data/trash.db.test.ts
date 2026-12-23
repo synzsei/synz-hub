@@ -33,6 +33,7 @@ import { project, task } from "@/server/db/schema";
 
 import {
   expectNoAccess,
+  listActivity,
   newMember,
   newProject,
   newWorkspace,
@@ -209,6 +210,64 @@ test.concurrent(
     await restoreTask(sam, linkName, "WEB-1");
     expect((await getTask(sam, linkName, "WEB-1")).status.name).toBe("Doing");
     expect((await getTask(sam, linkName, "WEB-2")).status.name).toBe("Done");
+    // Its Timeline explains how it got there.
+    const moves = (await listActivity(sam, linkName, "WEB-1"))
+      .filter(({ field }) => field === "status")
+      .map(({ oldValue, newValue }) => `${oldValue} to ${newValue}`);
+    expect(moves).toEqual([
+      "Todo to In Review",
+      "In Review to In Progress",
+      "In Progress to Doing",
+    ]);
+  },
+);
+
+test.concurrent(
+  "a Task whose Status is deleted while in the Trash doesn't share a place",
+  async () => {
+    const { owner, sam, linkName, status, keys } = await setup();
+    await editTask(sam, linkName, "WEB-1", { statusId: status("In Review") });
+    await editTask(sam, linkName, "WEB-2", { statusId: status("In Progress") });
+    await trashTask(sam, linkName, "WEB-1");
+    await deleteStatus(owner, linkName, "WEB", status("In Review"), {});
+
+    // Both were the first Task in their Status. Others still fit around WEB-2.
+    const place = (above: string | null, below: string | null) =>
+      editTask(sam, linkName, "WEB-3", {
+        statusId: status("In Progress"),
+        above,
+        below,
+      });
+    await place("WEB-2", null);
+    await place(null, "WEB-2");
+    await restoreTask(sam, linkName, "WEB-1");
+    expect(await keys()).toEqual(["WEB-3", "WEB-2", "WEB-1"]);
+    await place("WEB-2", "WEB-1");
+    expect(await keys()).toEqual(["WEB-2", "WEB-3", "WEB-1"]);
+  },
+);
+
+test.concurrent(
+  "a Former Member's Task that waited as finished comes back unassigned",
+  async () => {
+    const { owner, sam, linkName, status } = await setup();
+    await editTask(sam, linkName, "WEB-1", { statusId: status("In Review") });
+    await trashTask(sam, linkName, "WEB-1");
+    await deleteStatus(owner, linkName, "WEB", status("In Review"), {});
+    await addStatus(owner, linkName, "WEB", {
+      name: "Doing",
+      category: "active",
+    });
+    await editStatus(owner, linkName, "WEB", status("In Progress"), {
+      category: "done",
+    });
+    await removeMember(owner, linkName, sam.id);
+
+    await restoreTask(owner, linkName, "WEB-1");
+    expect(await getTask(owner, linkName, "WEB-1")).toMatchObject({
+      status: { name: "Doing" },
+      assignee: null,
+    });
   },
 );
 

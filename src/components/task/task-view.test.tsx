@@ -87,3 +87,28 @@ test("a new title shows right away, and comes back to the form if it's refused",
   expect(field()).toHaveProperty("value", "New title");
   expect(screen.queryByRole("heading", { name: "New title" })).toBeNull();
 });
+
+test("a Task that someone moved to another Project still shows edits right away", async () => {
+  vi.stubGlobal("fetch", () => new Promise(() => {}));
+  const client = new QueryClient();
+  // Everything is still kept under the key it was opened with.
+  for (const path in data) {
+    client.setQueryData([path.replace("WEB-1", "OLD-7")], data[path]);
+  }
+  render(
+    <QueryClientProvider client={client}>
+      <TaskView
+        linkName="acme"
+        taskKey="OLD-7"
+        viewer={{ userId: "u1", name: "Dana" }}
+      />
+    </QueryClientProvider>,
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "Edit title" }));
+  fireEvent.change(screen.getByRole("textbox", { name: "Title" }), {
+    target: { value: "New title" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Save title" }));
+  await screen.findByRole("heading", { name: "New title" });
+});

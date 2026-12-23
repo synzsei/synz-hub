@@ -142,7 +142,19 @@ async function tryToDelete(
         sql`position(${email.toLowerCase()} in lower(${verification.identifier} || ' ' || ${verification.value})) > 0`,
       ),
     );
-  // The rest follows from this: their sessions, sign-ins, Notifications and
-  // sent Invitations are deleted, and links to them are cleared.
+  // Those they invited can still join. An Owner now counts as who invited them.
+  await tx
+    .update(invitation)
+    .set({
+      inviterId: sql`(
+        select ${member.userId} from ${member}
+        where ${member.organizationId} = ${invitation.organizationId}
+          and ${member.role} = 'owner'
+        order by ${member.createdAt}, ${member.id} limit 1
+      )`,
+    })
+    .where(eq(invitation.inviterId, id));
+  // The rest follows from this: their sessions, sign-ins and Notifications are
+  // deleted, and links to them are cleared.
   await tx.delete(user).where(eq(user.id, id));
 }

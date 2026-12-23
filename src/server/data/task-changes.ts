@@ -131,6 +131,37 @@ export async function record(
     .values(entries.map((entry) => ({ ...entry, userId: caller.id })));
 }
 
+/** Moves Tasks from one Status to the bottom of another, in this order. */
+export async function moveToBottom(
+  tx: Transaction,
+  caller: Caller,
+  tasks: { id: string }[],
+  from: { name: string },
+  to: { id: string; name: string },
+): Promise<void> {
+  if (tasks.length === 0) return;
+  const places = await bottomOf(tx, to.id, tasks.length);
+  const taskIds = tasks.map(({ id }) => id);
+  await tx.execute(sql`
+    update ${task} set
+      status_id = ${to.id}, board_order = moved.place, updated_at = now()
+    from unnest(
+      ${sql.param(taskIds)}::uuid[], ${sql.param(places)}::text[]
+    ) as moved(id, place)
+    where ${task.id} = moved.id
+  `);
+  await record(
+    tx,
+    caller,
+    taskIds.map((taskId) => ({
+      taskId,
+      field: "status",
+      oldValue: from.name,
+      newValue: to.name,
+    })),
+  );
+}
+
 /** Whether a Task is under a Status that means it isn't finished. */
 const isOpenTask = sql`${task.statusId} in (
   select ${status.id} from ${status}

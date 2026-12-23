@@ -3,7 +3,12 @@ import { beforeAll, expect, inject, test, vi } from "vitest";
 
 import { deleteAccount, getAccount } from "@/server/data/accounts";
 import { addComment } from "@/server/data/comments";
-import { invite, listOwnInvitations } from "@/server/data/invitations";
+import {
+  acceptInvitation,
+  invite,
+  listOwnInvitations,
+  openInvitation,
+} from "@/server/data/invitations";
 import { changeRole, listMembers } from "@/server/data/members";
 import { createTask, editTask, getTask, listTasks } from "@/server/data/tasks";
 import { listTimeline } from "@/server/data/timeline";
@@ -243,4 +248,19 @@ test.concurrent("someone new with the same email starts afresh", async () => {
   expect(again.id).not.toBe(zoe.id);
   expect(await listWorkspaces(again)).toEqual([]);
   expect(await listOwnInvitations(again)).toEqual([]);
+});
+
+test.concurrent("those they invited can still join", async () => {
+  const { owner, linkName } = await newWorkspace();
+  const zoe = await newMember(owner, linkName, "admin", "Zoe");
+  const guest = await newUser("Guest");
+  await invite(zoe, linkName, { email: guest.email, role: "contributor" });
+  await deleteAccount(zoe);
+
+  const [{ id }] = await listOwnInvitations(guest);
+  expect(await openInvitation(guest, id)).toMatchObject({
+    invitedBy: owner.name,
+  });
+  await acceptInvitation(guest, id);
+  expect(await listMembers(owner, linkName)).toHaveLength(2);
 });
