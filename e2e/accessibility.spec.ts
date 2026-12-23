@@ -31,7 +31,8 @@ const tooWide = (page: Page) =>
         (element) =>
           // What's around it is too wide only because of it.
           element.childElementCount === 0 &&
-          element.getBoundingClientRect().right > clientWidth + 1 &&
+          element.getBoundingClientRect().left + element.scrollWidth >
+            clientWidth + 1 &&
           !element.closest(
             '[aria-label="Board"], .markdown pre, .markdown table',
           ),
