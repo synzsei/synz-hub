@@ -1,6 +1,6 @@
 "use client";
 
-import { PlusIcon } from "lucide-react";
+import { ArchiveIcon, PlusIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -16,13 +16,14 @@ const ITEM =
 export function ProjectLinks({ linkName }: { linkName: string }) {
   const projects = useLive<ListedProject[]>(apiPaths.projects(linkName));
   const pathname = usePathname();
+  const active = projects.filter(({ isArchived }) => !isArchived);
   const current = (href: string) => (pathname === href ? "page" : undefined);
 
   return (
     <nav aria-label="Projects" className="text-sm">
       <h2 className="px-2 pb-1 font-medium text-muted-foreground">Projects</h2>
       <ul>
-        {projects.map(({ name, prefix, color }) => {
+        {active.map(({ name, prefix, color }) => {
           const href = `/${linkName}/projects/${prefix}`;
           return (
             <li key={prefix}>
@@ -42,6 +43,16 @@ export function ProjectLinks({ linkName }: { linkName: string }) {
         <PlusIcon aria-hidden className="-mx-0.5 size-3.5 shrink-0" />
         New Project
       </Link>
+      {active.length < projects.length && (
+        <Link
+          href={`/${linkName}/archived`}
+          aria-current={current(`/${linkName}/archived`)}
+          className={ITEM}
+        >
+          <ArchiveIcon aria-hidden className="-mx-0.5 size-3.5 shrink-0" />
+          Archived
+        </Link>
+      )}
     </nav>
   );
 }

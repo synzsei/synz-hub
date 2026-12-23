@@ -24,7 +24,9 @@ export function MoveTaskForm({
   const projects = useLive<ProjectSummary[]>(apiPaths.projects(linkName));
   const move = useChange("POST", `${apiPaths.task(linkName, taskKey)}/move`);
   const [isOpen, setIsOpen] = useState(false);
-  const others = projects.filter((project) => project.prefix !== prefix);
+  const others = projects.filter(
+    (project) => project.prefix !== prefix && !project.isArchived,
+  );
 
   if (others.length === 0) return null;
   if (!isOpen) {

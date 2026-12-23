@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 
 import { dayProblem } from "../../lib/days.ts";
@@ -31,6 +31,7 @@ import { notify } from "./notifications.ts";
 import {
   byProjectName,
   type ProjectSummary,
+  projectSummary,
   requireProject,
   type Status,
   statusesOf,
@@ -215,7 +216,7 @@ export type MyTasks = {
   members: Person[];
 };
 
-/** Every Task in the Workspace that's assigned to the caller. */
+/** Every Task assigned to the caller, except in Archived Projects. */
 export async function listMyTasks(
   caller: Caller,
   linkName: string,
@@ -225,6 +226,7 @@ export async function listMyTasks(
   const isMine = and(
     eq(task.workspaceId, workspace.id),
     eq(task.assigneeId, caller.id),
+    isNull(project.archivedAt),
   );
   const [rows, projects, statuses, members] = await Promise.all([
     db
@@ -238,10 +240,8 @@ export async function listMyTasks(
       .orderBy(...byProjectName, asc(status.position), asc(boardOrder)),
     db
       .selectDistinctOn([sql`lower(${project.name})`, project.prefix], {
+        ...projectSummary,
         id: project.id,
-        name: project.name,
-        prefix: project.prefix,
-        color: project.color,
       })
       .from(project)
       .innerJoin(task, eq(task.projectId, project.id))
@@ -256,7 +256,8 @@ export async function listMyTasks(
         projectId: status.projectId,
       })
       .from(status)
-      .innerJoin(task, eq(task.projectId, status.projectId))
+      .innerJoin(project, eq(project.id, status.projectId))
+      .innerJoin(task, eq(task.projectId, project.id))
       .where(isMine)
       .orderBy(asc(status.position)),
     peopleIn(workspace.id),
@@ -300,7 +301,7 @@ export async function createTask(
       : checkedText(input.description, taskDescriptionProblem);
 
   return getDatabase().transaction(async (tx) => {
-    // Also makes others who create a Task here wait, like `lockProject`.
+    await lockProject(tx, projectId);
     const number = await nextNumber(tx, projectId);
     const [{ id: statusId }] = await statusesOf(projectId, tx);
     const [{ id: taskId }] = await tx
@@ -343,11 +344,7 @@ export async function getTask(
     getDatabase()
       .select({
         key: currentKey,
-        project: {
-          name: project.name,
-          prefix: project.prefix,
-          color: project.color,
-        },
+        project: projectSummary,
         assignee,
       })
       .from(taskKey)

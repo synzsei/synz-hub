@@ -195,7 +195,9 @@ function Result({ result }: { result: SearchResult }) {
       <span className="flex items-center gap-2">
         <ProjectDot color={result.color} />
         <span className="min-w-0 truncate font-medium">{result.name}</span>
-        <span className="ml-auto text-muted-foreground">Project</span>
+        <span className="ml-auto text-muted-foreground">
+          {result.isArchived ? "Archived Project" : "Project"}
+        </span>
       </span>
     );
   }
@@ -206,7 +208,9 @@ function Result({ result }: { result: SearchResult }) {
         <ProjectDot color={project.color} />
         <span className="shrink-0 text-muted-foreground">{key}</span>
         <span className="min-w-0 truncate font-medium">{title}</span>
-        <span className="ml-auto shrink-0 text-muted-foreground">{status}</span>
+        <span className="ml-auto shrink-0 text-muted-foreground">
+          {project.isArchived ? "Archived" : status}
+        </span>
       </span>
       {excerpt && (
         <span className="line-clamp-2 break-words text-muted-foreground">

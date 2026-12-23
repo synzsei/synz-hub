@@ -25,6 +25,7 @@ import {
 } from "react";
 
 import { Message } from "@/components/form";
+import { useIsReadOnly } from "@/components/read-only";
 import type { ShownTasks } from "@/components/task/project-tasks";
 import { MoveToMenu } from "@/components/task/move-to-menu";
 import { TaskDetails } from "@/components/task/task-details";
@@ -59,6 +60,7 @@ export function TaskBoard({
     undefined,
   );
   const helpId = useId();
+  const isReadOnly = useIsReadOnly();
 
   // While a Task is held, it's shown where it would go.
   const shown = useMemo(
@@ -228,7 +230,7 @@ export function TaskBoard({
   return (
     <>
       {outcome && <Message {...outcome} />}
-      {sort && (
+      {sort && !isReadOnly && (
         <p className="text-sm text-muted-foreground">{sortedHint(sort)}</p>
       )}
       <p id={helpId} hidden>
@@ -402,7 +404,11 @@ const Card = memo(function Card({
   onKeyDown,
   onMove,
 }: CardProps & { task: TaskSummary; status: Status; isHeld: boolean }) {
-  const { setNodeRef, listeners } = useDraggable({ id: task.key });
+  const isReadOnly = useIsReadOnly();
+  const { setNodeRef, listeners } = useDraggable({
+    id: task.key,
+    disabled: isReadOnly,
+  });
 
   return (
     <li
@@ -410,7 +416,8 @@ const Card = memo(function Card({
       data-task={task.key}
       {...listeners}
       className={cn(
-        "flex cursor-grab touch-manipulation flex-col gap-1 rounded-lg border bg-card p-2.5 text-sm select-none [content-visibility:auto] [contain-intrinsic-size:auto_4.5rem]",
+        !isReadOnly && "cursor-grab",
+        "flex touch-manipulation flex-col gap-1 rounded-lg border bg-card p-2.5 text-sm select-none [content-visibility:auto] [contain-intrinsic-size:auto_4.5rem]",
         isHeld && "border-dashed border-foreground opacity-60",
       )}
     >
@@ -419,18 +426,22 @@ const Card = memo(function Card({
           href={`/${linkName}/${task.key}`}
           draggable={false}
           prefetch={false}
-          aria-describedby={helpId}
-          onKeyDown={(event) => onKeyDown(event, task.key)}
+          aria-describedby={isReadOnly ? undefined : helpId}
+          onKeyDown={(event) => {
+            if (!isReadOnly) onKeyDown(event, task.key);
+          }}
           className="min-w-0 flex-1 font-medium break-words hover:underline"
         >
           {task.title}
         </Link>
-        <MoveToMenu
-          taskKey={task.key}
-          statusId={status.id}
-          statuses={statuses}
-          onMove={onMove}
-        />
+        {!isReadOnly && (
+          <MoveToMenu
+            taskKey={task.key}
+            statusId={status.id}
+            statuses={statuses}
+            onMove={onMove}
+          />
+        )}
       </div>
       <div className="flex items-baseline gap-2 text-muted-foreground">
         <span>{task.key}</span>

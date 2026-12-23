@@ -95,6 +95,7 @@ export function fitsFilters(
   status: { name: string; category: StatusCategory },
   filters: Filters<"status" | "assignee" | "priority" | "due">,
   today: string | null,
+  isArchived = false,
 ): boolean {
   const fits = (chosen: string[], value: string) =>
     chosen.length === 0 || chosen.includes(value);
@@ -103,7 +104,9 @@ export function fitsFilters(
     fits(filters.assignee, task.assignee?.userId ?? NOBODY) &&
     fits(filters.priority, task.priority) &&
     (filters.due.length === 0 ||
-      filters.due.some((due) => fitsDue(task, status.category, due, today)))
+      filters.due.some((due) =>
+        fitsDue(task, status.category, due, today, isArchived),
+      ))
   );
 }
 
@@ -112,10 +115,13 @@ function fitsDue(
   category: StatusCategory,
   due: string,
   today: string | null,
+  isArchived: boolean,
 ): boolean {
   if (due === "none") return task.dueDate === null;
   if (task.dueDate === null || today === null) return false;
-  if (due === "overdue") return isOverdue(task, category, today);
+  if (due === "overdue") {
+    return isOverdue(task, category, today, isArchived);
+  }
   if (due === "today") return task.dueDate === today;
   return task.dueDate >= today && task.dueDate <= addDays(today, 7);
 }

@@ -7,6 +7,7 @@ import { Form, Message } from "@/components/form";
 import { Markdown } from "@/components/markdown";
 import { MarkdownField } from "@/components/markdown-field";
 import { Moment } from "@/components/moment";
+import { useIsReadOnly } from "@/components/read-only";
 import { Button } from "@/components/ui/button";
 import { describeActivity } from "@/lib/activity";
 import { apiPaths } from "@/lib/api-paths";
@@ -38,6 +39,7 @@ export function TaskTimeline({ linkName, taskKey, viewer }: Props) {
   const { role } = useLive<OpenWorkspace>(apiPaths.workspace(linkName));
   const { change, outcome } = useInstantChange();
   const today = useToday();
+  const isReadOnly = useIsReadOnly();
 
   function remove(comment: Comment) {
     void change({
@@ -70,8 +72,10 @@ export function TaskTimeline({ linkName, taskKey, viewer }: Props) {
                 linkName={linkName}
                 taskKey={taskKey}
                 comment={item}
-                canEdit={isOwn}
-                canDelete={isOwn || can(role, "delete others' comments")}
+                canEdit={isOwn && !isReadOnly}
+                canDelete={
+                  !isReadOnly && (isOwn || can(role, "delete others' comments"))
+                }
                 onDelete={() => remove(item)}
               />
             );
@@ -84,7 +88,9 @@ export function TaskTimeline({ linkName, taskKey, viewer }: Props) {
           );
         })}
       </ol>
-      <AddComment linkName={linkName} taskKey={taskKey} viewer={viewer} />
+      {!isReadOnly && (
+        <AddComment linkName={linkName} taskKey={taskKey} viewer={viewer} />
+      )}
     </section>
   );
 }

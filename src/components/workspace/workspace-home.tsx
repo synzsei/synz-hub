@@ -1,9 +1,6 @@
 "use client";
 
-import Link from "next/link";
-
-import { ProjectDot } from "@/components/project/project-color";
-import { ProjectProgress } from "@/components/project/project-progress";
+import { ProjectList } from "@/components/project/project-list";
 import { apiPaths } from "@/lib/api-paths";
 import { useLive } from "@/lib/use-live";
 import type { ListedProject } from "@/server/data/projects";
@@ -12,7 +9,9 @@ import type { OpenWorkspace } from "@/server/data/workspaces";
 /** A Workspace's name and its Projects with their Progress. */
 export function WorkspaceHome({ linkName }: { linkName: string }) {
   const { name } = useLive<OpenWorkspace>(apiPaths.workspace(linkName));
-  const projects = useLive<ListedProject[]>(apiPaths.projects(linkName));
+  const projects = useLive<ListedProject[]>(apiPaths.projects(linkName)).filter(
+    ({ isArchived }) => !isArchived,
+  );
 
   return (
     <>
@@ -25,24 +24,7 @@ export function WorkspaceHome({ linkName }: { linkName: string }) {
           own Tasks.
         </p>
       )}
-      <ul className="flex flex-col divide-y">
-        {projects.map((project) => (
-          <li key={project.prefix}>
-            <Link
-              className="flex items-center gap-3 py-3 hover:underline"
-              href={`/${linkName}/projects/${project.prefix}`}
-            >
-              <ProjectDot color={project.color} />
-              <span className="min-w-0 font-medium break-words">
-                {project.name}
-              </span>
-              <span className="ml-auto shrink-0">
-                <ProjectProgress progress={project.progress} />
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <ProjectList linkName={linkName} projects={projects} />
     </>
   );
 }

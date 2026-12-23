@@ -86,6 +86,11 @@ test("Due Date filters", () => {
   expect(due("2027-03-10")).toEqual(["today", "week"]);
   expect(due("2027-03-17")).toEqual(["week"]);
   expect(due("2027-03-18")).toEqual([]);
+  // Nothing is Overdue in an Archived Project.
+  const overdue = { ...none, due: ["overdue"] };
+  const late = { ...task, dueDate: "2020-01-01" };
+  expect(fitsFilters(late, todo, overdue, "2027-03-10")).toBe(true);
+  expect(fitsFilters(late, todo, overdue, "2027-03-10", true)).toBe(false);
   // On the server nobody knows what day it is for the viewer.
   const filters = { ...none, due: ["overdue"] };
   expect(

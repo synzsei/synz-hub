@@ -12,7 +12,11 @@ import { getDatabase } from "../db/index.ts";
 import { comment, project, status, task, taskKey } from "../db/schema.ts";
 import { type Caller, requireMember } from "./membership.ts";
 import { usersById } from "./mentions.ts";
-import { byProjectName, type ProjectSummary } from "./projects.ts";
+import {
+  byProjectName,
+  type ProjectSummary,
+  projectSummary,
+} from "./projects.ts";
 import { currentKey, isCurrentKey } from "./task-changes.ts";
 
 export type SearchResult =
@@ -39,11 +43,7 @@ const found = {
   key: currentKey,
   title: task.title,
   status: status.name,
-  project: {
-    name: project.name,
-    prefix: project.prefix,
-    color: project.color,
-  },
+  project: projectSummary,
 };
 
 /**
