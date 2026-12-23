@@ -178,3 +178,23 @@ export const activityEntry = pgTable(
   },
   (table) => [index("activity_entry_taskId_idx").on(table.taskId)],
 );
+
+export const comment = pgTable(
+  "comment",
+  {
+    id: id(),
+    taskId: uuid("task_id")
+      .notNull()
+      .references(() => task.id, { onDelete: "cascade" }),
+    /** Empty once their account is deleted. */
+    authorId: uuid("author_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    /** Markdown. */
+    text: text("text").notNull(),
+    createdAt: createdAt(),
+    /** Empty if it was never edited. */
+    editedAt: timestamp("edited_at", { withTimezone: true }),
+  },
+  (table) => [index("comment_taskId_idx").on(table.taskId)],
+);

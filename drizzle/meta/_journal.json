@@ -43,6 +43,13 @@
       "when": 1798043968246,
       "tag": "0005_green_winter_soldier",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798045572355,
+      "tag": "0006_narrow_prima",
+      "breakpoints": true
     }
   ]
 }
