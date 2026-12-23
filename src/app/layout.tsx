@@ -8,7 +8,7 @@ import "./globals.css";
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 
 export const metadata: Metadata = {
-  title: "Synz Hub",
+  title: { default: "Synz Hub", template: "%s · Synz Hub" },
   description: "Projects and tasks for small teams.",
 };
 

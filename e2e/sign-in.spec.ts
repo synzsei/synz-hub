@@ -1,0 +1,104 @@
+import {
+  expect,
+  linkFromEmail,
+  newEmail,
+  signIn,
+  signUp,
+  test,
+} from "./fixtures";
+
+test("sign up, verify, sign out, and return to the page you wanted", async ({
+  page,
+}) => {
+  const email = newEmail();
+
+  await page.goto("/account");
+  await expect(page).toHaveURL("/sign-in?next=%2Faccount");
+  await page.getByRole("link", { name: "Sign up" }).click();
+  await signUp(page, email, "correct-horse");
+
+  await page.goto(await linkFromEmail(email));
+  await expect(page).toHaveURL("/account");
+  await expect(page.getByText(email)).toBeVisible();
+
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL("/sign-in");
+
+  await page.goto("/account");
+  await expect(page).toHaveURL("/sign-in?next=%2Faccount");
+  await signIn(page, email, "correct-horse");
+  await expect(page).toHaveURL("/account");
+});
+
+test("an unverified User stays on the check-email page and can ask again", async ({
+  page,
+}) => {
+  const email = newEmail();
+  await page.goto("/sign-up");
+  await signUp(page, email, "correct-horse");
+
+  await page.goto("/");
+  await expect(page).toHaveURL("/sign-in");
+  await signIn(page, email, "correct-horse");
+  await expect(page).toHaveURL("/check-email");
+
+  await expect(page.getByLabel("Email")).toHaveValue(email);
+  await page.getByRole("button", { name: "Send another email" }).click();
+  await expect(page.getByRole("status")).toContainText("on its way");
+
+  await page.goto(await linkFromEmail(email, 2));
+  await expect(
+    page.getByRole("heading", { name: "Welcome, Dana Test" }),
+  ).toBeVisible();
+});
+
+test("reset a forgotten password", async ({ page }) => {
+  const email = newEmail();
+  await page.goto("/sign-up");
+  await signUp(page, email, "old-password");
+  await page.goto(await linkFromEmail(email));
+  await page.getByRole("link", { name: "Your account" }).click();
+  await page.getByRole("button", { name: "Sign out" }).click();
+
+  await page.getByRole("link", { name: "Forgot your password?" }).click();
+  // Both pages have an Email field, so wait for the right one.
+  await expect(page).toHaveURL("/forgot-password");
+  await expect(
+    page.getByRole("heading", { name: "Forgot your password?" }),
+  ).toBeVisible();
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Email me a link" }).click();
+  await expect(page.getByRole("status")).toContainText("on its way");
+
+  const link = await linkFromEmail(email, 2);
+  await page.goto(link);
+  await page.getByLabel("New password").fill("new-password");
+  await page.getByRole("button", { name: "Save new password" }).click();
+  await expect(page.getByRole("status")).toContainText("password was changed");
+
+  await signIn(page, email, "old-password");
+  await expect(
+    page.getByText("That email and password don't match."),
+  ).toBeVisible();
+  await signIn(page, email, "new-password");
+  await expect(
+    page.getByRole("heading", { name: "Welcome, Dana Test" }),
+  ).toBeVisible();
+
+  await page.goto(link);
+  await expect(
+    page.getByRole("heading", { name: "This link doesn't work" }),
+  ).toBeVisible();
+});
+
+test("a broken verification link offers a new one", async ({ page }) => {
+  await page.goto(
+    "/api/auth/verify-email?token=broken&callbackURL=%2Fverify-email",
+  );
+  await expect(
+    page.getByRole("heading", { name: "This link doesn't work" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Send another email" }),
+  ).toBeVisible();
+});

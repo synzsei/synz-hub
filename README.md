@@ -6,15 +6,22 @@ A project management app where small teams organise their work into Projects and
 
 You need Node.js 24.15 or later and [pnpm](https://pnpm.io/installation).
 
-Copy `.env.example` to `.env` and set `DATABASE_URL` to the connection string of the Neon `development` branch. Then:
+Copy `.env.example` to `.env`. Set `DATABASE_URL` to the connection string of the Neon `development` branch, `BETTER_AUTH_URL` to `http://localhost:3000`, and `BETTER_AUTH_SECRET` to the output of `openssl rand -base64 32`. Then:
 
 ```bash
 pnpm install
 pnpm db:migrate
+pnpm db:seed
 pnpm dev
 ```
 
 Open http://localhost:3000. http://localhost:3000/api/health shows whether the database is reachable.
+
+## Signing in
+
+`pnpm db:seed` adds fake Users. Their emails and shared password are in `src/server/db/seed.ts`.
+
+You can also sign up. No email is sent outside production: the link is printed in the terminal running `pnpm dev`.
 
 ## Checks
 
@@ -24,10 +31,11 @@ Open http://localhost:3000. http://localhost:3000/api/health shows whether the d
 | `pnpm lint` | Checks code style; warnings count as failures |
 | `pnpm test` | Runs the tests once |
 | `pnpm test:watch` | Runs the tests again as you edit |
+| `pnpm test:e2e` | Builds the app and tests it in a real browser |
 
-GitHub Actions runs the first three on every pull request.
+GitHub Actions runs all of them except `test:watch` on every pull request. The browser tests need `pnpm exec playwright install chromium` once.
 
-`pnpm test` needs `DATABASE_URL`. It creates temporary databases on that Neon branch and deletes them afterwards, so your development data isn't touched. On GitHub, each run gets its own Neon branch.
+Both kinds of test need `DATABASE_URL`. They create temporary databases on that Neon branch and delete them afterwards, so your development data isn't touched. On GitHub, each run gets its own Neon branch.
 
 ## Changing the database
 
@@ -37,7 +45,7 @@ GitHub Actions runs the first three on every pull request.
 
 Production is migrated by Vercel when a change reaches `main`: it builds, then migrates, then goes live. If either step fails, the old version stays up. That old version runs against the new tables for a moment, so avoid removing or renaming a column in the same change that stops using it.
 
-`pnpm db:seed` fills `development` with fake data. Migrating and seeding both refuse to run on the wrong database.
+Migrating and seeding both refuse to run on the wrong database.
 
 ## Where things are
 

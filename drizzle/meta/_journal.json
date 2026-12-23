@@ -8,6 +8,13 @@
       "when": 1798037010774,
       "tag": "0000_green_sally_floyd",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798037820344,
+      "tag": "0001_mute_jack_power",
+      "breakpoints": true
     }
   ]
 }
