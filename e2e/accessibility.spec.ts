@@ -188,7 +188,8 @@ test("all screens of a Workspace are accessible and fit a phone", async ({
   await expect(page.getByRole("heading", { name: "Plan" })).toBeVisible();
   await field(page, "New Comment").fill(LONG);
   await page.getByRole("button", { name: "Comment", exact: true }).click();
-  await expect(field(page, "New Comment")).toHaveValue("");
+  // After the Assignee and the description, because changes are saved in order.
+  await expect(field(page, "New Comment")).toHaveValue("", { timeout: 30_000 });
   await checkWithKeyboard(page, "Task");
 
   await page.goto(`/${linkName}/PLANT-3`);
@@ -235,11 +236,14 @@ test("plan and finish a Task with only the keyboard", async ({ page }) => {
     const target = page
       .getByRole(role, { name, exact: true })
       .filter({ visible: true });
-    await expect(target).toBeVisible();
+    // An empty Workspace has two links to a new Project.
+    await expect(target.first()).toBeVisible();
     for (let i = 0; i < 60; i++) {
       await press("Tab");
       if (
-        await target.evaluate((element) => element === document.activeElement)
+        await target.evaluateAll((all) =>
+          all.includes(document.activeElement as HTMLElement),
+        )
       )
         return;
     }
