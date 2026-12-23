@@ -397,16 +397,13 @@ function isSameColumn(before: ColumnProps, after: ColumnProps) {
   );
 }
 
+type CardContentProps = CardProps & { task: TaskSummary; status: Status };
+
 const Card = memo(function Card({
-  task,
-  status,
-  statuses,
   isHeld,
-  linkName,
-  helpId,
-  onKeyDown,
-  onMove,
-}: CardProps & { task: TaskSummary; status: Status; isHeld: boolean }) {
+  ...content
+}: CardContentProps & { isHeld: boolean }) {
+  const { task } = content;
   const isReadOnly = useIsReadOnly();
   const { setNodeRef, listeners } = useDraggable({
     id: task.key,
@@ -424,6 +421,25 @@ const Card = memo(function Card({
         isHeld && "border-dashed border-foreground opacity-60",
       )}
     >
+      <CardContent {...content} />
+    </li>
+  );
+});
+
+/** Apart from its card, because all cards are drawn again when a drag starts. */
+const CardContent = memo(function CardContent({
+  task,
+  status,
+  statuses,
+  linkName,
+  helpId,
+  onKeyDown,
+  onMove,
+}: CardContentProps) {
+  const isReadOnly = useIsReadOnly();
+
+  return (
+    <>
       <div className="flex items-start gap-1">
         <Link
           href={`/${linkName}/${task.key}`}
@@ -450,6 +466,6 @@ const Card = memo(function Card({
         <span>{task.key}</span>
         <TaskDetails task={task} category={status.category} />
       </div>
-    </li>
+    </>
   );
 });
