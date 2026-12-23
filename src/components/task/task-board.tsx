@@ -219,8 +219,14 @@ export function TaskBoard({ linkName, prefix }: Props) {
         collisionDetection={pointerWithin}
         onDragStart={({ active }) => pickUp(String(active.id), "pointer")}
         onDragMove={dragMove}
-        onDragEnd={drop}
-        onDragCancel={cancel}
+        onDragEnd={() => {
+          ignoreNextClick();
+          drop();
+        }}
+        onDragCancel={() => {
+          ignoreNextClick();
+          cancel();
+        }}
         accessibility={{ announcements: SILENT }}
       >
         <div
@@ -255,6 +261,20 @@ export function TaskBoard({ linkName, prefix }: Props) {
       </DndContext>
     </>
   );
+}
+
+/**
+ * Letting go of a dragged card also counts as a click on its link, which would
+ * open the Task.
+ */
+function ignoreNextClick() {
+  const ignore = (event: MouseEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+  };
+  window.addEventListener("click", ignore, { capture: true, once: true });
+  // The click comes at once, or not at all.
+  setTimeout(() => window.removeEventListener("click", ignore, true), 50);
 }
 
 /** The board says these itself, the same way for every way of moving. */
