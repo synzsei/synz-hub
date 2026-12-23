@@ -38,7 +38,9 @@ test("create, edit and move a Task", async ({ page }) => {
   await page.getByRole("button", { name: "Edit description" }).click();
   await field(page, "Description").fill("Peas only.");
   await page.getByRole("button", { name: "Save description" }).click();
-  await expect(page.getByText("Peas only.")).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Description" }).getByText("Peas only."),
+  ).toBeVisible();
   // Each of these is saved as soon as it's chosen, one after the other.
   const saved = page.waitForResponse((answer) =>
     (answer.request().postData() ?? "").includes("statusId"),
