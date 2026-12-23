@@ -22,6 +22,11 @@ export type Change = {
   fields?: object;
   /** Shown right away, until the server answers. */
   edits?: Edit[];
+  /**
+   * Opens another page once this is saved, for when the page it's on is gone by
+   * then. So that page doesn't look for its data again.
+   */
+  leave?: () => void;
 };
 
 const CHANGE = ["change"];
@@ -57,7 +62,10 @@ function useSend() {
     mutationFn: send,
     // Its edits are shown until this is over, so wait for the new data. After a
     // refusal they must go right away, and the page may have been out of date.
-    onSuccess: () => reload(client),
+    onSuccess: async (_, { leave }) => {
+      await reload(client, leave ? "none" : "active");
+      leave?.();
+    },
     onError: () => void reload(client),
   });
   /** Resolves to nothing if it worked, or to the message to show if not. */
@@ -68,7 +76,11 @@ function useSend() {
     );
 }
 
-const reload = (client: QueryClient) => client.invalidateQueries();
+/** Marks all data as old, and loads again what the page shows. */
+const reload = (
+  client: QueryClient,
+  refetchType: "active" | "none" = "active",
+) => client.invalidateQueries({ refetchType });
 
 /** The data at an address with all changes that aren't saved yet. */
 export function useUnsaved<T>(path: string, saved: T): T {

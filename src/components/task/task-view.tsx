@@ -11,6 +11,7 @@ import { ReadOnly, useIsReadOnly } from "@/components/read-only";
 import { MoveTaskForm } from "@/components/task/move-task-form";
 import { TaskFields } from "@/components/task/task-fields";
 import { TaskTimeline } from "@/components/task/task-timeline";
+import { TrashTaskButton } from "@/components/task/trash-task-button";
 import { Button } from "@/components/ui/button";
 import { apiPaths } from "@/lib/api-paths";
 import {
@@ -57,11 +58,18 @@ export function TaskView({ linkName, taskKey, viewer }: Props) {
       <TaskFields linkName={linkName} task={task} />
       <Description linkName={linkName} task={task} />
       {!isArchived && (
-        <MoveTaskForm
-          linkName={linkName}
-          taskKey={taskKey}
-          prefix={task.project.prefix}
-        />
+        <>
+          <MoveTaskForm
+            linkName={linkName}
+            taskKey={taskKey}
+            prefix={task.project.prefix}
+          />
+          <TrashTaskButton
+            linkName={linkName}
+            taskKey={taskKey}
+            prefix={task.project.prefix}
+          />
+        </>
       )}
       <TaskTimeline linkName={linkName} taskKey={taskKey} viewer={viewer} />
     </ReadOnly>

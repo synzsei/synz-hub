@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 
 import { mentionedIn, toReadable } from "../../lib/mentions.ts";
 import {
@@ -17,7 +17,7 @@ import {
   type ProjectSummary,
   projectSummary,
 } from "./projects.ts";
-import { currentKey, isCurrentKey } from "./task-changes.ts";
+import { currentKey, isCurrentKey, isTaskKept } from "./task-changes.ts";
 
 export type SearchResult =
   | ({ kind: "project" } & ProjectSummary)
@@ -61,7 +61,7 @@ export async function search(
   if (words.length === 0) return [];
 
   const db = getDatabase();
-  const inWorkspace = eq(task.workspaceId, workspace.id);
+  const inWorkspace = and(eq(task.workspaceId, workspace.id), isTaskKept);
   // Words are only letters and numbers, so they can't end the quotes.
   const asked = sql`to_tsquery('simple', ${words.map((word) => `'${word}':*`).join(" & ")})`;
   const key = parseTaskKey(query.trim());
@@ -92,6 +92,7 @@ export async function search(
       .where(
         and(
           eq(project.workspaceId, workspace.id),
+          isNull(project.trashedAt),
           sql`to_tsvector('simple', ${project.name}) @@ ${asked}`,
         ),
       )

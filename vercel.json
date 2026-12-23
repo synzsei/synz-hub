@@ -1,5 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["sin1"],
-  "buildCommand": "pnpm build && pnpm db:migrate"
+  "buildCommand": "pnpm build && pnpm db:migrate",
+  "crons": [
+    {
+      "path": "/api/jobs/delete-old-trash",
+      "schedule": "0 19 * * *"
+    }
+  ]
 }

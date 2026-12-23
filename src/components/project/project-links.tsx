@@ -1,6 +1,6 @@
 "use client";
 
-import { ArchiveIcon, PlusIcon } from "lucide-react";
+import { ArchiveIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -53,6 +53,14 @@ export function ProjectLinks({ linkName }: { linkName: string }) {
           Archived
         </Link>
       )}
+      <Link
+        href={`/${linkName}/trash`}
+        aria-current={current(`/${linkName}/trash`)}
+        className={ITEM}
+      >
+        <Trash2Icon aria-hidden className="-mx-0.5 size-3.5 shrink-0" />
+        Trash
+      </Link>
     </nav>
   );
 }

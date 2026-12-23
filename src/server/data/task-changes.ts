@@ -1,4 +1,14 @@
-import { and, asc, type Column, desc, eq, inArray, ne, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  type Column,
+  desc,
+  eq,
+  inArray,
+  isNull,
+  ne,
+  sql,
+} from "drizzle-orm";
 import { generateKeyBetween, generateNKeysBetween } from "fractional-indexing";
 
 import { positionOf } from "../../lib/board.ts";
@@ -21,10 +31,16 @@ export const boardOrder = sql`${task.boardOrder} collate "C"`;
 export const currentKey = sql<string>`${taskKey.prefix} || '-' || ${taskKey.number}`;
 export const isCurrentKey = and(eq(taskKey.taskId, task.id), taskKey.isCurrent);
 
+/** Leaves out Tasks in the Trash, also those whose Project is. */
+export const isTaskKept = and(
+  isNull(task.trashedAt),
+  isNull(project.trashedAt),
+);
+
 /**
  * Waits for other changes to a Project's Tasks and Statuses, then keeps them
  * waiting. Without it, two Tasks could get the same place in Board Order.
- * Refuses if the Project is Archived.
+ * Refuses if the Project is Archived or in the Trash.
  */
 export const lockProject = (tx: Transaction, projectId: string) =>
   requireEditable(tx, projectId, "no key update");
@@ -39,11 +55,18 @@ export async function requireEditable(
   lock: "share" | "no key update" = "share",
 ) {
   const [found] = await tx
-    .select({ name: project.name, archivedAt: project.archivedAt })
+    .select({
+      name: project.name,
+      archivedAt: project.archivedAt,
+      trashedAt: project.trashedAt,
+    })
     .from(project)
     .where(eq(project.id, projectId))
     .for(lock);
-  if (found?.archivedAt) {
+  if (!found || found.trashedAt) {
+    throw new Refusal("not found", "Project not found.");
+  }
+  if (found.archivedAt) {
     throw new Refusal(
       "not allowed",
       `${found.name} is archived, so nothing in it can change. Restore it first.`,
@@ -114,16 +137,24 @@ const isOpenTask = sql`${task.statusId} in (
   where ${inArray(status.category, statusCategories.filter(isOpen))}
 )`;
 
-/** Counts someone's open Tasks, for use inside a query about Members. */
+/**
+ * Counts someone's open Tasks, for use inside a query about Members. Those in
+ * the Trash don't count.
+ */
 export const countOpenTasks = (workspaceId: Column, userId: Column) =>
   sql<number>`(
-    select count(*)::int from ${task}
-    where ${eq(task.workspaceId, workspaceId)}
+    select count(*)::int
+    from ${task} join ${project} on ${eq(project.id, task.projectId)}
+    where ${isTaskKept}
+      and ${eq(task.workspaceId, workspaceId)}
       and ${eq(task.assigneeId, userId)}
       and ${isOpenTask}
   )`;
 
-/** Takes a Former Member's open Tasks from them. Finished ones keep the name. */
+/**
+ * Takes a Former Member's open Tasks from them, also those in the Trash.
+ * Finished ones keep the name.
+ */
 export async function unassignOpenTasks(
   tx: Transaction,
   caller: Caller,

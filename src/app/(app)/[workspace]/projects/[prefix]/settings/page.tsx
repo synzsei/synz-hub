@@ -5,7 +5,11 @@ import { ProjectSettings } from "@/components/project/project-settings";
 import { apiPaths } from "@/lib/api-paths";
 import { requireUser } from "@/server/auth/session";
 import { listTasks } from "@/server/data/tasks";
-import { openProject, projectsOf } from "@/server/workspace-page";
+import {
+  openProject,
+  openWorkspace,
+  projectsOf,
+} from "@/server/workspace-page";
 
 type Props = PageProps<"/[workspace]/projects/[prefix]/settings">;
 
@@ -21,6 +25,7 @@ export default async function ProjectSettingsPage({ params }: Props) {
   return (
     <LiveData
       data={{
+        [apiPaths.workspace(workspace)]: await openWorkspace(workspace),
         [apiPaths.projects(workspace)]: await projectsOf(workspace),
         [apiPaths.tasks(workspace, prefix)]: await listTasks(
           await requireUser(),

@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 
 import { progress } from "../../lib/progress.ts";
@@ -72,7 +72,11 @@ export async function requireProject(
     .select()
     .from(project)
     .where(
-      and(eq(project.workspaceId, workspace.id), eq(project.prefix, prefix)),
+      and(
+        eq(project.workspaceId, workspace.id),
+        eq(project.prefix, prefix),
+        isNull(project.trashedAt),
+      ),
     );
   if (!found) throw notFound;
   return found;
@@ -95,7 +99,7 @@ const taskCounts = sql<Partial<Record<StatusCategory, number>> | null>`(
   select json_object_agg(category, count) from (
     select ${status.category} as category, count(*)
     from ${task} join ${status} on ${eq(status.id, task.statusId)}
-    where ${eq(task.projectId, project.id)}
+    where ${eq(task.projectId, project.id)} and ${isNull(task.trashedAt)}
     group by ${status.category}
   ) as counts
 )`;
@@ -119,7 +123,9 @@ export async function listProjects(
       taskCounts,
     })
     .from(project)
-    .where(eq(project.workspaceId, workspace.id))
+    .where(
+      and(eq(project.workspaceId, workspace.id), isNull(project.trashedAt)),
+    )
     .orderBy(...byProjectName);
   return rows.map(({ taskCounts, ...row }) => ({
     ...row,

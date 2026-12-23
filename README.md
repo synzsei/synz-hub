@@ -27,13 +27,13 @@ To use Google sign-in, set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` to thos
 
 ## Checks
 
-| Command | What it does |
-|---|---|
-| `pnpm typecheck` | Checks types |
-| `pnpm lint` | Checks code style; warnings count as failures |
-| `pnpm test` | Runs the tests once |
-| `pnpm test:watch` | Runs the tests again as you edit |
-| `pnpm test:e2e` | Builds the app and tests it in a real browser |
+| Command           | What it does                                  |
+| ----------------- | --------------------------------------------- |
+| `pnpm typecheck`  | Checks types                                  |
+| `pnpm lint`       | Checks code style; warnings count as failures |
+| `pnpm test`       | Runs the tests once                           |
+| `pnpm test:watch` | Runs the tests again as you edit              |
+| `pnpm test:e2e`   | Builds the app and tests it in a real browser |
 
 GitHub Actions runs all of them except `test:watch` on every pull request. The browser tests need `pnpm exec playwright install chromium` once.
 
@@ -54,6 +54,10 @@ A new page at the top level, such as `/pricing`, needs its name added to the res
 Production is migrated by Vercel when a change reaches `main`: it builds, then migrates, then goes live. If either step fails, the old version stays up. That old version runs against the new tables for a moment, so avoid removing or renaming a column in the same change that stops using it.
 
 Migrating and seeding both refuse to run on the wrong database.
+
+## Daily job
+
+Vercel calls `/api/jobs/delete-old-trash` once a day, as `vercel.json` says. It deletes what has been in the Trash for 30 days. You can open that address yourself to run it early, which does no harm.
 
 ## Where things are
 

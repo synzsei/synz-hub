@@ -1,4 +1,4 @@
-import { asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
 
 import {
   STATUSES_MAX,
@@ -184,7 +184,7 @@ export async function deleteStatus(
       const moved = await tx
         .select({ id: task.id })
         .from(task)
-        .where(eq(task.statusId, id))
+        .where(and(eq(task.statusId, id), isNull(task.trashedAt)))
         .orderBy(asc(boardOrder), asc(task.id));
       if (moved.length > 0) {
         const to = others.find((status) => status.id === input.moveTo);
@@ -218,6 +218,17 @@ export async function deleteStatus(
           await dropFormerMembers(tx, caller, workspaceId, to.id);
         }
       }
+      // Tasks in the Trash can wait anywhere, but keep in mind where they were.
+      const similar = others.find(
+        ({ category }) => category === deleted.category,
+      )!;
+      await tx
+        .update(task)
+        .set({
+          statusId: similar.id,
+          lostCategory: sql`coalesce(${task.lostCategory}, ${deleted.category})`,
+        })
+        .where(eq(task.statusId, id));
       await tx.delete(status).where(eq(status.id, id));
     },
   );

@@ -43,6 +43,7 @@ import {
   currentKey,
   type Entry,
   isCurrentKey,
+  isTaskKept,
   lockProject,
   placeBetween,
   record,
@@ -90,7 +91,10 @@ export type Task = {
   members: Person[];
 };
 
-/** Finds a Task of this Workspace by any key it has had, or refuses. */
+/**
+ * Finds a Task of this Workspace by any key it has had, or refuses. Those in the
+ * Trash aren't found.
+ */
 export async function requireTask(
   workspace: Workspace,
   key: string,
@@ -112,8 +116,10 @@ export async function requireTask(
     })
     .from(taskKey)
     .innerJoin(task, eq(task.id, taskKey.taskId))
+    .innerJoin(project, eq(project.id, task.projectId))
     .where(
       and(
+        isTaskKept,
         eq(taskKey.workspaceId, workspace.id),
         eq(taskKey.prefix, parsed.prefix),
         eq(taskKey.number, parsed.number),
@@ -132,7 +138,7 @@ const assignee = { userId: user.id, name: user.name };
  * Runs a change to a Task while nobody else changes the Tasks of its Project,
  * or of the other Project if there is one.
  */
-async function changeTask<T>(
+export async function changeTask<T>(
   caller: Caller,
   linkName: string,
   key: string,
@@ -195,7 +201,7 @@ export async function listTasks(
       .from(task)
       .innerJoin(taskKey, isCurrentKey)
       .leftJoin(user, eq(user.id, task.assigneeId))
-      .where(eq(task.projectId, id))
+      .where(and(eq(task.projectId, id), isNull(task.trashedAt)))
       .orderBy(asc(boardOrder), asc(task.id)),
     peopleIn(workspace.id),
   ]);
@@ -227,6 +233,7 @@ export async function listMyTasks(
     eq(task.workspaceId, workspace.id),
     eq(task.assigneeId, caller.id),
     isNull(project.archivedAt),
+    isTaskKept,
   );
   const [rows, projects, statuses, members] = await Promise.all([
     db
