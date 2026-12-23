@@ -20,3 +20,4 @@ Connect Drizzle to Neon and get a live site whose health page proves it can reac
 
 - There is no local database, so tests run on a developer's machine also need a Neon branch.
 - Later tickets extend the seed data as they add tables.
+- The Neon project is in Singapore, so set Vercel to run the server code there too.
