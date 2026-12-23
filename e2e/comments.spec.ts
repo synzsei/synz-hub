@@ -33,8 +33,12 @@ test("write, edit and delete a Comment between the changes to a Task", async ({
   await expect(timeline.nth(1)).toContainText("Is the soil wet?");
 
   await page.getByRole("button", { name: "Delete this Comment" }).click();
+  const deleted = page.waitForResponse(
+    (answer) => answer.request().method() === "DELETE",
+  );
   await page.getByRole("button", { name: "Delete Comment" }).click();
   await expect(timeline).toHaveCount(2);
+  await deleted;
   await page.reload();
   await expect(timeline).toHaveCount(2);
 });
