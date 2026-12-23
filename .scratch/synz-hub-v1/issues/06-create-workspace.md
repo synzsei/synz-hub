@@ -26,7 +26,7 @@ The first use of the data layer. It sets the pattern every later ticket follows.
 
 2026-12-23: Built.
 - The pattern for later tickets: functions live in `src/server/data/`, take the signed-in User and a link name, and call `requireMember` first. Route Handlers wrap them in `answer`, which turns refusals into responses. Pages use `openWorkspace`.
-- Creating and renaming write to Better Auth's tables directly instead of calling Better Auth, which differs from the spec. Better Auth saves a new Workspace and its Owner separately, so a failure in between would leave a Workspace nobody owns. Tickets 07 and 09 need shared transactions for the same reason.
+- Creating and renaming write to Better Auth's tables directly instead of calling Better Auth. The spec first said otherwise and has been updated. Better Auth saves a new Workspace and its Owner separately, so a failure in between would leave a Workspace nobody owns. Tickets 07 and 09 need shared transactions for the same reason.
 - The browser is already refused all of Better Auth's own Workspace, Member and Invitation endpoints, because they would skip the link name rules. That covers one item of ticket 07.
 - The database refuses a second Member for the same User and Workspace, which ticket 08 needs.
 - Forms send changes with `useChange`, which goes through TanStack Query.
