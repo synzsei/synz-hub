@@ -1,12 +1,14 @@
 import { and, eq, isNull, lt, lte, sql } from "drizzle-orm";
 
 import { can } from "../../lib/permissions.ts";
+import { isOpen } from "../../lib/task-rules.ts";
 import { TRASH_DAYS } from "../../lib/trash-rules.ts";
 import { user } from "../db/auth-schema.ts";
 import { getDatabase } from "../db/index.ts";
 import { project, task, taskKey } from "../db/schema.ts";
 import {
   type Caller,
+  keepMember,
   type Person,
   requireAction,
   requireMember,
@@ -20,7 +22,13 @@ import {
   statusesOf,
 } from "./projects.ts";
 import { Refusal } from "./refusal.ts";
-import { currentKey, isCurrentKey, lockProject } from "./task-changes.ts";
+import {
+  currentKey,
+  isCurrentKey,
+  lockProject,
+  moveToBottom,
+  record,
+} from "./task-changes.ts";
 import { changeTask } from "./tasks.ts";
 
 type Trashed = {
@@ -210,16 +218,35 @@ export async function restoreTask(
       throw error;
     });
     // Someone else may have restored it while this waited.
-    const { id, lostCategory } = await requireTrashed(workspace, key, tx);
+    const { id, lostCategory, statusId, assigneeId } = await requireTrashed(
+      workspace,
+      key,
+      tx,
+    );
     const statuses = await statusesOf(projectId, tx);
-    const landing = statuses.find(({ category }) => category === lostCategory);
+    const waiting = statuses.find((status) => status.id === statusId)!;
+    const landing =
+      statuses.find(({ category }) => category === lostCategory) ?? waiting;
+    // They may have left while it waited in a Status for finished Tasks.
+    const isLeft =
+      isOpen(landing.category) &&
+      assigneeId !== null &&
+      !(await keepMember(tx, workspace.id, assigneeId));
+    if (landing !== waiting) {
+      await moveToBottom(tx, caller, [{ id }], waiting, landing);
+    }
+    if (isLeft) {
+      await record(tx, caller, [
+        { taskId: id, field: "assignee", oldValue: assigneeId, newValue: null },
+      ]);
+    }
     await tx
       .update(task)
       .set({
         trashedAt: null,
         trashedById: null,
         lostCategory: null,
-        ...(landing && { statusId: landing.id }),
+        ...(isLeft && { assigneeId: null }),
       })
       .where(eq(task.id, id));
   });
@@ -238,6 +265,8 @@ async function requireTrashed(
       id: task.id,
       projectId: task.projectId,
       lostCategory: task.lostCategory,
+      statusId: task.statusId,
+      assigneeId: task.assigneeId,
     })
     .from(task)
     .innerJoin(taskKey, isCurrentKey)
