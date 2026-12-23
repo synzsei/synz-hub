@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type ComponentProps, useState } from "react";
 
 import { Message, SelectField, TextField } from "@/components/form";
 import { DueDate } from "@/components/task/task-details";
@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { apiPaths } from "@/lib/api-paths";
 import { dayProblem } from "@/lib/days";
 import { priorities, priorityNames } from "@/lib/task-rules";
-import { useAction } from "@/lib/use-change";
+import { NO_CONNECTION, useChange } from "@/lib/use-change";
 import type { Task } from "@/server/data/tasks";
 
 /** The fields of a Task that are saved as soon as something is chosen. */
@@ -21,19 +21,27 @@ export function TaskFields({
   taskKey: string;
   task: Task;
 }) {
-  const { run, pending, outcome } = useAction();
-  const save = (fields: object, name: string) =>
-    run(
-      { method: "PATCH", path: apiPaths.task(linkName, taskKey), fields },
-      `The ${name} is saved.`,
+  const change = useChange("PATCH", apiPaths.task(linkName, taskKey));
+  const [outcome, setOutcome] = useState<ComponentProps<typeof Message>>();
+
+  // The next field can be chosen while the one before is still being saved.
+  async function save(fields: object, name: string) {
+    setOutcome(undefined);
+    const problem = await change(fields).catch(() => NO_CONNECTION);
+    setOutcome(
+      problem
+        ? { kind: "error", children: problem }
+        : { kind: "info", children: `The ${name} is saved.` },
     );
+  }
+
   const { status, statuses, assignee, members, priority, dueDate } = task;
   const isFormer =
     assignee && !members.some(({ userId }) => userId === assignee.userId);
 
   return (
-    <div className="flex flex-col gap-3" aria-busy={pending}>
-      {outcome && <Message kind={outcome.kind}>{outcome.text}</Message>}
+    <div className="flex flex-col gap-3">
+      {outcome && <Message {...outcome} />}
       <div className="grid gap-3 sm:grid-cols-2">
         <SelectField
           label="Status"
