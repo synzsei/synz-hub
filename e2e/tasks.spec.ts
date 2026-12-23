@@ -8,7 +8,7 @@ test("create, edit and move a Task", async ({ page }) => {
   await field(page, "New Task").fill("Dig the beds");
   await page.getByRole("button", { name: "Add Task" }).click();
   const todo = page.getByRole("region", { name: "Todo" });
-  await expect(todo.getByRole("listitem")).toHaveText(["PLANT-1Dig the beds"]);
+  await expect(todo.getByRole("link")).toHaveText(["PLANT-1Dig the beds"]);
 
   // The next one can be typed right away, this time with a description.
   await expect(field(page, "New Task")).toHaveValue("");
@@ -60,7 +60,7 @@ test("create, edit and move a Task", async ({ page }) => {
 
   await page.getByRole("link", { name: "Planting" }).first().click();
   await expect(
-    page.getByRole("region", { name: "Done" }).getByRole("listitem"),
+    page.getByRole("region", { name: "Done" }).getByRole("link"),
   ).toHaveText(["PLANT-2Order seedsHighFeb 29, 2020Dana Test"]);
   await expect(todo.getByRole("listitem")).toHaveCount(1);
   await expect(page.getByText("50% done")).toBeVisible();
