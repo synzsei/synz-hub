@@ -1,10 +1,12 @@
 import {
+  createProject,
   createWorkspace,
   expect,
   field,
   linkFromEmail,
   newEmail,
   newLinkName,
+  newWorkspace,
   signUp,
   test,
 } from "./fixtures";
@@ -63,4 +65,43 @@ test("create a Project, find it in the sidebar, and edit it", async ({
   await expect(
     page.getByRole("heading", { name: "Page not found" }),
   ).toBeVisible();
+});
+
+test("change a Project's Statuses, and move Tasks out of a deleted one", async ({
+  page,
+}) => {
+  const linkName = await newWorkspace(page);
+  await createProject(page, linkName, "Planting", "PLANT");
+  await field(page, "New Task").fill("Dig the beds");
+  await page.getByRole("button", { name: "Add Task" }).click();
+  await expect(page.getByText("PLANT-1")).toBeVisible();
+
+  await page.getByRole("link", { name: "Project settings" }).click();
+  const statuses = page.getByRole("list", { name: "Statuses" });
+  const names = statuses.getByRole("listitem").locator("p:first-child");
+  await page.getByRole("button", { name: "Add a Status" }).click();
+  await field(page, "Status name").fill("Ready");
+  await field(page, "Category").selectOption("Not started");
+  await page.getByRole("button", { name: "Add Status" }).click();
+  await expect(names).toHaveText([
+    "Todo",
+    "Ready",
+    "In Progress",
+    "In Review",
+    "Done",
+    "Canceled",
+  ]);
+  await page.getByRole("button", { name: "Move Ready up" }).click();
+  await expect(names.first()).toHaveText("Ready");
+
+  await page.getByRole("button", { name: "Delete Done" }).click();
+  await page.getByRole("button", { name: "Delete Done" }).last().click();
+  await expect(page.getByText("at least one Status")).toBeVisible();
+  await page.getByRole("button", { name: "Delete Todo" }).click();
+  await expect(field(page, "Move its Task to")).toContainText("Ready");
+  await page.getByRole("button", { name: "Delete Todo" }).last().click();
+  await expect(names).toHaveCount(5);
+  await expect(statuses.getByRole("listitem").first()).toContainText(
+    "Not started, 1 Task",
+  );
 });

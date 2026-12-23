@@ -23,6 +23,13 @@ export const statusCategories = [
 ] as const;
 export type StatusCategory = (typeof statusCategories)[number];
 
+export const statusCategoryNames: Record<StatusCategory, string> = {
+  "not started": "Not started",
+  active: "Active",
+  done: "Done",
+  canceled: "Canceled",
+};
+
 /** What a new Project's workflow looks like, in order. */
 export const defaultStatuses: { name: string; category: StatusCategory }[] = [
   { name: "Todo", category: "not started" },
@@ -31,6 +38,13 @@ export const defaultStatuses: { name: string; category: StatusCategory }[] = [
   { name: "Done", category: "done" },
   { name: "Canceled", category: "canceled" },
 ];
+
+export const STATUS_NAME_MAX_LENGTH = 40;
+/** Enough for any workflow, and a board with more would be unusable. */
+export const STATUSES_MAX = 20;
+
+export const statusNameProblem = (name: string) =>
+  textProblem(name, "name", "Status", STATUS_NAME_MAX_LENGTH);
 
 export const PROJECT_NAME_MAX_LENGTH = 80;
 export const PROJECT_DESCRIPTION_MAX_LENGTH = 2000;
