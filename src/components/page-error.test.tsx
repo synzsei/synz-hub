@@ -7,7 +7,7 @@ afterEach(cleanup);
 
 test("a page that failed can be tried again, or left", () => {
   const retry = vi.fn();
-  render(<PageError retry={retry} />);
+  render(<PageError error={new Error("Oops")} retry={retry} />);
 
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   expect(retry).toHaveBeenCalledOnce();

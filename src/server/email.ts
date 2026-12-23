@@ -3,6 +3,7 @@ import { appendFile } from "node:fs/promises";
 import { Resend } from "resend";
 
 import { currentEnvironment } from "./db/environment.ts";
+import { reportProblem } from "./report-problem.ts";
 
 export type Email = { to: string; subject: string; text: string };
 
@@ -27,6 +28,15 @@ export async function sendEmail(email: Email): Promise<void> {
     return;
   }
 
+  try {
+    await deliver(email);
+  } catch (error) {
+    reportProblem("Couldn't send an email:", error);
+    throw error;
+  }
+}
+
+async function deliver(email: Email): Promise<void> {
   const { RESEND_API_KEY, EMAIL_FROM } = process.env;
   if (!RESEND_API_KEY || !EMAIL_FROM) {
     throw new Error("Can't send email: set RESEND_API_KEY and EMAIL_FROM.");

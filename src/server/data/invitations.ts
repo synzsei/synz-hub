@@ -87,8 +87,8 @@ type Invitation = NonNullable<Awaited<ReturnType<typeof findInvitation>>>;
 async function sendInvitation(invitation: Invitation) {
   try {
     await sendEmail(invitationEmail(invitation));
-  } catch (error) {
-    console.error("Couldn't send an Invitation:", error);
+  } catch {
+    // It's reported already.
     throw new Refusal(
       "unavailable",
       "The Invitation is saved, but its email couldn't be sent. Try to resend it later.",

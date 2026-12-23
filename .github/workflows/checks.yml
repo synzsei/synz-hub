@@ -54,10 +54,14 @@ jobs:
         if: matrix.suite == 'test:e2e'
         run: pnpm exec playwright install --with-deps chromium
 
-      # Vercel previews have few settings, so building must not need any.
-      - name: Build without any settings
+      # Vercel previews have few settings, so building must not need any. These
+      # two are only for the test of error reports, and nothing listens there.
+      - name: Build without real settings
         if: matrix.suite == 'test:e2e'
         run: pnpm build
+        env:
+          NEXT_PUBLIC_SENTRY_DSN: http://key@localhost:3199/1
+          SENTRY_RELEASE: test-release
 
       - name: Check that migrations match the schema
         if: matrix.suite == 'test'

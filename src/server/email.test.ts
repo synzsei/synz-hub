@@ -10,6 +10,9 @@ vi.mock("resend", () => ({
   },
 }));
 
+const report = vi.hoisted(() => vi.fn());
+vi.mock("./report-problem.ts", () => ({ reportProblem: report }));
+
 const email = { to: "dana@example.com", subject: "Hi", text: "secret-link" };
 const log = vi.spyOn(console, "log").mockImplementation(() => {});
 
@@ -63,4 +66,6 @@ test("a refusal from Resend is an error that doesn't repeat the email", async ()
   const error: Error = await sendEmail(email).catch((e) => e);
   expect(error.message).toContain("domain not verified");
   expect(error.message).not.toContain("secret-link");
+  // Someone has to know that emails don't arrive.
+  expect(report).toHaveBeenCalledExactlyOnceWith(expect.any(String), error);
 });

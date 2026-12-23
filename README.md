@@ -55,6 +55,12 @@ Production is migrated by Vercel when a change reaches `main`: it builds, then m
 
 Migrating and seeding both refuse to run on the wrong database.
 
+## Error reports
+
+With `NEXT_PUBLIC_SENTRY_DSN` set, errors in the browser and on the server go to Sentry. Without it nothing is sent, so leave it empty while developing. `src/lib/error-reports.ts` decides what a report may hold: what went wrong and where in the code, but nothing that Members wrote, no emails and no sign-in details.
+
+For an error that you catch and deal with on the server, call `reportProblem` if whoever runs the app should still hear of it. Don't put anyone's data in an error's message, except between double quotes, which are emptied.
+
 ## Daily job
 
 Vercel calls `/api/jobs/delete-old-trash` once a day, as `vercel.json` says. It deletes what has been in the Trash for 30 days. You can open that address yourself to run it early, which does no harm.
