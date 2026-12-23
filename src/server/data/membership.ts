@@ -1,7 +1,13 @@
 import { and, eq, type SQL } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 
-import { manageableRoles, type Role } from "../../lib/permissions.ts";
+import {
+  type Action,
+  aRole,
+  can,
+  manageableRoles,
+  type Role,
+} from "../../lib/permissions.ts";
 import { isLinkName } from "../../lib/workspace-rules.ts";
 import { member, organization } from "../db/auth-schema.ts";
 import { getDatabase } from "../db/index.ts";
@@ -62,6 +68,15 @@ export async function requireMember(
   );
   if (!workspace) throw notFound;
   return workspace;
+}
+
+/** Refuses callers whose Role doesn't allow an action. */
+export function requireAction({ role }: Workspace, action: Action) {
+  if (can(role, action)) return;
+  throw new Refusal(
+    "not allowed",
+    `A Member who is ${aRole[role]} can't do that.`,
+  );
 }
 
 /** Refuses callers who can't manage Members, or not those with these Roles. */

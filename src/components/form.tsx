@@ -37,6 +37,27 @@ export function TextField({
   );
 }
 
+export function TextAreaField({
+  label,
+  name,
+  ...props
+}: React.ComponentProps<"textarea"> & { label: string; name: string }) {
+  const id = useId();
+
+  return (
+    <Field>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <textarea
+        id={id}
+        name={name}
+        rows={4}
+        className="field-sizing-content min-h-20 w-full rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm dark:bg-input/30"
+        {...props}
+      />
+    </Field>
+  );
+}
+
 /** A choice from a short list. Its children are the options. */
 export function SelectField({
   label,

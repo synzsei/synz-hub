@@ -22,6 +22,13 @@
       "when": 1798040663085,
       "tag": "0002_windy_microchip",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798043429443,
+      "tag": "0003_steep_tattoo",
+      "breakpoints": true
     }
   ]
 }

@@ -32,6 +32,18 @@ function useSend() {
   }).mutateAsync;
 }
 
+/** Only what differs, so edits to different fields by two people both survive. */
+export function changedFields<Fields extends Record<string, string>>(
+  before: Fields,
+  after: Record<string, string>,
+): Partial<Fields> {
+  return Object.fromEntries(
+    Object.keys(before)
+      .filter((field) => after[field] !== before[field])
+      .map((field) => [field, after[field]]),
+  ) as Partial<Fields>;
+}
+
 /**
  * For forms. Returns a function that sends changed fields to the server. It
  * resolves to nothing if that worked, or to the message to show if it was
