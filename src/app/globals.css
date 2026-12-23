@@ -125,7 +125,8 @@
     @apply outline-2 outline-offset-2;
     }
   body {
-    @apply bg-background text-foreground;
+    /* Names and links can be one long word, which must not widen the page. */
+    @apply bg-background wrap-break-word text-foreground;
     }
   html {
     @apply font-sans;
