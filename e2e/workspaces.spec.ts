@@ -134,8 +134,11 @@ test("a Contributor sees the Workspace's settings but can't change them", async 
 test("an Admin or Owner changes Roles on the Members page, and others only see them", async ({
   page,
 }) => {
-  const alex = page.getByRole("listitem").filter({ hasText: "Alex" });
-  const dana = page.getByRole("listitem").filter({ hasText: "Dana" });
+  const members = page
+    .getByRole("list", { name: "Members" })
+    .getByRole("listitem");
+  const alex = members.filter({ hasText: "Alex" });
+  const dana = members.filter({ hasText: "Dana" });
   const roleOf = (row: Locator) =>
     row.getByRole("button", { name: "Change the Role of" });
 
@@ -161,7 +164,7 @@ test("an Admin or Owner changes Roles on the Members page, and others only see t
   await page.reload();
   await expect(roleOf(alex)).toHaveText(/Admin$/);
 
-  const sam = page.getByRole("listitem").filter({ hasText: "(you)" });
+  const sam = members.filter({ hasText: "(you)" });
   await roleOf(sam).click();
   await page.getByRole("menuitemradio", { name: "Contributor" }).click();
   await expect(page.getByText("needs at least one Owner")).toBeVisible();
@@ -172,11 +175,9 @@ test("an Admin or Owner changes Roles on the Members page, and others only see t
   await expect(page).toHaveURL("/sign-in");
   await page.goto("/sign-in?next=%2Facme-studio%2Fmembers");
   await signIn(page, "alex@example.com", seedPassword);
-  await expect(page.getByRole("listitem")).toHaveCount(3);
+  await expect(members).toHaveCount(3);
   // Their own "Leave" is the only control.
-  await expect(page.getByRole("listitem").getByRole("button")).toHaveText([
-    "Leave",
-  ]);
+  await expect(members.getByRole("button")).toHaveText(["Leave"]);
 });
 
 test("signed-out requests are refused, and unknown files don't lead to sign-in", async ({

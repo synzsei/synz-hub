@@ -29,6 +29,7 @@ export function MemberList({
       {outcome && <Message kind={outcome.kind}>{outcome.text}</Message>}
       <ul
         className="flex flex-col divide-y aria-busy:opacity-60"
+        aria-label="Members"
         aria-busy={pending}
       >
         {members.map(({ userId, name, email, role }) => (

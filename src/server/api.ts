@@ -8,8 +8,12 @@ const STATUS: Record<Refusal["reason"], number> = {
   unavailable: 503,
 };
 
+/** Answers differ per User and change all the time, so nothing may keep them. */
+const respond = (body: unknown, status = 200) =>
+  Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+
 const refuse = (status: number, message: string) =>
-  Response.json({ message }, { status });
+  respond({ message }, status);
 
 /**
  * Answers a request from the browser. `run` gets the signed-in User and calls
@@ -21,7 +25,7 @@ export async function answer(
   const user = await getCurrentUser();
   if (!user) return refuse(401, "You're signed out. Sign in, then try again.");
   try {
-    return Response.json((await run(user)) ?? null);
+    return respond((await run(user)) ?? null);
   } catch (error) {
     if (!(error instanceof Refusal)) throw error;
     return refuse(STATUS[error.reason], error.message);

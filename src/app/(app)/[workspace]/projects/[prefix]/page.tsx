@@ -1,7 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { LiveData } from "@/components/live-data";
 import { ProjectDot } from "@/components/project/project-color";
+import { CreateTaskForm } from "@/components/task/create-task-form";
+import { TaskList } from "@/components/task/task-list";
+import { apiPaths } from "@/lib/api-paths";
+import { requireUser } from "@/server/auth/session";
+import { listTasks } from "@/server/data/tasks";
 import { openProject } from "@/server/workspace-page";
 
 type Props = PageProps<"/[workspace]/projects/[prefix]">;
@@ -11,7 +17,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: (await openProject(workspace, prefix)).name };
 }
 
-/** Its Tasks arrive in ticket 14. */
 export default async function ProjectPage({ params }: Props) {
   const { workspace, prefix } = await params;
   const { name, description, color } = await openProject(workspace, prefix);
@@ -35,7 +40,18 @@ export default async function ProjectPage({ params }: Props) {
           {description}
         </p>
       )}
-      <p className="text-muted-foreground">Tasks are coming next.</p>
+      <CreateTaskForm linkName={workspace} prefix={prefix} />
+      <LiveData
+        data={{
+          [apiPaths.tasks(workspace, prefix)]: await listTasks(
+            await requireUser(),
+            workspace,
+            prefix,
+          ),
+        }}
+      >
+        <TaskList linkName={workspace} prefix={prefix} />
+      </LiveData>
     </>
   );
 }

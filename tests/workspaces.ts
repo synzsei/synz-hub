@@ -3,6 +3,7 @@ import { expect } from "vitest";
 
 import type { Role } from "@/lib/permissions";
 import { Refusal } from "@/server/data/refusal";
+import { createProject } from "@/server/data/projects";
 import { createWorkspace, getWorkspace } from "@/server/data/workspaces";
 import { getDatabase } from "@/server/db";
 import { member, user } from "@/server/db/auth-schema";
@@ -70,3 +71,14 @@ export async function expectNoAccess(
  */
 export const severalTimes = (run: () => Promise<void>) =>
   Promise.all([run(), run(), run()]);
+
+/** A new Workspace with one Project, whose prefix is WEB. */
+export async function newProject() {
+  const workspace = await newWorkspace();
+  await createProject(workspace.owner, workspace.linkName, {
+    name: "Website",
+    prefix: "WEB",
+    color: "blue",
+  });
+  return { ...workspace, prefix: "WEB" };
+}

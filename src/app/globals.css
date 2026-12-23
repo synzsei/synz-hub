@@ -127,3 +127,55 @@
     @apply font-sans;
     }
 }
+
+/* Text that Members write in markdown. */
+@layer components {
+  .markdown {
+    > * + * {
+      @apply mt-3;
+    }
+    h3,
+    h4,
+    h5,
+    h6 {
+      @apply font-semibold;
+    }
+    h3 {
+      @apply text-lg;
+    }
+    ul {
+      @apply list-disc pl-6;
+    }
+    ol {
+      @apply list-decimal pl-6;
+    }
+    ul.contains-task-list {
+      @apply list-none pl-1;
+    }
+    a {
+      @apply underline;
+    }
+    blockquote {
+      @apply border-l-2 pl-3 text-muted-foreground;
+    }
+    code {
+      @apply rounded bg-muted px-1 py-0.5 font-mono text-sm;
+    }
+    pre {
+      @apply overflow-x-auto rounded-lg bg-muted p-3;
+    }
+    pre code {
+      @apply p-0;
+    }
+    table {
+      @apply block overflow-x-auto;
+    }
+    th,
+    td {
+      @apply border px-2 py-1 text-left;
+    }
+    hr {
+      @apply my-4;
+    }
+  }
+}

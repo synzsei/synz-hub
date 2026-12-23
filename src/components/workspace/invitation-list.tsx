@@ -33,6 +33,7 @@ export function InvitationList({
       )}
       <ul
         className="flex flex-col divide-y aria-busy:opacity-60"
+        aria-label="Pending Invitations"
         aria-busy={pending}
       >
         {invitations.map(({ id, email, role, daysLeft }) => (
