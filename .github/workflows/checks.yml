@@ -54,6 +54,11 @@ jobs:
         if: matrix.suite == 'test:e2e'
         run: pnpm exec playwright install --with-deps chromium
 
+      # Vercel previews have few settings, so building must not need any.
+      - name: Build without any settings
+        if: matrix.suite == 'test:e2e'
+        run: pnpm build
+
       - name: Check that migrations match the schema
         if: matrix.suite == 'test'
         run: |
@@ -76,7 +81,7 @@ jobs:
           branch_name: test-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index }}
           expires_at: ${{ steps.expiry.outputs.at }}
 
-      - run: pnpm ${{ matrix.suite }}
+      - run: ${{ matrix.suite == 'test' && 'pnpm test' || 'pnpm exec playwright test' }}
         env:
           DATABASE_URL: ${{ steps.branch.outputs.db_url }}
 

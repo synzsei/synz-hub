@@ -10,8 +10,11 @@ export type CurrentUser = { id: string; name: string; email: string };
 
 /** The signed-in User, checked against the database, or null. */
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
+  // Wait for the request first. Pages are prerendered during the build, which
+  // stops here, before anything needs a database.
+  const requestHeaders = await headers();
   const session = await getAuth().api.getSession({
-    headers: await headers(),
+    headers: requestHeaders,
     // Pages can't set cookies, so extending the session here would leave the
     // cookie behind. SessionRefresh does it from the browser instead.
     query: { disableRefresh: true },
