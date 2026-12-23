@@ -3,7 +3,6 @@ import { beforeAll, expect, inject, test, vi } from "vitest";
 import {
   createProject,
   editProject,
-  getProject,
   listProjects,
 } from "@/server/data/projects";
 import { createTask, editTask, listTasks } from "@/server/data/tasks";
@@ -18,6 +17,22 @@ import {
 beforeAll(() => {
   vi.stubEnv("DATABASE_URL", inject("databaseUrl"));
 });
+
+/** A Project with its Statuses. */
+async function getProject(
+  caller: { id: string },
+  linkName: string,
+  prefix: string,
+) {
+  const [projects, { statuses }] = await Promise.all([
+    listProjects(caller, linkName),
+    listTasks(caller, linkName, prefix),
+  ]);
+  return {
+    ...projects.find((project) => project.prefix === prefix),
+    statuses,
+  };
+}
 
 const website = {
   name: "Website",
@@ -57,8 +72,20 @@ test.concurrent("Projects are listed by name", async () => {
     color: "red",
   });
   expect(await listProjects(owner, linkName)).toEqual([
-    { name: "Apps", prefix: "APP", color: "red", progress: null },
-    { name: "zoo", prefix: "WEB", color: "blue", progress: null },
+    {
+      name: "Apps",
+      prefix: "APP",
+      description: "",
+      color: "red",
+      progress: null,
+    },
+    {
+      name: "zoo",
+      prefix: "WEB",
+      description: website.description,
+      color: "blue",
+      progress: null,
+    },
   ]);
 });
 
@@ -172,7 +199,7 @@ test.concurrent(
 
     await expectNoAccess(linkName, [
       (workspace) => listProjects(sam, workspace),
-      (workspace) => getProject(sam, workspace, "WEB"),
+      (workspace) => listTasks(sam, workspace, "WEB"),
       (workspace) => createProject(sam, workspace, website),
       (workspace) => createProject(sam, workspace, {}),
       (workspace) => editProject(sam, workspace, "WEB", { name: "Mine" }),
@@ -180,7 +207,7 @@ test.concurrent(
     // Nor through their own.
     for (const prefix of ["WEB", "NONE", "null\0"]) {
       const missing = { reason: "not found", message: "Project not found." };
-      await expect(getProject(sam, samsPlace, prefix)).rejects.toMatchObject(
+      await expect(listTasks(sam, samsPlace, prefix)).rejects.toMatchObject(
         missing,
       );
       await expect(

@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 
 import { Form, TextField } from "@/components/form";
 import { Markdown } from "@/components/markdown";
@@ -16,7 +15,9 @@ import {
   TASK_TITLE_MAX_LENGTH,
   taskTitleProblem,
 } from "@/lib/task-rules";
+import { taskEdits } from "@/lib/task-edits";
 import { useChange } from "@/lib/use-change";
+import { useInPlaceForm } from "@/lib/use-in-place-form";
 import { useLive } from "@/lib/use-live";
 import type { Task } from "@/server/data/tasks";
 
@@ -38,13 +39,9 @@ export function TaskView({ linkName, taskKey }: Props) {
         </Link>
         <span>{task.key}</span>
       </p>
-      <Title linkName={linkName} taskKey={taskKey} title={task.title} />
-      <TaskFields linkName={linkName} taskKey={taskKey} task={task} />
-      <Description
-        linkName={linkName}
-        taskKey={taskKey}
-        description={task.description}
-      />
+      <Title linkName={linkName} task={task} />
+      <TaskFields linkName={linkName} task={task} />
+      <Description linkName={linkName} task={task} />
       <MoveTaskForm
         linkName={linkName}
         taskKey={taskKey}
@@ -54,89 +51,98 @@ export function TaskView({ linkName, taskKey }: Props) {
   );
 }
 
-function Title({ linkName, taskKey, title }: Props & { title: string }) {
-  const edit = useChange("PATCH", apiPaths.task(linkName, taskKey));
-  const [isEditing, setIsEditing] = useState(false);
+type EditProps = { linkName: string; task: Task };
 
-  if (!isEditing) {
-    return (
-      <div className="flex items-start gap-3">
-        <h1 className="min-w-0 flex-1 text-2xl font-semibold tracking-tight break-words">
-          {title}
-        </h1>
-        <Button variant="outline" size="sm" onClick={() => setIsEditing(true)}>
-          Edit title
-        </Button>
-      </div>
-    );
-  }
+function Title({ linkName, task }: EditProps) {
+  const change = useChange("PATCH", apiPaths.task(linkName, task.key));
+  const { isOpen, isSaving, open, close, save } = useInPlaceForm();
+
   return (
-    <Form
-      submitLabel="Save title"
-      onCancel={() => setIsEditing(false)}
-      onSubmit={async (values) => {
-        const problem =
-          taskTitleProblem(values.title) ??
-          (await edit({ title: values.title }));
-        if (problem) return problem;
-        setIsEditing(false);
-      }}
-    >
-      <TextField
-        label="Title"
-        name="title"
-        autoComplete="off"
-        autoFocus
-        maxLength={TASK_TITLE_MAX_LENGTH}
-        defaultValue={title}
-      />
-    </Form>
+    <>
+      {(!isOpen || isSaving) && (
+        <div className="flex items-start gap-3">
+          <h1 className="min-w-0 flex-1 text-2xl font-semibold tracking-tight break-words">
+            {task.title}
+          </h1>
+          <Button variant="outline" size="sm" onClick={open}>
+            Edit title
+          </Button>
+        </div>
+      )}
+      {isOpen && (
+        <Form
+          submitLabel="Save title"
+          onCancel={close}
+          hidden={isSaving}
+          onSubmit={async ({ title }) =>
+            taskTitleProblem(title) ??
+            save(
+              change(
+                { title },
+                taskEdits(linkName, task, { title: title.trim() }),
+              ),
+            )
+          }
+        >
+          <TextField
+            label="Title"
+            name="title"
+            autoComplete="off"
+            autoFocus
+            maxLength={TASK_TITLE_MAX_LENGTH}
+            defaultValue={task.title}
+          />
+        </Form>
+      )}
+    </>
   );
 }
 
-function Description({
-  linkName,
-  taskKey,
-  description,
-}: Props & { description: string }) {
-  const edit = useChange("PATCH", apiPaths.task(linkName, taskKey));
-  const [isEditing, setIsEditing] = useState(false);
+function Description({ linkName, task }: EditProps) {
+  const change = useChange("PATCH", apiPaths.task(linkName, task.key));
+  const { isOpen, isSaving, open, close, save } = useInPlaceForm();
 
-  if (isEditing) {
-    return (
-      <Form
-        submitLabel="Save description"
-        onCancel={() => setIsEditing(false)}
-        onSubmit={async (values) => {
-          const problem = await edit({ description: values.description });
-          if (problem) return problem;
-          setIsEditing(false);
-        }}
-      >
-        <MarkdownField
-          label="Description"
-          name="description"
-          maxLength={TASK_DESCRIPTION_MAX_LENGTH}
-          defaultValue={description}
-        />
-      </Form>
-    );
-  }
   return (
-    <section aria-label="Description" className="flex flex-col gap-3">
-      {description.trim() ? (
-        <Markdown>{description}</Markdown>
-      ) : (
-        <p className="text-muted-foreground">No description.</p>
+    <>
+      {(!isOpen || isSaving) && (
+        <section aria-label="Description" className="flex flex-col gap-3">
+          {task.description.trim() ? (
+            <Markdown>{task.description}</Markdown>
+          ) : (
+            <p className="text-muted-foreground">No description.</p>
+          )}
+          <Button
+            variant="outline"
+            size="sm"
+            className="self-start"
+            onClick={open}
+          >
+            Edit description
+          </Button>
+        </section>
       )}
-      <Button
-        variant="outline"
-        size="sm"
-        className="self-start"
-        onClick={() => setIsEditing(true)}
-      >
-        Edit description
-      </Button>
-    </section>
+      {isOpen && (
+        <Form
+          submitLabel="Save description"
+          onCancel={close}
+          hidden={isSaving}
+          onSubmit={({ description }) =>
+            save(
+              change(
+                { description },
+                taskEdits(linkName, task, { description }),
+              ),
+            )
+          }
+        >
+          <MarkdownField
+            label="Description"
+            name="description"
+            maxLength={TASK_DESCRIPTION_MAX_LENGTH}
+            defaultValue={task.description}
+          />
+        </Form>
+      )}
+    </>
   );
 }

@@ -39,16 +39,17 @@ test("create, edit and move a Task", async ({ page }) => {
   await field(page, "Description").fill("Peas only.");
   await page.getByRole("button", { name: "Save description" }).click();
   await expect(page.getByText("Peas only.")).toBeVisible();
-  // Each of these is saved as soon as it's chosen.
+  // Each of these is saved as soon as it's chosen, one after the other.
+  const saved = page.waitForResponse((answer) =>
+    (answer.request().postData() ?? "").includes("statusId"),
+  );
   await field(page, "Assignee").selectOption("Dana Test");
-  await expect(page.getByText("The Assignee is saved.")).toBeVisible();
   await field(page, "Priority").selectOption("High");
-  await expect(page.getByText("The Priority is saved.")).toBeVisible();
   await field(page, "Due Date").fill("2020-02-29");
   await expect(page.getByText("Overdue: Feb 29, 2020")).toBeVisible();
   await field(page, "Status").selectOption("Done");
-  await expect(page.getByText("The Status is saved.")).toBeVisible();
   await expect(page.getByText("Overdue")).toHaveCount(0);
+  expect((await saved).ok()).toBe(true);
 
   await page.reload();
   await expect(

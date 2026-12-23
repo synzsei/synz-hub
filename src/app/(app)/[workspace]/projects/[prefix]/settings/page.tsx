@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
 import { LiveData } from "@/components/live-data";
 import { EditProjectForm } from "@/components/project/edit-project-form";
+import { BackToProject } from "@/components/project/project-heading";
 import { StatusEditor } from "@/components/project/status-editor";
 import { apiPaths } from "@/lib/api-paths";
 import { requireUser } from "@/server/auth/session";
 import { listTasks } from "@/server/data/tasks";
-import { openProject } from "@/server/workspace-page";
+import { openProject, projectsOf } from "@/server/workspace-page";
 
 type Props = PageProps<"/[workspace]/projects/[prefix]/settings">;
 
@@ -18,20 +18,23 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ProjectSettingsPage({ params }: Props) {
   const { workspace, prefix } = await params;
-  const { name, description, color } = await openProject(workspace, prefix);
+  await openProject(workspace, prefix);
 
   return (
-    <>
+    <LiveData
+      data={{
+        [apiPaths.projects(workspace)]: await projectsOf(workspace),
+        [apiPaths.tasks(workspace, prefix)]: await listTasks(
+          await requireUser(),
+          workspace,
+          prefix,
+        ),
+      }}
+    >
       <h1 className="text-2xl font-semibold tracking-tight">
         Project settings
       </h1>
-      <EditProjectForm
-        linkName={workspace}
-        prefix={prefix}
-        name={name}
-        description={description}
-        color={color}
-      />
+      <EditProjectForm linkName={workspace} prefix={prefix} />
       <p className="text-sm text-muted-foreground">
         The prefix is {prefix}. Every Task Key starts with it, so it can&apos;t
         be changed.
@@ -41,20 +44,8 @@ export default async function ProjectSettingsPage({ params }: Props) {
         The steps that a Task goes through here, in order. A category says what
         a Status means, for example to work out Progress.
       </p>
-      <LiveData
-        data={{
-          [apiPaths.tasks(workspace, prefix)]: await listTasks(
-            await requireUser(),
-            workspace,
-            prefix,
-          ),
-        }}
-      >
-        <StatusEditor linkName={workspace} prefix={prefix} />
-      </LiveData>
-      <Link className="underline" href={`/${workspace}/projects/${prefix}`}>
-        Back to {name}
-      </Link>
-    </>
+      <StatusEditor linkName={workspace} prefix={prefix} />
+      <BackToProject linkName={workspace} prefix={prefix} />
+    </LiveData>
   );
 }

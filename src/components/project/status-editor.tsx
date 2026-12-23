@@ -12,7 +12,13 @@ import {
   statusCategoryNames,
   statusNameProblem,
 } from "@/lib/project-rules";
-import { changedFields, useAction, useChange } from "@/lib/use-change";
+import {
+  changedFields,
+  type Edit,
+  useChange,
+  useInstantChange,
+} from "@/lib/use-change";
+import { useInPlaceForm } from "@/lib/use-in-place-form";
 import { useLive } from "@/lib/use-live";
 import type { Status } from "@/server/data/projects";
 import type { TaskList } from "@/server/data/tasks";
@@ -21,94 +27,181 @@ type Props = { linkName: string; prefix: string };
 
 /** A Project's Statuses, in order, with everything a Member can do to them. */
 export function StatusEditor({ linkName, prefix }: Props) {
-  const { statuses, tasks } = useLive<TaskList>(
-    apiPaths.tasks(linkName, prefix),
-  );
-  const { run, pending, outcome } = useAction();
-  /** The Status whose form is open, and which form. */
-  const [open, setOpen] = useState<{ id: string; form: "edit" | "delete" }>();
+  const list = apiPaths.tasks(linkName, prefix);
+  const { statuses, tasks } = useLive<TaskList>(list);
+  const { change, outcome } = useInstantChange();
   const path = (id: string) => `${apiPaths.statuses(linkName, prefix)}/${id}`;
-  const close = () => setOpen(undefined);
+  const edit = (apply: (list: TaskList) => TaskList) => [{ path: list, apply }];
 
-  function moveBefore({ id, name }: Status, before: Status | undefined) {
-    run(
+  function moveBefore(status: Status, before: Status | undefined) {
+    void change(
       {
         method: "PATCH",
-        path: path(id),
+        path: path(status.id),
         fields: { before: before?.id ?? null },
+        edits: edit((list) => {
+          const others = list.statuses.filter(({ id }) => id !== status.id);
+          const at = others.findIndex(({ id }) => id === before?.id);
+          return {
+            ...list,
+            statuses: others.toSpliced(at < 0 ? others.length : at, 0, status),
+          };
+        }),
       },
-      `${name} has a new place.`,
+      `${status.name} has a new place.`,
+    );
+  }
+
+  function remove({ id, name }: Status, moveTo: string | undefined) {
+    void change(
+      {
+        method: "DELETE",
+        path: path(id),
+        fields: { moveTo },
+        edits: edit(({ statuses, tasks }) => ({
+          statuses: statuses.filter((status) => status.id !== id),
+          tasks: tasks.map((task) =>
+            task.statusId === id && moveTo
+              ? { ...task, statusId: moveTo }
+              : task,
+          ),
+        })),
+      },
+      `${name} is deleted.`,
     );
   }
 
   return (
     <>
-      {outcome && <Message kind={outcome.kind}>{outcome.text}</Message>}
-      <ol aria-label="Statuses" aria-busy={pending} className="divide-y">
-        {statuses.map((status, i) => {
-          const { id, name, category } = status;
-          const count = tasks.filter(({ statusId }) => statusId === id).length;
-          return (
-            <li key={id} className="flex flex-col gap-3 py-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium break-words">{name}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {statusCategoryNames[category]}, {count}{" "}
-                    {count === 1 ? "Task" : "Tasks"}
-                  </p>
-                </div>
-                <Button
-                  variant="outline"
-                  size="icon-sm"
-                  aria-label={`Move ${name} up`}
-                  disabled={i === 0}
-                  onClick={() => moveBefore(status, statuses[i - 1])}
-                >
-                  <ArrowUpIcon aria-hidden />
-                </Button>
-                <Button
-                  variant="outline"
-                  size="icon-sm"
-                  aria-label={`Move ${name} down`}
-                  disabled={i === statuses.length - 1}
-                  onClick={() => moveBefore(status, statuses[i + 2])}
-                >
-                  <ArrowDownIcon aria-hidden />
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setOpen({ id, form: "edit" })}
-                >
-                  Edit<span className="sr-only"> {name}</span>
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setOpen({ id, form: "delete" })}
-                >
-                  Delete<span className="sr-only"> {name}</span>
-                </Button>
-              </div>
-              {open?.id === id && open.form === "edit" && (
-                <EditForm path={path(id)} status={status} onClose={close} />
-              )}
-              {open?.id === id && open.form === "delete" && (
-                <DeleteForm
-                  path={path(id)}
-                  status={status}
-                  taskCount={count}
-                  others={statuses.filter((other) => other !== status)}
-                  onClose={close}
-                />
-              )}
-            </li>
-          );
-        })}
+      {outcome && <Message {...outcome} />}
+      <ol aria-label="Statuses" className="divide-y">
+        {statuses.map((status, i) => (
+          <StatusRow
+            key={status.id}
+            status={status}
+            taskCount={
+              tasks.filter(({ statusId }) => statusId === status.id).length
+            }
+            others={statuses.filter((other) => other !== status)}
+            path={path(status.id)}
+            onEdit={(fields) =>
+              edit((list) => ({
+                ...list,
+                statuses: list.statuses.map((other) =>
+                  other.id === status.id ? { ...other, ...fields } : other,
+                ),
+              }))
+            }
+            onMoveUp={
+              i > 0 ? () => moveBefore(status, statuses[i - 1]) : undefined
+            }
+            onMoveDown={
+              i < statuses.length - 1
+                ? () => moveBefore(status, statuses[i + 2])
+                : undefined
+            }
+            onDelete={(moveTo) => remove(status, moveTo)}
+          />
+        ))}
       </ol>
       <AddForm linkName={linkName} prefix={prefix} />
     </>
+  );
+}
+
+type RowProps = {
+  status: Status;
+  taskCount: number;
+  others: Status[];
+  path: string;
+  /** What changed fields do to the page. */
+  onEdit: (fields: Partial<Status>) => Edit[];
+  onMoveUp?: () => void;
+  onMoveDown?: () => void;
+  onDelete: (moveTo?: string) => void;
+};
+
+function StatusRow({
+  status,
+  taskCount,
+  others,
+  path,
+  onEdit,
+  onMoveUp,
+  onMoveDown,
+  onDelete,
+}: RowProps) {
+  const { name, category } = status;
+  const editing = useInPlaceForm();
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  return (
+    <li className="flex flex-col gap-3 py-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="min-w-0 flex-1">
+          <p className="font-medium break-words">{name}</p>
+          <p className="text-sm text-muted-foreground">
+            {statusCategoryNames[category]}, {taskCount}{" "}
+            {taskCount === 1 ? "Task" : "Tasks"}
+          </p>
+        </div>
+        <Button
+          variant="outline"
+          size="icon-sm"
+          aria-label={`Move ${name} up`}
+          disabled={!onMoveUp}
+          onClick={onMoveUp}
+        >
+          <ArrowUpIcon aria-hidden />
+        </Button>
+        <Button
+          variant="outline"
+          size="icon-sm"
+          aria-label={`Move ${name} down`}
+          disabled={!onMoveDown}
+          onClick={onMoveDown}
+        >
+          <ArrowDownIcon aria-hidden />
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            setIsDeleting(false);
+            editing.open();
+          }}
+        >
+          Edit<span className="sr-only"> {name}</span>
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            editing.close();
+            setIsDeleting(true);
+          }}
+        >
+          Delete<span className="sr-only"> {name}</span>
+        </Button>
+      </div>
+      {editing.isOpen && (
+        <EditForm
+          path={path}
+          status={status}
+          editing={editing}
+          onEdit={onEdit}
+        />
+      )}
+      {isDeleting && (
+        <DeleteForm
+          status={status}
+          taskCount={taskCount}
+          others={others}
+          onDelete={onDelete}
+          onCancel={() => setIsDeleting(false)}
+        />
+      )}
+    </li>
   );
 }
 
@@ -136,54 +229,49 @@ function StatusFields({ name, category }: { name: string; category: string }) {
 function EditForm({
   path,
   status: { name, category },
-  onClose,
-}: {
-  path: string;
-  status: Status;
-  onClose: () => void;
+  editing: { isSaving, close, save },
+  onEdit,
+}: Pick<RowProps, "path" | "status" | "onEdit"> & {
+  editing: ReturnType<typeof useInPlaceForm>;
 }) {
-  const edit = useChange("PATCH", path);
+  const change = useChange("PATCH", path);
+  // The fields stay as they were, even if someone else changes this Status.
+  const [before] = useState({ name, category });
   return (
     <Form
       submitLabel="Save Status"
-      onCancel={onClose}
+      onCancel={close}
+      hidden={isSaving}
       onSubmit={async (values) => {
-        const problem =
-          statusNameProblem(values.name) ??
-          (await edit(changedFields({ name, category }, values)));
-        if (problem) return problem;
-        onClose();
+        const fields = changedFields(before, values);
+        return (
+          statusNameProblem(values.name) ?? save(change(fields, onEdit(fields)))
+        );
       }}
     >
-      <StatusFields name={name} category={category} />
+      <StatusFields {...before} />
     </Form>
   );
 }
 
 function DeleteForm({
-  path,
   status: { name, category },
   taskCount,
   others,
-  onClose,
-}: {
-  path: string;
-  status: Status;
-  taskCount: number;
-  others: Status[];
-  onClose: () => void;
+  onDelete,
+  onCancel,
+}: Pick<RowProps, "status" | "taskCount" | "others" | "onDelete"> & {
+  onCancel: () => void;
 }) {
-  const remove = useChange("DELETE", path);
   const similar = others.find((status) => status.category === category);
   return (
     <Form
       submitLabel={`Delete ${name}`}
       submitVariant="destructive"
-      onCancel={onClose}
+      onCancel={onCancel}
       onSubmit={async ({ moveTo }) => {
-        const problem = await remove({ moveTo });
-        if (problem) return problem;
-        onClose();
+        onCancel();
+        onDelete(moveTo);
       }}
     >
       {taskCount > 0 ? (

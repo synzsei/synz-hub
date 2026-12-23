@@ -1,6 +1,11 @@
 /** Where the browser reads and changes things. Also names what's cached. */
 export const apiPaths = {
+  workspace: (linkName: string) => `/api/workspaces/${linkName}`,
+  members: (linkName: string) => `/api/workspaces/${linkName}/members`,
+  invitations: (linkName: string) => `/api/workspaces/${linkName}/invitations`,
   projects: (linkName: string) => `/api/workspaces/${linkName}/projects`,
+  project: (linkName: string, prefix: string) =>
+    `/api/workspaces/${linkName}/projects/${prefix}`,
   tasks: (linkName: string, prefix: string) =>
     `/api/workspaces/${linkName}/projects/${prefix}/tasks`,
   statuses: (linkName: string, prefix: string) =>

@@ -21,12 +21,12 @@ export function TaskList({
   prefix: string;
 }) {
   const { statuses, tasks } = useLive<Tasks>(apiPaths.tasks(linkName, prefix));
-  const { move, problem } = useMoveTask(linkName, prefix);
+  const { move, outcome } = useMoveTask(linkName, prefix);
   const id = useId();
 
   return (
     <>
-      {problem && <Message kind="error">{problem}</Message>}
+      {outcome && <Message {...outcome} />}
       {statuses.map((status) => {
         const inStatus = tasks.filter(({ statusId }) => statusId === status.id);
         return (

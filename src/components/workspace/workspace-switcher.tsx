@@ -11,28 +11,34 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { apiPaths } from "@/lib/api-paths";
+import { useLive } from "@/lib/use-live";
+import type { OpenWorkspace } from "@/server/data/workspaces";
 
 type Choice = { name: string; linkName: string };
 
+/** Shows which Workspace is open, and leads to the User's others. */
 export function WorkspaceSwitcher({
-  current,
+  linkName: current,
   workspaces,
 }: {
-  current: Choice;
+  linkName: string;
   workspaces: Choice[];
 }) {
+  const { name } = useLive<OpenWorkspace>(apiPaths.workspace(current));
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         render={<Button variant="outline" className="min-w-0 shrink" />}
       >
         <span className="sr-only">Switch Workspace. Current: </span>
-        <span className="truncate">{current.name}</span>
+        <span className="truncate">{name}</span>
         <ChevronsUpDownIcon aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-auto max-w-72 min-w-48">
-        {workspaces.map(({ name, linkName }) => {
-          const isCurrent = linkName === current.linkName;
+        {workspaces.map(({ name: other, linkName }) => {
+          const isCurrent = linkName === current;
           return (
             <DropdownMenuItem
               key={linkName}
@@ -43,7 +49,7 @@ export function WorkspaceSwitcher({
                 />
               }
             >
-              <span className="truncate">{name}</span>
+              <span className="truncate">{isCurrent ? name : other}</span>
               {isCurrent && <CheckIcon aria-hidden className="ml-auto" />}
             </DropdownMenuItem>
           );

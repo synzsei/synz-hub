@@ -48,7 +48,7 @@ export function TaskBoard({ linkName, prefix }: Props) {
   const { statuses, tasks } = useLive<TaskList>(
     apiPaths.tasks(linkName, prefix),
   );
-  const { move, problem } = useMoveTask(linkName, prefix);
+  const { move, outcome } = useMoveTask(linkName, prefix);
   const [held, setHeld] = useState<Held>();
   const [announcement, setAnnouncement] = useState("");
   const board = useRef<HTMLDivElement>(null);
@@ -112,8 +112,17 @@ export function TaskBoard({ linkName, prefix }: Props) {
     keepFocus(held.key, place);
   }
 
+  /** Someone else may have moved or deleted what's held, or where it's going. */
+  function isLost({ key, place }: Held) {
+    return (
+      !tasks.some((task) => task.key === key) ||
+      !statuses.some(({ id }) => id === place.statusId)
+    );
+  }
+
   function drop() {
     if (!held) return;
+    if (isLost(held)) return setHeld(undefined);
     const { key, place } = held;
     if (!samePlace(place, startPlace(key))) move(key, place);
     say("Dropped", key, place);
@@ -123,6 +132,7 @@ export function TaskBoard({ linkName, prefix }: Props) {
 
   function cancel() {
     if (!held) return;
+    if (isLost(held)) return setHeld(undefined);
     const place = startPlace(held.key);
     setHeld(undefined);
     say("Put back", held.key, place);
@@ -153,7 +163,7 @@ export function TaskBoard({ linkName, prefix }: Props) {
       return;
     }
     if (held.by !== "keyboard") return;
-    if (event.key === "Tab") return cancel();
+    if (event.key === "Tab" || isLost(held)) return cancel();
     const { statusId } = held.place;
     const column = statuses.findIndex(({ id }) => id === statusId);
     const others = shown.filter((task) => task.statusId === statusId);
@@ -205,7 +215,7 @@ export function TaskBoard({ linkName, prefix }: Props) {
 
   return (
     <>
-      {problem && <Message kind="error">{problem}</Message>}
+      {outcome && <Message {...outcome} />}
       <p id={helpId} hidden>
         Press Space to pick up this Task, the arrow keys to move it, Space to
         drop it, and Escape to put it back.

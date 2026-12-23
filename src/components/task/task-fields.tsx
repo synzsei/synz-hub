@@ -1,39 +1,36 @@
 "use client";
 
-import { type ComponentProps, useState } from "react";
+import { useState } from "react";
 
 import { Message, SelectField, TextField } from "@/components/form";
 import { DueDate } from "@/components/task/task-details";
 import { Button } from "@/components/ui/button";
 import { apiPaths } from "@/lib/api-paths";
 import { dayProblem } from "@/lib/days";
-import { priorities, priorityNames } from "@/lib/task-rules";
-import { useChange } from "@/lib/use-change";
+import { taskEdits } from "@/lib/task-edits";
+import { priorities, type Priority, priorityNames } from "@/lib/task-rules";
+import { useInstantChange } from "@/lib/use-change";
 import type { Task } from "@/server/data/tasks";
 
 /** The fields of a Task that are saved as soon as something is chosen. */
 export function TaskFields({
   linkName,
-  taskKey,
   task,
 }: {
   linkName: string;
-  taskKey: string;
   task: Task;
 }) {
-  const change = useChange("PATCH", apiPaths.task(linkName, taskKey));
-  const [outcome, setOutcome] = useState<ComponentProps<typeof Message>>();
-
-  // The next field can be chosen while the one before is still being saved.
-  async function save(fields: object, name: string) {
-    setOutcome(undefined);
-    const problem = await change(fields);
-    setOutcome(
-      problem
-        ? { kind: "error", children: problem }
-        : { kind: "info", children: `The ${name} is saved.` },
-    );
-  }
+  const { change, outcome } = useInstantChange();
+  const save = (
+    fields: object,
+    shown: Parameters<typeof taskEdits>[2],
+  ): Promise<boolean> =>
+    change({
+      method: "PATCH",
+      path: apiPaths.task(linkName, task.key),
+      fields,
+      edits: taskEdits(linkName, task, shown),
+    });
 
   const { status, statuses, assignee, members, priority, dueDate } = task;
   const isFormer =
@@ -47,7 +44,11 @@ export function TaskFields({
           label="Status"
           name="status"
           value={status.id}
-          onChange={(event) => save({ statusId: event.target.value }, "Status")}
+          onChange={(event) => {
+            const statusId = event.target.value;
+            const status = statuses.find(({ id }) => id === statusId)!;
+            save({ statusId }, { status });
+          }}
         >
           {statuses.map(({ id, name }) => (
             <option key={id} value={id}>
@@ -59,9 +60,11 @@ export function TaskFields({
           label="Assignee"
           name="assignee"
           value={assignee?.userId ?? ""}
-          onChange={(event) =>
-            save({ assigneeId: event.target.value || null }, "Assignee")
-          }
+          onChange={(event) => {
+            const assigneeId = event.target.value || null;
+            const chosen = members.find(({ userId }) => userId === assigneeId);
+            save({ assigneeId }, { assignee: chosen ?? null });
+          }}
         >
           <option value="">Nobody</option>
           {isFormer && (
@@ -79,9 +82,10 @@ export function TaskFields({
           label="Priority"
           name="priority"
           value={priority}
-          onChange={(event) =>
-            save({ priority: event.target.value }, "Priority")
-          }
+          onChange={(event) => {
+            const priority = event.target.value as Priority;
+            save({ priority }, { priority });
+          }}
         >
           {priorities.map((priority) => (
             <option key={priority} value={priority}>
@@ -90,9 +94,8 @@ export function TaskFields({
           ))}
         </SelectField>
         <DueDateField
-          key={dueDate}
           dueDate={dueDate}
-          onSave={(dueDate) => save({ dueDate }, "Due Date")}
+          onSave={(dueDate) => save({ dueDate }, { dueDate })}
         />
       </div>
       {dueDate && (
@@ -111,7 +114,8 @@ function DueDateField({
   dueDate: string | null;
   onSave: (dueDate: string | null) => void;
 }) {
-  const [day, setDay] = useState(dueDate ?? "");
+  /** While someone types a day, it stays as they typed it. */
+  const [typed, setTyped] = useState<string>();
 
   return (
     <div className="flex items-end gap-2">
@@ -120,13 +124,14 @@ function DueDateField({
         name="dueDate"
         type="date"
         required={false}
-        value={day}
+        value={typed ?? dueDate ?? ""}
         onChange={(event) => {
           const chosen = event.target.value;
-          setDay(chosen);
+          setTyped(chosen);
           // While someone types a year, it's an invalid day until the end.
           if (chosen !== dueDate && !dayProblem(chosen)) onSave(chosen);
         }}
+        onBlur={() => setTyped(undefined)}
       />
       {dueDate && (
         <Button variant="outline" onClick={() => onSave(null)}>

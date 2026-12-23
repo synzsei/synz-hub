@@ -220,8 +220,8 @@ test("deleting a Workspace sends everyone who had it open somewhere else", async
   await page.getByRole("button", { name: "for good" }).click();
   await expect(page).toHaveURL(`/${kept}`);
 
-  await otherTab.getByRole("link", { name: "Members" }).click();
-  await expect(otherTab).toHaveURL(`/${kept}`);
+  // Its next refresh finds nothing.
+  await expect(otherTab).toHaveURL(`/${kept}`, { timeout: 30_000 });
   await expect(
     otherTab.getByRole("heading", { name: "Kept Place" }),
   ).toBeVisible();

@@ -5,7 +5,7 @@ import type { TaskList } from "@/server/data/tasks";
 
 /** Moves Tasks around a Project's board or list, shown right away. */
 export function useMoveTask(linkName: string, prefix: string) {
-  const { change, problem } = useInstantChange();
+  const { change, outcome } = useInstantChange();
 
   function move(key: string, place: Place) {
     void change({
@@ -24,5 +24,5 @@ export function useMoveTask(linkName: string, prefix: string) {
     });
   }
 
-  return { move, problem };
+  return { move, outcome };
 }

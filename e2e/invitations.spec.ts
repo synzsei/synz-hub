@@ -67,15 +67,14 @@ test("invite someone new, who joins, is removed, comes back and leaves", async (
     /Admin$/,
   );
 
-  // Removed, they lose access on their next click in a page that's still open.
+  // Removed, they lose access, and soon leave a page that's still open.
   await member.getByRole("button", { name: "Remove" }).click();
   await page.getByRole("button", { name: "Remove Member" }).click();
   await expect(page.getByText("is no longer a Member")).toBeVisible();
   await expect(member).toHaveCount(0);
-  await guestPage.getByRole("link", { name: "Settings" }).click();
   await expect(
     guestPage.getByRole("heading", { name: "Name your first Workspace" }),
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 30_000 });
 
   // Invited back, they're in the list again, and then leave by themselves.
   await field(page, "Email").fill(guest);
