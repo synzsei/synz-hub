@@ -32,7 +32,9 @@ const tooWide = (page: Page) =>
           // What's around it is too wide only because of it.
           element.childElementCount === 0 &&
           element.getBoundingClientRect().right > clientWidth + 1 &&
-          !element.closest('[aria-label="Board"], .markdown pre, .markdown table'),
+          !element.closest(
+            '[aria-label="Board"], .markdown pre, .markdown table',
+          ),
       )
       .map((element) => element.outerHTML.slice(0, 160));
     return [`${scrollWidth} pixels wide`, ...parts];
