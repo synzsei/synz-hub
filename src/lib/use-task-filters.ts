@@ -19,6 +19,8 @@ export type TaskFilters<Name extends string> = {
   choose: (name: Name, values: string[]) => void;
   sortBy: (sort: TaskSort | null) => void;
   clear: () => void;
+  /** Changes any other part of the address. */
+  set: (name: string, values: string[]) => void;
 };
 
 /** The filters and sort in the address, and functions that change them there. */
@@ -43,6 +45,7 @@ export function useTaskFilters<Name extends string>(
     sort: readSort(params),
     isFiltered: isFiltered(chosen),
     choose: (name, values) => go(withParam(params, name, values)),
+    set: (name, values) => go(withParam(params, name, values)),
     sortBy: (sort) => go(withParam(params, "sort", sort ? [sort] : [])),
     clear: () =>
       go(

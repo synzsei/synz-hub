@@ -1,0 +1,157 @@
+"use client";
+
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useMemo, useState } from "react";
+
+import { ProjectDot } from "@/components/project/project-color";
+import { TaskDetails } from "@/components/task/task-details";
+import { TaskFields } from "@/components/task/task-fields";
+import { TaskFilterBar } from "@/components/task/task-filter-bar";
+import { Button } from "@/components/ui/button";
+import { apiPaths } from "@/lib/api-paths";
+import {
+  dueChoices,
+  fitsFilters,
+  priorityChoices,
+  sortTasks,
+} from "@/lib/task-filters";
+import { isOpen } from "@/lib/task-rules";
+import { useLive } from "@/lib/use-live";
+import { useTaskFilters } from "@/lib/use-task-filters";
+import { useToday } from "@/lib/use-today";
+import type { MyTasks as Tasks } from "@/server/data/tasks";
+
+/** Every Task assigned to the viewer, across Projects. */
+export function MyTasks({ linkName }: { linkName: string }) {
+  const { projects, tasks, members } = useLive<Tasks>(
+    apiPaths.myTasks(linkName),
+  );
+  const filters = useTaskFilters(useChoices(projects));
+  const { chosen, sort } = filters;
+  const withFinished = useSearchParams().get("finished") === "show";
+  const today = useToday();
+  /** The key of the Task whose fields are open. */
+  const [open, setOpen] = useState<string>();
+
+  const known = tasks.flatMap((task) => {
+    const project = projects.find(({ prefix }) => prefix === task.prefix);
+    const status = project?.statuses.find(({ id }) => id === task.statusId);
+    return project && status ? [{ ...task, project, status }] : [];
+  });
+  const isFinished = ({ status }: (typeof known)[number]) =>
+    !isOpen(status.category);
+  // Someone who filters by a finished Status wants to see those.
+  const asksForFinished = projects.some(({ statuses }) =>
+    statuses.some(
+      ({ name, category }) => !isOpen(category) && chosen.status.includes(name),
+    ),
+  );
+  const shown = sortTasks(
+    known.filter(
+      (task) =>
+        // The open one stays while someone edits it.
+        task.key === open ||
+        ((withFinished || asksForFinished || !isFinished(task)) &&
+          (chosen.project.length === 0 ||
+            chosen.project.includes(task.prefix)) &&
+          fitsFilters(task, task.status, { ...chosen, assignee: [] }, today)),
+    ),
+    sort,
+  );
+  const finished = known.filter(isFinished).length;
+
+  return (
+    <>
+      <TaskFilterBar
+        filters={filters}
+        labels={{
+          project: "Project",
+          status: "Status",
+          priority: "Priority",
+          due: "Due Date",
+        }}
+        unsorted="Project"
+      />
+      {finished > 0 && !asksForFinished && (
+        <Button
+          variant="outline"
+          size="sm"
+          className="self-start"
+          aria-pressed={withFinished}
+          onClick={() => filters.set("finished", withFinished ? [] : ["show"])}
+        >
+          {withFinished ? "Hide" : "Show"} {finished} finished
+        </Button>
+      )}
+      {shown.length === 0 && (
+        <p className="text-muted-foreground">
+          {filters.isFiltered
+            ? "No Tasks fit these filters."
+            : "Nothing to do. Tasks assigned to you show up here."}
+        </p>
+      )}
+      <ul aria-label="My Tasks" className="divide-y">
+        {shown.map((task) => {
+          const isEditing = task.key === open;
+          return (
+            <li key={task.key} className="flex flex-col gap-3 py-2">
+              <div className="flex items-center gap-2">
+                <ProjectDot color={task.project.color} />
+                <span className="sr-only">{task.project.name}</span>
+                <Link
+                  href={`/${linkName}/${task.key}`}
+                  prefetch={false}
+                  className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 hover:underline"
+                >
+                  <span className="shrink-0 text-sm text-muted-foreground">
+                    {task.key}
+                  </span>
+                  <span className="min-w-0 break-words">{task.title}</span>
+                  <TaskDetails
+                    task={{ ...task, assignee: null }}
+                    category={task.status.category}
+                  />
+                </Link>
+                <span className="shrink-0 text-sm">{task.status.name}</span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  aria-expanded={isEditing}
+                  onClick={() => setOpen(isEditing ? undefined : task.key)}
+                >
+                  {isEditing ? "Close" : "Edit"}
+                  <span className="sr-only"> {task.key}</span>
+                </Button>
+              </div>
+              {isEditing && (
+                <TaskFields
+                  linkName={linkName}
+                  task={{ ...task, statuses: task.project.statuses, members }}
+                />
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+
+function useChoices(projects: Tasks["projects"]) {
+  return useMemo(() => {
+    const names = projects.flatMap(({ statuses }) =>
+      statuses.map(({ name }) => name),
+    );
+    return {
+      project: projects.map(({ prefix, name }) => ({
+        value: prefix,
+        label: name,
+      })),
+      // Projects can have a Status with the same name, which is one choice.
+      status: [...new Set(names)].map((name) => ({ value: name, label: name })),
+      priority: priorityChoices,
+      due: [...dueChoices],
+    };
+  }, [projects]);
+}

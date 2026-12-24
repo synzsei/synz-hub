@@ -1,7 +1,7 @@
 import { apiPaths } from "@/lib/api-paths";
 import { atBottom, moveTo } from "@/lib/board";
 import type { Edit } from "@/lib/use-change";
-import type { Task, TaskList } from "@/server/data/tasks";
+import type { MyTasks, Task, TaskList } from "@/server/data/tasks";
 
 type Editable =
   | "title"
@@ -12,13 +12,19 @@ type Editable =
   | "priority"
   | "dueDate";
 
-/**
- * Shows changed fields of a Task on its own page and in its Project. `openAs` is
- * the key that page was opened with, if the Task has another one by now.
- */
+/** Shows changed fields of a Task on every screen that has it. */
 export function taskEdits(
   linkName: string,
-  { key, project, openAs = key }: Task & { openAs?: string },
+  {
+    key,
+    project,
+    openAs = key,
+  }: {
+    key: string;
+    project: { prefix: string };
+    /** The key its own page was opened with, if it has another one by now. */
+    openAs?: string;
+  },
   { status, ...changes }: Partial<Pick<Task, Editable>>,
 ): Edit[] {
   return [
@@ -44,6 +50,17 @@ export function taskEdits(
           ),
         };
       },
+    },
+    {
+      path: apiPaths.myTasks(linkName),
+      apply: (list: MyTasks) => ({
+        ...list,
+        tasks: list.tasks.map((task) =>
+          task.key === key
+            ? { ...task, ...changes, ...(status && { statusId: status.id }) }
+            : task,
+        ),
+      }),
     },
   ];
 }

@@ -88,6 +88,12 @@ const taskCounts = sql<Partial<Record<StatusCategory, number>> | null>`(
   ) as counts
 )`;
 
+/** How lists of Projects are sorted. */
+export const byProjectName = [
+  asc(sql`lower(${project.name})`),
+  asc(project.prefix),
+];
+
 /** The Workspace's Projects, by name. */
 export async function listProjects(
   caller: Caller,
@@ -104,7 +110,7 @@ export async function listProjects(
     })
     .from(project)
     .where(eq(project.workspaceId, workspace.id))
-    .orderBy(asc(sql`lower(${project.name})`), asc(project.prefix));
+    .orderBy(...byProjectName);
   return rows.map(({ taskCounts, ...row }) => ({
     ...row,
     progress: progress(taskCounts ?? {}),

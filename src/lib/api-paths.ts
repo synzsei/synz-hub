@@ -4,6 +4,7 @@ export const apiPaths = {
   members: (linkName: string) => `/api/workspaces/${linkName}/members`,
   invitations: (linkName: string) => `/api/workspaces/${linkName}/invitations`,
   projects: (linkName: string) => `/api/workspaces/${linkName}/projects`,
+  myTasks: (linkName: string) => `/api/workspaces/${linkName}/my-tasks`,
   notifications: (linkName: string) =>
     `/api/workspaces/${linkName}/notifications`,
   unread: (linkName: string) =>

@@ -18,7 +18,16 @@ export function TaskFields({
   task,
 }: {
   linkName: string;
-  task: Task;
+  task: Pick<
+    Task,
+    | "key"
+    | "status"
+    | "statuses"
+    | "assignee"
+    | "members"
+    | "priority"
+    | "dueDate"
+  > & { project: { prefix: string } };
 }) {
   const { change, outcome } = useInstantChange();
   const save = (
