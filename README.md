@@ -61,7 +61,9 @@ Migrating and seeding both refuse to run on the wrong database.
 
 ## Error reports
 
-With `NEXT_PUBLIC_SENTRY_DSN` set, errors in the browser and on the server go to Sentry. Without it nothing is sent, so leave it empty while developing. `src/lib/error-reports.ts` decides what a report may hold: what went wrong and where in the code, but nothing that Members wrote, no emails and no sign-in details.
+With `NEXT_PUBLIC_SENTRY_DSN` set, errors in the browser and on the server go to Sentry. Without it nothing is sent, so leave it empty while developing. `src/lib/error-reports.ts` decides what a report may hold: what went wrong and where in the code, but nothing that Members wrote, no emails, no sign-in details and no IP addresses.
+
+Reports from the browser go to `/api/problems`, which passes them on to Sentry, because ad blockers stop what goes there directly.
 
 For an error that you catch and deal with on the server, call `reportProblem` if whoever runs the app should still hear of it. Don't put anyone's data in an error's message, except between double quotes, which are emptied.
 

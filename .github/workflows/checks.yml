@@ -55,7 +55,7 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
 
       # Vercel previews have few settings, so building must not need any. These
-      # two are only for the test of error reports, and nothing listens there.
+      # two are only for the test of error reports, which listens there itself.
       - name: Build without real settings
         if: matrix.suite == 'test:e2e'
         run: pnpm build

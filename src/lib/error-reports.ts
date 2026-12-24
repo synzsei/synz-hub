@@ -96,5 +96,7 @@ export const reportOptions = {
         ].includes(name),
     ),
   sendClientReports: false,
+  // Otherwise Sentry notes the IP address that a report came from.
+  dataCollection: { userInfo: false },
   beforeSend: harmless,
 } satisfies Partial<BrowserOptions>;
