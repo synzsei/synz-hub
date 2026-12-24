@@ -7,6 +7,7 @@ import { Form, TextField } from "@/components/form";
 import { Markdown } from "@/components/markdown";
 import { MarkdownField } from "@/components/markdown-field";
 import { ProjectDot } from "@/components/project/project-color";
+import { MoveTaskForm } from "@/components/task/move-task-form";
 import { TaskFields } from "@/components/task/task-fields";
 import { Button } from "@/components/ui/button";
 import { apiPaths } from "@/lib/api-paths";
@@ -43,6 +44,11 @@ export function TaskView({ linkName, taskKey }: Props) {
         linkName={linkName}
         taskKey={taskKey}
         description={task.description}
+      />
+      <MoveTaskForm
+        linkName={linkName}
+        taskKey={taskKey}
+        prefix={task.project.prefix}
       />
     </>
   );

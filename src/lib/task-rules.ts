@@ -18,7 +18,8 @@ export function taskDescriptionProblem(description: string): string | null {
  * What an Activity Entry can be about. "created" has no values, and neither
  * does "description", whose text would be too long to show. A Status is kept
  * by name, so the entry stays true after it's renamed or deleted. An Assignee
- * is kept by User id, so the entry holds no personal details.
+ * is kept by User id, so the entry holds no personal details. "project" keeps
+ * the Task Keys from before and after the move.
  */
 export const activityFields = [
   "created",
@@ -28,6 +29,7 @@ export const activityFields = [
   "assignee",
   "priority",
   "due date",
+  "project",
 ] as const;
 export type ActivityField = (typeof activityFields)[number];
 

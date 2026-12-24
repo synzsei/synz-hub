@@ -1,12 +1,14 @@
 import { beforeAll, expect, inject, test, vi } from "vitest";
 
 import { listMembers, removeMember } from "@/server/data/members";
+import { createProject } from "@/server/data/projects";
 import {
   createTask,
   editTask,
   getTask,
   listActivity,
   listTasks,
+  moveTask,
 } from "@/server/data/tasks";
 import { deleteWorkspace } from "@/server/data/workspaces";
 
@@ -235,6 +237,7 @@ test.concurrent(
       (workspace) => listActivity(sam, workspace, "WEB-1"),
       (workspace) => editTask(sam, workspace, "WEB-1", { title: "Mine" }),
       (workspace) => editTask(sam, workspace, "WEB-1", { title: "" }),
+      (workspace) => moveTask(sam, workspace, "WEB-1", { prefix: "WEB" }),
     ]);
     // Nor through their own.
     for (const key of ["WEB-1", "WEB-99", "x", "null\0"]) {
@@ -242,6 +245,7 @@ test.concurrent(
         () => getTask(sam, samsPlace, key),
         () => listActivity(sam, samsPlace, key),
         () => editTask(sam, samsPlace, key, { title: "Mine" }),
+        () => moveTask(sam, samsPlace, key, { prefix: "WEB" }),
       ]) {
         await expect(call()).rejects.toMatchObject({
           reason: "not found",
@@ -420,6 +424,131 @@ test.concurrent.each(["assigning", "reopening"])(
       expect(await get()).toMatchObject({
         status: { name: "Todo" },
         assignee: null,
+      });
+    });
+  },
+);
+
+/** A Workspace with the Projects WEB and APP, and one Task in WEB. */
+async function twoProjects() {
+  const { owner, linkName } = await newProject();
+  await createProject(owner, linkName, {
+    name: "App",
+    prefix: "APP",
+    color: "red",
+  });
+  await createTask(owner, linkName, "WEB", { title: "One" });
+  const move = (key: string, prefix: string) =>
+    moveTask(owner, linkName, key, { prefix });
+  return { owner, linkName, move };
+}
+
+test.concurrent(
+  "a moved Task gets a new key each time, and every old one leads to it",
+  async () => {
+    const { owner, linkName, move } = await twoProjects();
+    await createTask(owner, linkName, "APP", { title: "Already here" });
+
+    expect(await move("WEB-1", "APP")).toEqual({ key: "APP-2" });
+    expect(await move("WEB-1", "WEB")).toEqual({ key: "WEB-2" });
+    expect(await move("WEB-2", "APP")).toEqual({ key: "APP-3" });
+
+    for (const key of ["WEB-1", "APP-2", "WEB-2", "APP-3"]) {
+      expect(await getTask(owner, linkName, key)).toMatchObject({
+        key: "APP-3",
+        title: "One",
+        project: { prefix: "APP" },
+      });
+    }
+    await editTask(owner, linkName, "WEB-1", { title: "Changed" });
+    expect(await createTask(owner, linkName, "WEB", { title: "New" })).toEqual({
+      key: "WEB-3",
+    });
+    expect(await board(owner, linkName, "APP")).toEqual({
+      Todo: ["APP-1", "APP-3"],
+    });
+    expect(await board(owner, linkName, "WEB")).toEqual({ Todo: ["WEB-3"] });
+  },
+);
+
+test.concurrent(
+  "it lands in the first Status of the same category, with all it had",
+  async () => {
+    const { owner, linkName } = await twoProjects();
+    const sam = await newMember(owner, linkName, "contributor", "Sam");
+    const fields = {
+      priority: "high",
+      dueDate: "2027-01-05",
+      description: "Text",
+    };
+    await editTask(owner, linkName, "WEB-1", {
+      ...fields,
+      assigneeId: sam.id,
+      statusId: await statusId(owner, linkName, "WEB", "In Review"),
+    });
+
+    await moveTask(sam, linkName, "WEB-1", { prefix: "APP" });
+    expect(await getTask(owner, linkName, "APP-1")).toMatchObject({
+      ...fields,
+      assignee: { name: "Sam" },
+      status: { name: "In Progress" },
+    });
+    const entries = await listActivity(owner, linkName, "APP-1");
+    // Created, the five fields above, and these two.
+    expect(entries).toHaveLength(8);
+    expect(entries.slice(-2)).toMatchObject([
+      { field: "project", oldValue: "WEB-1", newValue: "APP-1" },
+      { field: "status", oldValue: "In Review", newValue: "In Progress" },
+    ]);
+  },
+);
+
+test.concurrent(
+  "a Task can't be moved to where it is, or to another Workspace",
+  async () => {
+    const { owner, linkName, move } = await twoProjects();
+    const { linkName: elsewhere, owner: sam } = await newWorkspace();
+    await createProject(sam, elsewhere, {
+      name: "Far",
+      prefix: "FAR",
+      color: "red",
+    });
+    for (const prefix of ["WEB", "FAR", "NONE", "x", ""]) {
+      await expect(move("WEB-1", prefix)).rejects.toMatchObject({
+        reason: "invalid",
+      });
+    }
+    await expect(
+      moveTask(owner, linkName, "WEB-1", { prefix: null }),
+    ).rejects.toMatchObject({ reason: "invalid" });
+    await expect(move("WEB-9", "APP")).rejects.toMatchObject({
+      reason: "not found",
+    });
+    expect(await getTask(owner, linkName, "WEB-1")).toMatchObject({
+      key: "WEB-1",
+    });
+  },
+);
+
+test.concurrent(
+  "moving a Task both ways while editing it loses nothing",
+  async () => {
+    await severalTimes(async () => {
+      const { owner, linkName, move } = await twoProjects();
+      await createTask(owner, linkName, "APP", { title: "Two" });
+      await Promise.all([
+        move("WEB-1", "APP"),
+        move("APP-1", "WEB"),
+        editTask(owner, linkName, "WEB-1", { title: "Edited" }),
+        editTask(owner, linkName, "APP-1", { title: "Edited" }),
+      ]);
+      expect(await getTask(owner, linkName, "WEB-1")).toMatchObject({
+        key: "APP-2",
+        title: "Edited",
+      });
+      expect(await getTask(owner, linkName, "APP-1")).toMatchObject({
+        key: "WEB-2",
+        title: "Edited",
       });
     });
   },
