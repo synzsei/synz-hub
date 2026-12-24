@@ -1,7 +1,13 @@
 import { beforeAll, expect, inject, test, vi } from "vitest";
 
 import type { Role } from "@/lib/permissions";
-import { changeRole, listMembers } from "@/server/data/members";
+import {
+  acceptInvitation,
+  invite,
+  listOwnInvitations,
+} from "@/server/data/invitations";
+import { changeRole, listMembers, removeMember } from "@/server/data/members";
+import { getWorkspace, listWorkspaces } from "@/server/data/workspaces";
 
 import {
   expectNoAccess,
@@ -166,6 +172,9 @@ test.concurrent(
         reason: "not found",
         message: "That person isn't a Member of this Workspace.",
       });
+      await expect(
+        removeMember(mine.owner, mine.linkName, id),
+      ).rejects.toMatchObject({ reason: "not found" });
     }
     const roles = await rolesIn(theirs.owner, theirs.linkName);
     expect(roles[sam.id]).toBe("contributor");
@@ -182,7 +191,108 @@ test.concurrent(
       (workspace) => listMembers(sam, workspace),
       (workspace) => changeRole(sam, workspace, owner.id, { role: "admin" }),
       (workspace) => changeRole(sam, workspace, owner.id, { role: "no" }),
+      (workspace) => removeMember(sam, workspace, owner.id),
+      (workspace) => removeMember(sam, workspace, sam.id),
     ]);
     expect(await rolesIn(owner, linkName)).toEqual({ [owner.id]: "owner" });
+  },
+);
+
+test.concurrent.each<[caller: Role, target: Role, allowed: boolean]>([
+  ["owner", "owner", true],
+  ["owner", "admin", true],
+  ["owner", "contributor", true],
+  ["admin", "admin", true],
+  ["admin", "contributor", true],
+  ["admin", "owner", false],
+  ["contributor", "contributor", false],
+  ["contributor", "admin", false],
+])(
+  "a Member who is %s removing one who is %s: %s",
+  async (caller, target, allowed) => {
+    const { linkName, callers, others } = await fullWorkspace();
+    const removed = others[target];
+    const removing = removeMember(callers[caller], linkName, removed.id);
+
+    if (allowed) await removing;
+    else {
+      await expect(removing).rejects.toMatchObject({ reason: "not allowed" });
+    }
+    const roles = await rolesIn(callers.owner, linkName);
+    expect(removed.id in roles).toBe(!allowed);
+    expect(Object.keys(roles)).toHaveLength(allowed ? 5 : 6);
+  },
+);
+
+test.concurrent.each<Role>(["owner", "admin", "contributor"])(
+  "a Member who is %s can leave, and has no access from then on",
+  async (role) => {
+    const { linkName, callers } = await fullWorkspace();
+    const leaver = callers[role];
+    await removeMember(leaver, linkName, leaver.id);
+
+    await expectNoAccess(linkName, [
+      (workspace) => getWorkspace(leaver, workspace),
+      (workspace) => listMembers(leaver, workspace),
+      (workspace) => removeMember(leaver, workspace, leaver.id),
+    ]);
+    expect(await listWorkspaces(leaver)).toEqual([]);
+  },
+);
+
+test.concurrent(
+  "the only Owner can't leave, and is told what to do",
+  async () => {
+    const { owner, linkName } = await newWorkspace();
+    await newMember(owner, linkName, "admin");
+    await expect(removeMember(owner, linkName, owner.id)).rejects.toMatchObject(
+      {
+        reason: "not allowed",
+        message:
+          "A Workspace needs at least one Owner. Make someone else an Owner first, or delete the Workspace.",
+      },
+    );
+    expect(await listMembers(owner, linkName)).toHaveLength(2);
+  },
+);
+
+test.concurrent(
+  "two Owners leaving at the same moment leave one of them",
+  async () => {
+    await severalTimes(async () => {
+      const { owner, linkName } = await newWorkspace();
+      const sam = await newMember(owner, linkName, "owner");
+      const results = await Promise.allSettled([
+        removeMember(owner, linkName, owner.id),
+        removeMember(sam, linkName, sam.id),
+      ]);
+      const left = results.map(({ status }) => status).sort();
+      expect(left).toEqual(["fulfilled", "rejected"]);
+    });
+  },
+);
+
+test.concurrent(
+  "a Former Member who's invited back is the same Member, with the new Role",
+  async () => {
+    const { owner, linkName } = await newWorkspace();
+    const sam = await newMember(owner, linkName, "admin");
+    await removeMember(owner, linkName, sam.id);
+
+    const ownInvitation = async () => (await listOwnInvitations(sam))[0]?.id;
+    expect(await ownInvitation()).toBeUndefined();
+    await invite(owner, linkName, { email: sam.email, role: "contributor" });
+    const id = (await ownInvitation())!;
+    await acceptInvitation(sam, id);
+    expect(await rolesIn(owner, linkName)).toEqual({
+      [owner.id]: "owner",
+      [sam.id]: "contributor",
+    });
+
+    // The Invitation they came back with doesn't work a second time.
+    await removeMember(owner, linkName, sam.id);
+    await expect(acceptInvitation(sam, id)).rejects.toMatchObject({
+      message: expect.stringContaining("already used"),
+    });
   },
 );
