@@ -2,6 +2,7 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 
 import { dayProblem } from "../../lib/days.ts";
+import { mentionedIn } from "../../lib/mentions.ts";
 import {
   formatTaskKey,
   isOpen,
@@ -25,6 +26,7 @@ import {
   type Transaction,
   type Workspace,
 } from "./membership.ts";
+import { newMentions, peopleMentioned, usersById } from "./mentions.ts";
 import { notify } from "./notifications.ts";
 import {
   type ProjectSummary,
@@ -67,7 +69,10 @@ export type Task = {
   /** The current one, even if it was opened by an old one. */
   key: string;
   title: string;
+  /** Markdown, with Mentions as ids. */
   description: string;
+  /** Everyone mentioned in the description who still has an account. */
+  mentions: Person[];
   status: Status;
   assignee: Person | null;
   priority: Priority;
@@ -219,6 +224,13 @@ export async function createTask(
       .insert(taskKey)
       .values({ workspaceId: workspace.id, prefix, number, taskId });
     await record(tx, caller, [{ taskId, field: "created" }]);
+    const mentioned = await newMentions(tx, workspace, description);
+    await notify(
+      tx,
+      caller,
+      { workspaceId: workspace.id, taskId },
+      mentioned.map((userId) => ({ userId, reason: "mentioned" })),
+    );
     return { key: formatTaskKey({ prefix, number }) };
   });
 }
@@ -233,7 +245,7 @@ export async function getTask(
     workspace,
     key,
   );
-  const [[current], statuses, members] = await Promise.all([
+  const [[current], statuses, members, users] = await Promise.all([
     getDatabase()
       .select({
         key: currentKey,
@@ -250,9 +262,11 @@ export async function getTask(
       .where(and(eq(taskKey.taskId, id), taskKey.isCurrent)),
     statusesOf(projectId),
     peopleIn(workspace.id),
+    usersById(mentionedIn(fields.description)),
   ]);
+  const mentions = peopleMentioned(fields.description, users);
   const status = statuses.find((status) => status.id === statusId)!;
-  return { ...current, ...fields, status, statuses, members };
+  return { ...current, ...fields, mentions, status, statuses, members };
 }
 
 type TaskInput = {
@@ -284,6 +298,7 @@ export async function editTask(
   await changeTask(caller, linkName, key, async (tx, before, workspace) => {
     const changes: Partial<typeof task.$inferInsert> = {};
     const entries: Entry[] = [];
+    let mentioned: string[] = [];
 
     if ("title" in input) {
       const title = checked(input.title, taskTitleProblem);
@@ -304,6 +319,12 @@ export async function editTask(
       if (description !== before.description) {
         changes.description = description;
         entries.push({ field: "description" });
+        mentioned = await newMentions(
+          tx,
+          workspace,
+          description,
+          before.description,
+        );
       }
     }
 
@@ -392,14 +413,13 @@ export async function editTask(
       caller,
       entries.map((entry) => ({ ...entry, taskId: before.id })),
     );
-    if (changes.assigneeId) {
-      await notify(
-        tx,
-        caller,
-        { workspaceId: workspace.id, taskId: before.id },
-        [{ userId: changes.assigneeId, reason: "assigned" }],
-      );
-    }
+    await notify(tx, caller, { workspaceId: workspace.id, taskId: before.id }, [
+      { userId: changes.assigneeId ?? null, reason: "assigned" },
+      ...mentioned.map((userId) => ({
+        userId,
+        reason: "mentioned" as const,
+      })),
+    ]);
   });
 }
 

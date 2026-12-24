@@ -1,10 +1,12 @@
-import { asc, eq, inArray } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 
+import { mentionedIn } from "../../lib/mentions.ts";
 import { type ActivityField, DELETED_USER } from "../../lib/task-rules.ts";
 import { user } from "../db/auth-schema.ts";
 import { getDatabase } from "../db/index.ts";
 import { activityEntry, comment } from "../db/schema.ts";
 import { type Caller, type Person, requireMember } from "./membership.ts";
+import { peopleMentioned, usersById } from "./mentions.ts";
 import { requireTask } from "./tasks.ts";
 
 type Moment = {
@@ -16,8 +18,10 @@ type Moment = {
 export type Comment = Moment & {
   kind: "comment";
   id: string;
-  /** Markdown. */
+  /** Markdown, with Mentions as ids. */
   text: string;
+  /** Everyone mentioned who still has an account. */
+  mentions: Person[];
   isEdited: boolean;
 };
 
@@ -64,9 +68,11 @@ async function commentsOn(taskId: string): Promise<Comment[]> {
     .leftJoin(user, eq(user.id, comment.authorId))
     .where(eq(comment.taskId, taskId))
     .orderBy(asc(comment.createdAt), asc(comment.id));
+  const users = await usersById(rows.flatMap(({ text }) => mentionedIn(text)));
   return rows.map(({ at, editedAt, ...row }) => ({
     ...row,
     kind: "comment",
+    mentions: peopleMentioned(row.text, users),
     at: at.toISOString(),
     isEdited: editedAt !== null,
   }));
@@ -86,32 +92,21 @@ async function activityOf(taskId: string): Promise<ActivityEntry[]> {
     .leftJoin(user, eq(user.id, activityEntry.userId))
     .where(eq(activityEntry.taskId, taskId))
     .orderBy(asc(activityEntry.id));
-  const names = await namesOf(
+  const users = await usersById(
     rows
       .filter(({ field }) => field === "assignee")
-      .flatMap(({ oldValue, newValue }) => [oldValue, newValue]),
+      .flatMap(({ oldValue, newValue }) => [oldValue, newValue])
+      .filter((id) => id !== null),
   );
+  const nameOf = (id: string | null) =>
+    id && (users.get(id)?.name ?? DELETED_USER);
   return rows.map((row) => ({
     ...row,
     kind: "activity",
     ...(row.field === "assignee" && {
-      oldValue: names(row.oldValue),
-      newValue: names(row.newValue),
+      oldValue: nameOf(row.oldValue),
+      newValue: nameOf(row.newValue),
     }),
     at: row.at.toISOString(),
   }));
-}
-
-/** Looks up Users by id. Those who deleted their account have no name left. */
-async function namesOf(ids: (string | null)[]) {
-  const known = ids.filter((id) => id !== null);
-  const users =
-    known.length === 0
-      ? []
-      : await getDatabase()
-          .select({ id: user.id, name: user.name })
-          .from(user)
-          .where(inArray(user.id, known));
-  const names = new Map(users.map(({ id, name }) => [id, name]));
-  return (id: string | null) => id && (names.get(id) ?? DELETED_USER);
 }

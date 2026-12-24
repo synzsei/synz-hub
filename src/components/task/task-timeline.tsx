@@ -16,6 +16,7 @@ import { DELETED_USER } from "@/lib/task-rules";
 import { useChange, useInstantChange } from "@/lib/use-change";
 import { useInPlaceForm } from "@/lib/use-in-place-form";
 import { useLive } from "@/lib/use-live";
+import { useKnownMembers } from "@/lib/use-members";
 import { useToday } from "@/lib/use-today";
 import type { Person } from "@/server/data/membership";
 import type { Comment, TimelineItem } from "@/server/data/timeline";
@@ -104,7 +105,8 @@ function CommentItem({
   canDelete: boolean;
   onDelete: () => void;
 }) {
-  const { id, by, at, text, isEdited } = comment;
+  const { id, by, at, text, mentions, isEdited } = comment;
+  const knownMembers = useKnownMembers(linkName);
   const change = useChange(
     "PATCH",
     `${apiPaths.comments(linkName, taskKey)}/${id}`,
@@ -124,7 +126,7 @@ function CommentItem({
       </p>
       {(!isOpen || isSaving) && (
         <>
-          <Markdown>{text}</Markdown>
+          <Markdown people={mentions}>{text}</Markdown>
           {isSaved && (canEdit || canDelete) && (
             <div className="flex gap-2">
               {canEdit && (
@@ -159,7 +161,14 @@ function CommentItem({
                   path: apiPaths.timeline(linkName, taskKey),
                   apply: (items: TimelineItem[]) =>
                     items.map((item) =>
-                      item.id === id ? { ...item, text, isEdited: true } : item,
+                      item.id === id
+                        ? {
+                            ...item,
+                            text,
+                            mentions: [...mentions, ...knownMembers()],
+                            isEdited: true,
+                          }
+                        : item,
                     ),
                 },
               ]),
@@ -167,6 +176,8 @@ function CommentItem({
           }
         >
           <MarkdownField
+            linkName={linkName}
+            mentions={mentions}
             label="Edit Comment"
             name="text"
             maxLength={COMMENT_MAX_LENGTH}
@@ -180,6 +191,7 @@ function CommentItem({
 
 function AddComment({ linkName, taskKey, viewer }: Props) {
   const add = useChange("POST", apiPaths.comments(linkName, taskKey));
+  const knownMembers = useKnownMembers(linkName);
   const [formKey, setFormKey] = useState(0);
 
   return (
@@ -190,6 +202,7 @@ function AddComment({ linkName, taskKey, viewer }: Props) {
           kind: "comment",
           id: UNSAVED,
           text,
+          mentions: knownMembers(),
           by: viewer,
           at: new Date().toISOString(),
           isEdited: false,
@@ -208,6 +221,7 @@ function AddComment({ linkName, taskKey, viewer }: Props) {
     >
       <MarkdownField
         key={formKey}
+        linkName={linkName}
         label="New Comment"
         name="text"
         maxLength={COMMENT_MAX_LENGTH}

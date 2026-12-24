@@ -14,6 +14,7 @@ const task: Task = {
   key: "WEB-1",
   title: "Old title",
   description: "",
+  mentions: [],
   status,
   statuses: [status],
   assignee: null,
@@ -34,7 +35,7 @@ test("a new title shows right away, and comes back to the form if it's refused",
   let refuse = () => {};
   vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => {
     if (!init?.method) {
-      return Response.json(data[path]);
+      return Response.json(data[path] ?? []);
     }
     await new Promise<void>((resolve) => (refuse = resolve));
     return Response.json({ message: "Not today." }, { status: 400 });
