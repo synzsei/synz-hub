@@ -5,6 +5,7 @@ import {
   APIError,
   createAuthMiddleware,
   getSessionFromCtx,
+  isAPIError,
 } from "better-auth/api";
 import { organization } from "better-auth/plugins/organization";
 import { and, eq } from "drizzle-orm";
@@ -24,6 +25,7 @@ import { Refusal } from "../data/refusal.ts";
 import * as authSchema from "../db/auth-schema.ts";
 import { getDatabase } from "../db/index.ts";
 import { canSendEmail, sendEmail } from "../email.ts";
+import { reportProblem } from "../report-problem.ts";
 import {
   alreadyRegisteredEmail,
   passwordResetEmail,
@@ -153,7 +155,15 @@ function createAuth() {
     // the hook below refuses the plugin's own endpoints to the browser.
     plugins: [organization()],
     // Where failed Google sign-ins go if we don't know where they started.
-    onAPIError: { errorURL: `${appUrl}/sign-in` },
+    onAPIError: {
+      errorURL: `${appUrl}/sign-in`,
+      // Better Auth answers for these itself, so nothing else would hear of
+      // them. Refusals, such as a wrong password, aren't errors.
+      onError: (error) => {
+        if (isAPIError(error) && error.statusCode < 500) return;
+        reportProblem("Sign-in failed:", error);
+      },
+    },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
         // Calls from our own server have no request.
