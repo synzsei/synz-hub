@@ -9,12 +9,19 @@ import {
 } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
-import { TaskBoard } from "@/components/task/task-board";
+import { ProjectTasks } from "@/components/task/project-tasks";
 import { apiPaths } from "@/lib/api-paths";
 import type { TaskList } from "@/server/data/tasks";
 
+// Next.js follows the address by itself. Here only the first one counts.
+vi.mock("next/navigation", () => ({
+  usePathname: () => window.location.pathname,
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
+
 afterEach(() => {
   vi.unstubAllGlobals();
+  window.history.replaceState(null, "", "/");
 });
 
 const list: TaskList = {
@@ -23,22 +30,28 @@ const list: TaskList = {
     { id: "s2", name: "In Review", category: "active" },
     { id: "s3", name: "Done", category: "done" },
   ],
-  tasks: [
-    ["WEB-1", "s1"],
-    ["WEB-2", "s1"],
-    ["WEB-3", "s3"],
-  ].map(([key, statusId]) => ({
+  members: [],
+  tasks: (
+    [
+      ["WEB-1", "s1", "low"],
+      ["WEB-2", "s1", "urgent"],
+      ["WEB-3", "s3", "high"],
+    ] as const
+  ).map(([key, statusId, priority]) => ({
     key,
     statusId,
     title: `Task ${key}`,
     assignee: null,
-    priority: "none",
+    priority,
     dueDate: null,
+    createdAt: "2027-01-05T10:00:00.000Z",
+    updatedAt: "2027-01-05T10:00:00.000Z",
   })),
 };
 
 /** Shows the board. The server never answers, unless `refuse` is called. */
-function setup() {
+function setup(query = "") {
+  window.history.replaceState(null, "", `/${query}`);
   const sent: { path: string; fields: unknown }[] = [];
   let refuse = () => {};
   vi.stubGlobal("fetch", (path: string, init?: RequestInit) => {
@@ -54,7 +67,7 @@ function setup() {
   client.setQueryData(path, list);
   render(
     <QueryClientProvider client={client}>
-      <TaskBoard linkName="acme" prefix="WEB" />
+      <ProjectTasks linkName="acme" prefix="WEB" initialView="board" />
     </QueryClientProvider>,
   );
   const refresh = (newer: TaskList) =>
@@ -206,4 +219,48 @@ test("a Task that disappears while it's held is let go", async () => {
   expect(said()).toBe("Picked up WEB-2: Todo, 1 of 1.");
   await act(async () => {});
   expect(sent).toEqual([]);
+});
+
+test("on a sorted board only the Status can change", async () => {
+  const { sent } = setup("?sort=priority");
+  expect(board().Todo).toEqual(["WEB-2", "WEB-1"]);
+  expect(screen.queryByText(/^Sorted by Priority/)).not.toBeNull();
+
+  focus("Task WEB-1");
+  press(" ");
+  press("ArrowUp");
+  expect(said()).toMatch(/^Sorted by Priority. You can move Tasks between/);
+  press(" ");
+  expect(said()).toBe("Dropped WEB-1: Todo, 2 of 2.");
+  press(" ");
+  press("ArrowRight");
+  press("ArrowRight");
+  // Lower than what's there, so it shows below it.
+  expect(said()).toBe("Moved WEB-1: Done, 2 of 2.");
+  press(" ");
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0].fields).toEqual({ statusId: "s3", above: null, below: null });
+  expect(board().Done).toEqual(["WEB-3", "WEB-1"]);
+});
+
+test("on a filtered board a Task goes next to those that are shown", async () => {
+  const { sent } = setup("?priority=low&priority=high&status=Todo&status=Done");
+  expect(board()).toEqual({ Todo: ["WEB-1"], Done: ["WEB-3"] });
+  expect(screen.getByText(/fit the filters/).textContent).toBe(
+    "2 of 3 Tasks fit the filters.",
+  );
+  // The menu still leads everywhere.
+  const menu = screen.getByRole("combobox", { name: "Move WEB-1 to" });
+  expect(menu.textContent).toBe("TodoIn ReviewDone");
+  focus("Task WEB-1");
+  press(" ");
+  press("ArrowRight");
+  press("ArrowDown");
+  press(" ");
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0].fields).toEqual({
+    statusId: "s3",
+    above: "WEB-3",
+    below: null,
+  });
 });

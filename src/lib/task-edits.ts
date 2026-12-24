@@ -1,5 +1,5 @@
 import { apiPaths } from "@/lib/api-paths";
-import { moveTo, placeAt } from "@/lib/board";
+import { atBottom, moveTo } from "@/lib/board";
 import type { Edit } from "@/lib/use-change";
 import type { Task, TaskList } from "@/server/data/tasks";
 
@@ -35,11 +35,7 @@ export function taskEdits(
       apply: (list: TaskList) => {
         // Another Status puts it at the bottom there.
         const tasks = status
-          ? moveTo(
-              list.tasks,
-              key,
-              placeAt(list.tasks, key, status.id, Infinity),
-            )
+          ? moveTo(list.tasks, key, atBottom(status.id))
           : list.tasks;
         return {
           ...list,

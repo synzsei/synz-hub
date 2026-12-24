@@ -25,17 +25,15 @@ import {
 } from "react";
 
 import { Message } from "@/components/form";
+import type { ShownTasks } from "@/components/task/project-tasks";
 import { MoveToMenu } from "@/components/task/move-to-menu";
 import { TaskDetails } from "@/components/task/task-details";
 import { useMoveTask } from "@/components/task/use-move-task";
-import { apiPaths } from "@/lib/api-paths";
-import { moveTo, type Place, placeAt } from "@/lib/board";
-import { useLive } from "@/lib/use-live";
+import { atBottom, moveTo, type Place, placeAt } from "@/lib/board";
+import { sortTasks, type TaskSort, taskSorts } from "@/lib/task-filters";
 import { cn } from "@/lib/utils";
 import type { Status } from "@/server/data/projects";
-import type { TaskList, TaskSummary } from "@/server/data/tasks";
-
-type Props = { linkName: string; prefix: string };
+import type { TaskSummary } from "@/server/data/tasks";
 
 /** The Task being moved, where it would go now, and how it's being moved. */
 type Held = { key: string; place: Place; by: "pointer" | "keyboard" };
@@ -44,10 +42,14 @@ const samePlace = (a: Place, b: Place) =>
   a.statusId === b.statusId && a.above === b.above && a.below === b.below;
 
 /** A Project's Tasks as a board, with a column for each Status. */
-export function TaskBoard({ linkName, prefix }: Props) {
-  const { statuses, tasks } = useLive<TaskList>(
-    apiPaths.tasks(linkName, prefix),
-  );
+export function TaskBoard({
+  linkName,
+  prefix,
+  statuses,
+  allStatuses,
+  tasks,
+  sort,
+}: ShownTasks) {
   const { move, outcome } = useMoveTask(linkName, prefix);
   const [held, setHeld] = useState<Held>();
   const [announcement, setAnnouncement] = useState("");
@@ -60,8 +62,8 @@ export function TaskBoard({ linkName, prefix }: Props) {
 
   // While a Task is held, it's shown where it would go.
   const shown = useMemo(
-    () => (held ? moveTo(tasks, held.key, held.place) : tasks),
-    [tasks, held],
+    () => sortTasks(held ? moveTo(tasks, held.key, held.place) : tasks, sort),
+    [tasks, held, sort],
   );
   const columns = Map.groupBy(shown, ({ statusId }) => statusId);
 
@@ -80,18 +82,25 @@ export function TaskBoard({ linkName, prefix }: Props) {
   /** Says where a Task is, for people who can't see it move. */
   const say = (verb: string, key: string, place: Place) => {
     const { name } = statuses.find(({ id }) => id === place.statusId)!;
-    const inStatus = moveTo(tasks, key, place).filter(
+    const inStatus = sortTasks(moveTo(tasks, key, place), sort).filter(
       ({ statusId }) => statusId === place.statusId,
     );
     const at = inStatus.findIndex((task) => task.key === key) + 1;
     setAnnouncement(`${verb} ${key}: ${name}, ${at} of ${inStatus.length}.`);
   };
 
+  /**
+   * A place in a column. While the board is sorted, the sort decides where a
+   * Task shows, so only the Status can change.
+   */
+  const placeIn = (key: string, statusId: string, position: number) =>
+    sort ? atBottom(statusId) : placeAt(tasks, key, statusId, position);
+
   function startPlace(key: string): Place {
     const { statusId } = tasks.find((task) => task.key === key)!;
     const inStatus = tasks.filter((task) => task.statusId === statusId);
     const at = inStatus.findIndex((task) => task.key === key);
-    return placeAt(tasks, key, statusId, at);
+    return placeIn(key, statusId, at);
   }
 
   const keepFocus = (key: string, { statusId }: Place) => {
@@ -153,7 +162,7 @@ export function TaskBoard({ linkName, prefix }: Props) {
       ),
     ].filter((card) => card.dataset.task !== active.id);
     const y = start.clientY + delta.y;
-    hold(placeAt(tasks, String(active.id), statusId, countAbove(cards, y)));
+    hold(placeIn(String(active.id), statusId, countAbove(cards, y)));
   }
 
   function keyDown(event: KeyboardEvent, key: string) {
@@ -171,11 +180,15 @@ export function TaskBoard({ linkName, prefix }: Props) {
     const at = others.findIndex((task) => task.key === held.key);
     const beside = (step: number) => {
       const next = statuses[column + step];
-      if (next) hold(placeAt(tasks, held.key, next.id, at));
+      if (next) hold(placeIn(held.key, next.id, at));
+    };
+    const along = (step: number) => {
+      if (sort) setAnnouncement(sortedHint(sort));
+      else hold(placeIn(held.key, statusId, at + step));
     };
     const actions: Record<string, () => void> = {
-      ArrowUp: () => hold(placeAt(tasks, held.key, statusId, at - 1)),
-      ArrowDown: () => hold(placeAt(tasks, held.key, statusId, at + 1)),
+      ArrowUp: () => along(-1),
+      ArrowDown: () => along(1),
       ArrowLeft: () => beside(-1),
       ArrowRight: () => beside(1),
       " ": drop,
@@ -189,17 +202,16 @@ export function TaskBoard({ linkName, prefix }: Props) {
 
   // The latest version, behind a function that never changes, so that moving
   // one Task doesn't draw all the others again.
-  const latest = useRef({ keyDown, move, tasks });
+  const latest = useRef({ keyDown, move });
   useLayoutEffect(() => {
-    latest.current = { keyDown, move, tasks };
+    latest.current = { keyDown, move };
   });
   const onKeyDown = useCallback(
     (event: KeyboardEvent, key: string) => latest.current.keyDown(event, key),
     [],
   );
   const onMove = useCallback((key: string, statusId: string) => {
-    const { move, tasks } = latest.current;
-    move(key, placeAt(tasks, key, statusId, Infinity));
+    latest.current.move(key, atBottom(statusId));
     refocus.current = { key, statusId, control: "select" };
   }, []);
 
@@ -217,6 +229,9 @@ export function TaskBoard({ linkName, prefix }: Props) {
   return (
     <>
       {outcome && <Message {...outcome} />}
+      {sort && (
+        <p className="text-sm text-muted-foreground">{sortedHint(sort)}</p>
+      )}
       <p id={helpId} hidden>
         Press Space to pick up this Task, the arrow keys to move it, Space to
         drop it, and Escape to put it back.
@@ -250,7 +265,7 @@ export function TaskBoard({ linkName, prefix }: Props) {
             <Column
               key={status.id}
               status={status}
-              statuses={statuses}
+              statuses={allStatuses}
               tasks={columns.get(status.id) ?? NONE}
               heldKey={
                 held?.place.statusId === status.id ? held.key : undefined
@@ -273,6 +288,9 @@ export function TaskBoard({ linkName, prefix }: Props) {
     </>
   );
 }
+
+const sortedHint = (sort: TaskSort) =>
+  `Sorted by ${taskSorts[sort]}. You can move Tasks between columns. To reorder them in one, sort by Board Order.`;
 
 /**
  * Letting go of a dragged card also counts as a click on its link, which would

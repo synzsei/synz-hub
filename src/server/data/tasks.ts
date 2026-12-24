@@ -56,6 +56,8 @@ export type TaskSummary = {
   priority: Priority;
   /** A calendar day, such as 2027-01-05. */
   dueDate: string | null;
+  createdAt: string;
+  updatedAt: string;
 };
 
 export type TaskList = {
@@ -63,6 +65,8 @@ export type TaskList = {
   statuses: Status[];
   /** In Board Order within each Status. */
   tasks: TaskSummary[];
+  /** Whom Tasks can be assigned to. */
+  members: Person[];
 };
 
 export type Task = {
@@ -159,7 +163,7 @@ export async function listTasks(
 ): Promise<TaskList> {
   const workspace = await requireMember(caller, linkName);
   const { id } = await requireProject(workspace, prefix);
-  const [statuses, tasks] = await Promise.all([
+  const [statuses, rows, members] = await Promise.all([
     statusesOf(id),
     getDatabase()
       .select({
@@ -169,14 +173,22 @@ export async function listTasks(
         assignee,
         priority: task.priority,
         dueDate: task.dueDate,
+        createdAt: task.createdAt,
+        updatedAt: task.updatedAt,
       })
       .from(task)
       .innerJoin(taskKey, isCurrentKey)
       .leftJoin(user, eq(user.id, task.assigneeId))
       .where(eq(task.projectId, id))
       .orderBy(asc(boardOrder), asc(task.id)),
+    peopleIn(workspace.id),
   ]);
-  return { statuses, tasks };
+  const tasks = rows.map(({ createdAt, updatedAt, ...row }) => ({
+    ...row,
+    createdAt: createdAt.toISOString(),
+    updatedAt: updatedAt.toISOString(),
+  }));
+  return { statuses, tasks, members };
 }
 
 /** Counts up the Project's Task numbers. None is ever used twice. */
