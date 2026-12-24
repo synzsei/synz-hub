@@ -45,6 +45,10 @@ All of it goes through functions in `src/server/data/`. Each takes the signed-in
 
 A new page at the top level, such as `/pricing`, needs its name added to the reserved link names in `src/lib/workspace-rules.ts`. A test fails if you forget.
 
+## How it looks
+
+`src/app/globals.css` decides the colors, type, spacing, corners, shadow and motion. Anything it doesn't define, such as `bg-red-500`, has no effect. Once signed in, `/docs/components` shows every component in all its states. Add new ones there.
+
 ## Changing the database
 
 1. Edit `src/server/db/schema.ts`.
