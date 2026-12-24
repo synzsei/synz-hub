@@ -15,6 +15,7 @@ export const metadata: Metadata = { title: "Sign in" };
 
 const MESSAGES: Record<string, string> = {
   "password-changed": "Your password was changed. Sign in with the new one.",
+  "account-deleted": "Your account is deleted.",
   "email-verified": "Your email is verified. Sign in to continue.",
 };
 

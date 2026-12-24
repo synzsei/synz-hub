@@ -1,14 +1,20 @@
 import {
+  ACCOUNT_NEEDED,
   EMAIL_UNAVAILABLE,
+  FRESH_MINUTES,
   GOOGLE_EMAIL_NOT_VERIFIED,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
+  PASSWORD_REQUIRED,
 } from "./auth-rules";
 
-type AuthError = { code?: string; status?: number };
+type AuthError = { code?: string; status?: number; message?: string };
 
 const MESSAGES: Record<string, string> = {
   INVALID_EMAIL_OR_PASSWORD: "That email and password don't match.",
+  INVALID_PASSWORD: "That isn't your password.",
+  [PASSWORD_REQUIRED.code]: PASSWORD_REQUIRED.message,
+  SESSION_EXPIRED: `It's more than ${FRESH_MINUTES} minutes ago that you confirmed it's you. Load this page again to start over.`,
   INVALID_EMAIL: "Enter a valid email address.",
   PASSWORD_TOO_SHORT: `Use at least ${PASSWORD_MIN_LENGTH} characters for your password.`,
   PASSWORD_TOO_LONG: `Use at most ${PASSWORD_MAX_LENGTH} characters for your password.`,
@@ -43,6 +49,7 @@ export function authErrorMessage(error: AuthError): string {
   if (error.status === 429) {
     return "Too many tries. Wait a minute, then try again.";
   }
+  if (error.code === ACCOUNT_NEEDED && error.message) return error.message;
   return (
     MESSAGES[error.code ?? ""] ?? "Something went wrong. Please try again."
   );

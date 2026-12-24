@@ -2,8 +2,9 @@ import { eq } from "drizzle-orm";
 import { beforeAll, expect, inject, test, vi } from "vitest";
 
 import { getAuth } from "@/server/auth";
+import { createWorkspace } from "@/server/data/workspaces";
 import { getDatabase } from "@/server/db";
-import { organization, user } from "@/server/db/auth-schema";
+import { organization, session, user } from "@/server/db/auth-schema";
 import { seedDatabase, seedPassword, seedUsers } from "@/server/db/seed";
 import type { Email } from "@/server/email";
 
@@ -12,6 +13,7 @@ import {
   type GoogleProfile,
   withFakeGoogle,
 } from "../../../tests/fake-google";
+import { newLinkName } from "../../../tests/workspaces";
 
 const sent = vi.hoisted((): Email[] => []);
 vi.mock("@/server/email", async (importActual) => ({
@@ -354,3 +356,68 @@ test("production refuses sign-ups until email is set up", async () => {
     await getDatabase().select().from(user).where(eq(user.email, email)),
   ).toEqual([]);
 });
+
+const deleteAccount = (cookie: string, password?: string) =>
+  call("delete-user", { password }, cookie);
+
+test.concurrent("deleting an account takes the password", async () => {
+  const email = await verifiedUser("first-password");
+  const { cookie } = await signIn(email, "first-password");
+
+  expect((await deleteAccount(cookie)).body.code).toBe("PASSWORD_REQUIRED");
+  expect((await deleteAccount(cookie, "wrong-password")).body.code).toBe(
+    "INVALID_PASSWORD",
+  );
+  expect(await isSignedIn(cookie)).toBe(true);
+
+  const id = await userId(cookie);
+  expect((await deleteAccount(cookie, "first-password")).status).toBe(200);
+  expect(await isSignedIn(cookie)).toBe(false);
+  expect((await signIn(email, "first-password")).status).toBe(401);
+
+  // The same email again is someone unrelated.
+  await signUp(email, "second-password");
+  await call(linkIn(emailsTo(email).at(-1)!));
+  const again = await signIn(email, "second-password");
+  expect(await userId(again.cookie)).not.toBe(id);
+});
+
+test.concurrent(
+  "someone who only uses Google signs in again to delete their account",
+  async () => {
+    const profile = googleProfile(newEmail());
+    const { cookie } = await signInWithGoogle(profile);
+    await getDatabase()
+      .update(session)
+      .set({ createdAt: new Date(Date.now() - 11 * 60_000) })
+      .where(eq(session.userId, await userId(cookie)));
+    expect((await deleteAccount(cookie)).body.code).toBe("SESSION_EXPIRED");
+    expect(await isSignedIn(cookie)).toBe(true);
+
+    const again = await signInWithGoogle(profile);
+    expect((await deleteAccount(again.cookie)).status).toBe(200);
+    // The older session is gone too.
+    expect(await isSignedIn(cookie)).toBe(false);
+  },
+);
+
+test.concurrent(
+  "the only Owner of a Workspace keeps their account",
+  async () => {
+    const email = await verifiedUser("first-password");
+    const { cookie } = await signIn(email, "first-password");
+    await createWorkspace(
+      { id: await userId(cookie) },
+      { name: "Garden Club", linkName: newLinkName() },
+    );
+    expect(await deleteAccount(cookie, "first-password")).toMatchObject({
+      status: 403,
+      body: {
+        code: "ACCOUNT_NEEDED",
+        message:
+          "You're the only Owner of Garden Club. Make someone else an Owner, or delete it first.",
+      },
+    });
+    expect(await isSignedIn(cookie)).toBe(true);
+  },
+);
