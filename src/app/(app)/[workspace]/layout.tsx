@@ -21,14 +21,24 @@ export default function WorkspaceLayout({
   return (
     // The attribute gives the page more room: see the app's layout.
     <div data-wide className="flex flex-col gap-6">
+      <a
+        href="#page"
+        className="sr-only focus:not-sr-only focus:self-start focus:underline"
+      >
+        Skip to the page
+      </a>
       <Suspense>
         <Header params={params} />
       </Suspense>
-      <div className="grid gap-6 md:grid-cols-[13rem_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[13rem_minmax(0,1fr)]">
         <Suspense>
           <Sidebar params={params} />
         </Suspense>
-        <div className="flex min-w-0 flex-col gap-4 md:col-start-2">
+        <div
+          id="page"
+          tabIndex={-1}
+          className="flex min-w-0 flex-col gap-4 outline-none md:col-start-2"
+        >
           {children}
         </div>
       </div>
@@ -64,7 +74,7 @@ async function Header({ params }: Pick<LayoutProps<"/[workspace]">, "params">) {
         />
         <Search linkName={current.linkName} />
         <LiveStatus />
-        <nav className="ml-auto flex shrink-0 gap-4">
+        <nav className="flex flex-wrap gap-x-4 gap-y-2 md:ml-auto">
           <Link className="underline" href={`/${current.linkName}/my-tasks`}>
             My Tasks
           </Link>

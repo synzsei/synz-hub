@@ -261,6 +261,8 @@ export function TaskBoard({
           ref={board}
           role="group"
           aria-label="Board"
+          // So that the arrow keys can scroll it, also without any Tasks.
+          tabIndex={0}
           className="flex items-stretch gap-3 overflow-x-auto pb-2"
         >
           {statuses.map((status) => (

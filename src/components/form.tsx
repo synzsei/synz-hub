@@ -144,7 +144,13 @@ export function Form({
     >
       {error && <Message kind="error">{error}</Message>}
       {children}
-      <Button type="submit" variant={submitVariant} disabled={pending}>
+      <Button
+        type="submit"
+        variant={submitVariant}
+        disabled={pending}
+        // Some labels hold a name or an email address, of any length.
+        className="h-auto min-h-8 py-1 wrap-anywhere whitespace-normal"
+      >
         {pending ? "One moment…" : submitLabel}
       </Button>
       {onCancel && (

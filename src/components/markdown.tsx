@@ -17,6 +17,18 @@ const components: Components = {
       {children}
     </a>
   ),
+  // These scroll sideways when they're wide, which takes focus by keyboard.
+  pre: ({ children }) => <pre tabIndex={0}>{children}</pre>,
+  table: ({ children }) => <table tabIndex={0}>{children}</table>,
+  // The box of an item in a list of things to do, which can't be changed here.
+  input: ({ checked }) => (
+    <input
+      type="checkbox"
+      checked={checked}
+      disabled
+      aria-label={checked ? "Done" : "Not done"}
+    />
+  ),
   // Loading a picture from elsewhere would tell its owner who reads the Task.
   img: ({ src, alt }) =>
     typeof src === "string" ? (
