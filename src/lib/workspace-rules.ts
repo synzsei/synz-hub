@@ -1,4 +1,5 @@
 // Shared by the server and the forms, so they always agree.
+import { textProblem } from "./text-rules.ts";
 
 export const WORKSPACE_NAME_MAX_LENGTH = 60;
 export const LINK_NAME_MIN_LENGTH = 2;
@@ -63,15 +64,8 @@ const RESERVED_LINK_NAMES = new Set([
 ]);
 
 /** What's wrong with a Workspace's display name, or null if it's fine. */
-export function workspaceNameProblem(name: string): string | null {
-  // Some characters take up no space, so look for one that can be seen.
-  if (!/[\p{L}\p{N}\p{P}\p{S}]/u.test(name)) return "Enter a name for the Workspace.";
-  if (name.trim().length > WORKSPACE_NAME_MAX_LENGTH) {
-    return `Use at most ${WORKSPACE_NAME_MAX_LENGTH} characters for the name.`;
-  }
-  if (/\p{Cc}/u.test(name)) return "The name contains invalid characters.";
-  return null;
-}
+export const workspaceNameProblem = (name: string) =>
+  textProblem(name, "name", "Workspace", WORKSPACE_NAME_MAX_LENGTH);
 
 /** Whether a link name could exist at all, reserved or not. */
 export function isLinkName(value: string): boolean {

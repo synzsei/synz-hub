@@ -12,13 +12,36 @@ export function checked(
   return text;
 }
 
-/** Better Auth has Roles of its own, so anything but our three is refused. */
-export function checkedRole(input: unknown): Role {
-  const role = roles.find((role) => role === input);
-  if (!role)
-    throw new Refusal("invalid", "Choose Owner, Admin or Contributor.");
-  return role;
+/**
+ * Refuses input that isn't text, unlike `checked`, since this text may be empty
+ * on purpose. Keeps its spaces and lines.
+ */
+export function checkedText(
+  input: unknown,
+  findProblem: (text: string) => string | null,
+): string {
+  if (typeof input !== "string" || input.includes("\0")) {
+    throw new Refusal("invalid", "The text contains invalid characters.");
+  }
+  const problem = findProblem(input);
+  if (problem) throw new Refusal("invalid", problem);
+  return input;
 }
+
+/** Refuses anything that isn't one of the choices. */
+export function checkedChoice<Choice extends string>(
+  input: unknown,
+  choices: readonly Choice[],
+  problem: string,
+): Choice {
+  const choice = choices.find((choice) => choice === input);
+  if (!choice) throw new Refusal("invalid", problem);
+  return choice;
+}
+
+/** Better Auth has Roles of its own, so anything but our three is refused. */
+export const checkedRole = (input: unknown): Role =>
+  checkedChoice(input, roles, "Choose Owner, Admin or Contributor.");
 
 /** The database refuses to compare an id with text that couldn't be one. */
 export function isId(value: string): boolean {
