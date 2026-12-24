@@ -22,12 +22,23 @@ import {
   type Workspace,
 } from "./membership.ts";
 import { Refusal } from "./refusal.ts";
+import { lockProject } from "./task-changes.ts";
 
 /** What a list of Projects shows. */
 export type ProjectSummary = {
   name: string;
   prefix: string;
   color: ProjectColor;
+  /** Read-only, and hidden from everyday views. */
+  isArchived: boolean;
+};
+
+/** Selects a ProjectSummary from a query with `project` in it. */
+export const projectSummary = {
+  name: project.name,
+  prefix: project.prefix,
+  color: project.color,
+  isArchived: sql<boolean>`${project.archivedAt} is not null`,
 };
 
 export type ListedProject = ProjectSummary & {
@@ -43,6 +54,7 @@ type ProjectInput = {
   prefix?: unknown;
   description?: unknown;
   color?: unknown;
+  isArchived?: unknown;
 };
 
 const checkedColor = (color: unknown) =>
@@ -94,7 +106,7 @@ export const byProjectName = [
   asc(project.prefix),
 ];
 
-/** The Workspace's Projects, by name. */
+/** The Workspace's Projects by name, the Archived ones too. */
 export async function listProjects(
   caller: Caller,
   linkName: string,
@@ -102,10 +114,8 @@ export async function listProjects(
   const workspace = await requireMember(caller, linkName);
   const rows = await getDatabase()
     .select({
-      name: project.name,
-      prefix: project.prefix,
+      ...projectSummary,
       description: project.description,
-      color: project.color,
       taskCounts,
     })
     .from(project)
@@ -159,7 +169,10 @@ export async function createProject(
   });
 }
 
-/** Changes the fields that are sent, and leaves the others alone. */
+/**
+ * Changes the fields that are sent, and leaves the others alone. An Archived
+ * Project can only be restored.
+ */
 export async function editProject(
   caller: Caller,
   linkName: string,
@@ -182,7 +195,17 @@ export async function editProject(
     );
   }
   if ("color" in input) changes.color = checkedColor(input.color);
+  const isEdited = Object.keys(changes).length > 0;
+  if ("isArchived" in input) {
+    if (typeof input.isArchived !== "boolean") {
+      throw new Refusal("invalid", "A Project is either archived or not.");
+    }
+    changes.archivedAt = input.isArchived ? new Date() : null;
+  }
   if (Object.keys(changes).length === 0) return;
 
-  await getDatabase().update(project).set(changes).where(eq(project.id, id));
+  await getDatabase().transaction(async (tx) => {
+    if (isEdited) await lockProject(tx, id);
+    await tx.update(project).set(changes).where(eq(project.id, id));
+  });
 }

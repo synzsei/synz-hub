@@ -9,6 +9,7 @@ const GONE: ListedProject = {
   description: "",
   color: "gray",
   progress: null,
+  isArchived: false,
 };
 
 /** The newest data of a Project. */

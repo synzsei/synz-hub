@@ -1,5 +1,6 @@
 "use client";
 
+import { useIsReadOnly } from "@/components/read-only";
 import { formatDay } from "@/lib/days";
 import type { StatusCategory } from "@/lib/project-rules";
 import { isOverdue, type Priority, priorityNames } from "@/lib/task-rules";
@@ -13,7 +14,9 @@ export function DueDate({
   category: StatusCategory;
 }) {
   const today = useToday();
-  const overdue = today !== null && isOverdue({ dueDate }, category, today);
+  const isArchived = useIsReadOnly();
+  const overdue =
+    today !== null && isOverdue({ dueDate }, category, today, isArchived);
 
   return (
     <span className={overdue ? "font-medium text-destructive" : undefined}>

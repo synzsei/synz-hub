@@ -86,6 +86,8 @@ export const project = pgTable(
     /** The number in the newest Task Key. Only counts up. */
     lastTaskNumber: integer("last_task_number").default(0).notNull(),
     createdAt: createdAt(),
+    /** Set while it's Archived. */
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
   },
   (table) => [
     uniqueIndex("project_workspaceId_prefix_idx").on(

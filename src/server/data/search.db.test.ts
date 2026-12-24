@@ -73,7 +73,12 @@ test.concurrent("search finds titles, descriptions and Projects", async () => {
       key: "WEB-1",
       title: "Fix the contact form",
       status: "Todo",
-      project: { name: "Website", prefix: "WEB", color: "blue" },
+      project: {
+        name: "Website",
+        prefix: "WEB",
+        color: "blue",
+        isArchived: false,
+      },
       foundIn: "description",
       excerpt: [
         { text: "It's broken on ", isMatch: false },

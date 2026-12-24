@@ -50,12 +50,17 @@ const list: TaskList = {
 };
 
 /** Shows the board. The server never answers, unless `refuse` is called. */
-function setup(query = "") {
+function setup(query = "", isArchived = false) {
+  const project = { prefix: "WEB", isArchived };
   window.history.replaceState(null, "", `/${query}`);
   const sent: { path: string; fields: unknown }[] = [];
   let refuse = () => {};
   vi.stubGlobal("fetch", (path: string, init?: RequestInit) => {
-    if (!init?.method) return Promise.resolve(Response.json(list));
+    if (!init?.method) {
+      return Promise.resolve(
+        Response.json(path.endsWith("/projects") ? [project] : list),
+      );
+    }
     sent.push({ path, fields: JSON.parse(String(init.body)) });
     return new Promise((resolve) => {
       refuse = () =>
@@ -65,6 +70,7 @@ function setup(query = "") {
   const client = new QueryClient();
   const path = [apiPaths.tasks("acme", "WEB")];
   client.setQueryData(path, list);
+  client.setQueryData([apiPaths.projects("acme")], [project]);
   render(
     <QueryClientProvider client={client}>
       <ProjectTasks linkName="acme" prefix="WEB" initialView="board" />
@@ -263,4 +269,17 @@ test("on a filtered board a Task goes next to those that are shown", async () =>
     above: "WEB-3",
     below: null,
   });
+});
+
+test("in an Archived Project nothing can be moved or added", () => {
+  setup("", true);
+  expect(board().Todo).toEqual(["WEB-1", "WEB-2"]);
+  expect(screen.queryByRole("combobox", { name: /^Move/ })).toBeNull();
+  expect(screen.queryByRole("textbox")).toBeNull();
+  focus("Task WEB-1");
+  press(" ");
+  expect(said()).toBe("");
+  expect(
+    screen.queryByRole("button", { name: "Restore Project" }),
+  ).not.toBeNull();
 });

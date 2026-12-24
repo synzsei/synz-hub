@@ -6,6 +6,7 @@ import { statusCategories } from "../../lib/project-rules.ts";
 import { type ActivityField, isOpen } from "../../lib/task-rules.ts";
 import { activityEntry, project, status, task, taskKey } from "../db/schema.ts";
 import { type Caller, keepMember, type Transaction } from "./membership.ts";
+import { Refusal } from "./refusal.ts";
 
 // What changes to Tasks are made of. Each runs in the transaction of the change
 // it's part of, and nothing outside the data layer uses them directly.
@@ -23,13 +24,31 @@ export const isCurrentKey = and(eq(taskKey.taskId, task.id), taskKey.isCurrent);
 /**
  * Waits for other changes to a Project's Tasks and Statuses, then keeps them
  * waiting. Without it, two Tasks could get the same place in Board Order.
+ * Refuses if the Project is Archived.
  */
-export async function lockProject(tx: Transaction, projectId: string) {
-  await tx
-    .select({ id: project.id })
+export const lockProject = (tx: Transaction, projectId: string) =>
+  requireEditable(tx, projectId, "no key update");
+
+/**
+ * Refuses to change anything in an Archived Project, and otherwise keeps it
+ * from being archived until this transaction is over.
+ */
+export async function requireEditable(
+  tx: Transaction,
+  projectId: string,
+  lock: "share" | "no key update" = "share",
+) {
+  const [found] = await tx
+    .select({ name: project.name, archivedAt: project.archivedAt })
     .from(project)
     .where(eq(project.id, projectId))
-    .for("no key update");
+    .for(lock);
+  if (found?.archivedAt) {
+    throw new Refusal(
+      "not allowed",
+      `${found.name} is archived, so nothing in it can change. Restore it first.`,
+    );
+  }
 }
 
 /** A place in Board Order between two Tasks in the Status. */

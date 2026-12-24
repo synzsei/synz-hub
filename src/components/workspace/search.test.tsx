@@ -8,7 +8,12 @@ import type { SearchResult } from "@/server/data/search";
 const router = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
-const project = { name: "Website", prefix: "WEB", color: "blue" as const };
+const project = {
+  name: "Website",
+  prefix: "WEB",
+  color: "blue" as const,
+  isArchived: false,
+};
 const task = {
   kind: "task" as const,
   title: "Fix the form",

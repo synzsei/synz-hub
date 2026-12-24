@@ -9,6 +9,7 @@ import { type Caller, requireAction, requireMember } from "./membership.ts";
 import { newMentions } from "./mentions.ts";
 import { notify } from "./notifications.ts";
 import { Refusal } from "./refusal.ts";
+import { requireEditable } from "./task-changes.ts";
 import { requireTask } from "./tasks.ts";
 
 /** Writes a Comment on a Task, and tells the Assignee and those mentioned. */
@@ -23,12 +24,13 @@ export async function addComment(
   const { id: taskId } = await requireTask(workspace, key);
   const text = checkedText(input.text, commentProblem);
   await getDatabase().transaction(async (tx) => {
+    // Read here, because it may have changed since.
+    const { assigneeId, projectId } = await requireTask(workspace, key, tx);
+    await requireEditable(tx, projectId);
     const [{ id: commentId }] = await tx
       .insert(comment)
       .values({ taskId, authorId: caller.id, text })
       .returning({ id: comment.id });
-    // Read here, because it may have changed since.
-    const { assigneeId } = await requireTask(workspace, key, tx);
     const mentioned = await newMentions(tx, workspace, text);
     await notify(tx, caller, { workspaceId: workspace.id, taskId, commentId }, [
       ...mentioned.map((userId) => ({ userId, reason: "mentioned" as const })),
@@ -46,7 +48,7 @@ async function requireComment(
 ) {
   const workspace = await requireMember(caller, linkName);
   requireAction(workspace, "write comments");
-  const { id: taskId } = await requireTask(workspace, key);
+  const { id: taskId, projectId } = await requireTask(workspace, key);
   const [found] = isId(id)
     ? await getDatabase()
         .select({
@@ -58,7 +60,7 @@ async function requireComment(
         .where(and(eq(comment.id, id), eq(comment.taskId, taskId)))
     : [];
   if (!found) throw new Refusal("not found", "Comment not found.");
-  return { ...found, taskId, workspace };
+  return { ...found, taskId, projectId, workspace };
 }
 
 /**
@@ -77,6 +79,7 @@ export async function editComment(
     authorId,
     text: before,
     taskId,
+    projectId,
     workspace,
   } = await requireComment(caller, linkName, key, commentId);
   if (authorId !== caller.id) {
@@ -86,6 +89,7 @@ export async function editComment(
   // Then it isn't edited, and shouldn't say so.
   if (text === before) return;
   await getDatabase().transaction(async (tx) => {
+    await requireEditable(tx, projectId);
     const mentioned = await newMentions(tx, workspace, text, before);
     const [edited] = await tx
       .update(comment)
@@ -109,7 +113,7 @@ export async function deleteComment(
   key: string,
   commentId: string,
 ): Promise<void> {
-  const { id, authorId, workspace } = await requireComment(
+  const { id, authorId, projectId, workspace } = await requireComment(
     caller,
     linkName,
     key,
@@ -124,5 +128,8 @@ export async function deleteComment(
       "Only Admins and Owners can delete someone else's Comment.",
     );
   }
-  await getDatabase().delete(comment).where(eq(comment.id, id));
+  await getDatabase().transaction(async (tx) => {
+    await requireEditable(tx, projectId);
+    await tx.delete(comment).where(eq(comment.id, id));
+  });
 }

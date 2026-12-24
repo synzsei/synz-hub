@@ -77,6 +77,7 @@ test.concurrent("Projects are listed by name", async () => {
       prefix: "APP",
       description: "",
       color: "red",
+      isArchived: false,
       progress: null,
     },
     {
@@ -84,6 +85,7 @@ test.concurrent("Projects are listed by name", async () => {
       prefix: "WEB",
       description: website.description,
       color: "blue",
+      isArchived: false,
       progress: null,
     },
   ]);

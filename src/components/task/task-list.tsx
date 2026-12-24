@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useId } from "react";
 
 import { Message } from "@/components/form";
+import { useIsReadOnly } from "@/components/read-only";
 import { MoveToMenu } from "@/components/task/move-to-menu";
 import type { ShownTasks } from "@/components/task/project-tasks";
 import { TaskDetails } from "@/components/task/task-details";
@@ -22,6 +23,7 @@ export function TaskList({
 }: ShownTasks) {
   const { move, outcome } = useMoveTask(linkName, prefix);
   const id = useId();
+  const isReadOnly = useIsReadOnly();
 
   return (
     <>
@@ -53,12 +55,14 @@ export function TaskList({
                     <span className="min-w-0 break-words">{task.title}</span>
                     <TaskDetails task={task} category={status.category} />
                   </Link>
-                  <MoveToMenu
-                    taskKey={task.key}
-                    statusId={status.id}
-                    statuses={allStatuses}
-                    onMove={(key, statusId) => move(key, atBottom(statusId))}
-                  />
+                  {!isReadOnly && (
+                    <MoveToMenu
+                      taskKey={task.key}
+                      statusId={status.id}
+                      statuses={allStatuses}
+                      onMove={(key, statusId) => move(key, atBottom(statusId))}
+                    />
+                  )}
                 </li>
               ))}
             </ul>

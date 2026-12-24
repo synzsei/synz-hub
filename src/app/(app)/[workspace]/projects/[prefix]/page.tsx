@@ -3,7 +3,6 @@ import { cookies, headers } from "next/headers";
 
 import { LiveData } from "@/components/live-data";
 import { ProjectHeading } from "@/components/project/project-heading";
-import { CreateTaskForm } from "@/components/task/create-task-form";
 import { ProjectTasks } from "@/components/task/project-tasks";
 import { PROJECT_VIEW_COOKIE, projectView } from "@/lib/project-view";
 import { apiPaths } from "@/lib/api-paths";
@@ -34,7 +33,6 @@ export default async function ProjectPage({ params }: Props) {
       }}
     >
       <ProjectHeading linkName={workspace} prefix={prefix} />
-      <CreateTaskForm linkName={workspace} prefix={prefix} />
       <ProjectTasks
         linkName={workspace}
         prefix={prefix}

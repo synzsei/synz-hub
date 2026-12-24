@@ -21,8 +21,20 @@ const statuses = (prefix: string) => [
 ];
 const list: Tasks = {
   projects: [
-    { name: "Apps", prefix: "APP", color: "red", statuses: statuses("APP") },
-    { name: "Web", prefix: "WEB", color: "blue", statuses: statuses("WEB") },
+    {
+      name: "Apps",
+      prefix: "APP",
+      color: "red",
+      isArchived: false,
+      statuses: statuses("APP"),
+    },
+    {
+      name: "Web",
+      prefix: "WEB",
+      color: "blue",
+      isArchived: false,
+      statuses: statuses("WEB"),
+    },
   ],
   members: [{ userId: "u1", name: "Dana" }],
   tasks: (

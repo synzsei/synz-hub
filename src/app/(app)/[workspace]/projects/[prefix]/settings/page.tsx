@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 
 import { LiveData } from "@/components/live-data";
-import { EditProjectForm } from "@/components/project/edit-project-form";
-import { BackToProject } from "@/components/project/project-heading";
-import { StatusEditor } from "@/components/project/status-editor";
+import { ProjectSettings } from "@/components/project/project-settings";
 import { apiPaths } from "@/lib/api-paths";
 import { requireUser } from "@/server/auth/session";
 import { listTasks } from "@/server/data/tasks";
@@ -31,21 +29,7 @@ export default async function ProjectSettingsPage({ params }: Props) {
         ),
       }}
     >
-      <h1 className="text-2xl font-semibold tracking-tight">
-        Project settings
-      </h1>
-      <EditProjectForm linkName={workspace} prefix={prefix} />
-      <p className="text-sm text-muted-foreground">
-        The prefix is {prefix}. Every Task Key starts with it, so it can&apos;t
-        be changed.
-      </p>
-      <h2 className="text-lg font-semibold tracking-tight">Statuses</h2>
-      <p className="text-muted-foreground">
-        The steps that a Task goes through here, in order. A category says what
-        a Status means, for example to work out Progress.
-      </p>
-      <StatusEditor linkName={workspace} prefix={prefix} />
-      <BackToProject linkName={workspace} prefix={prefix} />
+      <ProjectSettings linkName={workspace} prefix={prefix} />
     </LiveData>
   );
 }

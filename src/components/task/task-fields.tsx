@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { Message, SelectField, TextField } from "@/components/form";
+import { useIsReadOnly } from "@/components/read-only";
 import { DueDate } from "@/components/task/task-details";
 import { Button } from "@/components/ui/button";
 import { apiPaths } from "@/lib/api-paths";
@@ -29,6 +30,7 @@ export function TaskFields({
     | "dueDate"
   > & { project: { prefix: string } };
 }) {
+  const isReadOnly = useIsReadOnly();
   const { change, outcome } = useInstantChange();
   const save = (
     fields: object,
@@ -46,7 +48,11 @@ export function TaskFields({
     assignee && !members.some(({ userId }) => userId === assignee.userId);
 
   return (
-    <div className="flex flex-col gap-3">
+    <fieldset
+      disabled={isReadOnly}
+      aria-label="Fields"
+      className="flex min-w-0 flex-col gap-3"
+    >
       {outcome && <Message {...outcome} />}
       <div className="grid gap-3 sm:grid-cols-2">
         <SelectField
@@ -112,7 +118,7 @@ export function TaskFields({
           Due <DueDate dueDate={dueDate} category={status.category} />
         </p>
       )}
-    </div>
+    </fieldset>
   );
 }
 

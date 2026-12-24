@@ -5,7 +5,9 @@ import Link from "next/link";
 import { Form, TextField } from "@/components/form";
 import { Markdown } from "@/components/markdown";
 import { MarkdownField } from "@/components/markdown-field";
+import { ArchiveNotice } from "@/components/project/archive-notice";
 import { ProjectDot } from "@/components/project/project-color";
+import { ReadOnly, useIsReadOnly } from "@/components/read-only";
 import { MoveTaskForm } from "@/components/task/move-task-form";
 import { TaskFields } from "@/components/task/task-fields";
 import { TaskTimeline } from "@/components/task/task-timeline";
@@ -33,8 +35,10 @@ export function TaskView({ linkName, taskKey, viewer }: Props) {
     openAs: taskKey,
   };
 
+  const { isArchived } = task.project;
+
   return (
-    <>
+    <ReadOnly isReadOnly={isArchived}>
       <p className="flex items-center gap-2 text-sm text-muted-foreground">
         <ProjectDot color={task.project.color} />
         <Link
@@ -45,22 +49,32 @@ export function TaskView({ linkName, taskKey, viewer }: Props) {
         </Link>
         <span>{task.key}</span>
       </p>
+      {isArchived && (
+        <ArchiveNotice
+          linkName={linkName}
+          prefix={task.project.prefix}
+          taskKey={taskKey}
+        />
+      )}
       <Title linkName={linkName} task={task} />
       <TaskFields linkName={linkName} task={task} />
       <Description linkName={linkName} task={task} />
-      <MoveTaskForm
-        linkName={linkName}
-        taskKey={taskKey}
-        prefix={task.project.prefix}
-      />
+      {!isArchived && (
+        <MoveTaskForm
+          linkName={linkName}
+          taskKey={taskKey}
+          prefix={task.project.prefix}
+        />
+      )}
       <TaskTimeline linkName={linkName} taskKey={taskKey} viewer={viewer} />
-    </>
+    </ReadOnly>
   );
 }
 
 type EditProps = { linkName: string; task: Task };
 
 function Title({ linkName, task }: EditProps) {
+  const isReadOnly = useIsReadOnly();
   const change = useChange("PATCH", apiPaths.task(linkName, task.key));
   const { isOpen, isSaving, open, close, save } = useInPlaceForm();
 
@@ -71,9 +85,11 @@ function Title({ linkName, task }: EditProps) {
           <h1 className="min-w-0 flex-1 text-2xl font-semibold tracking-tight break-words">
             {task.title}
           </h1>
-          <Button variant="outline" size="sm" onClick={open}>
-            Edit title
-          </Button>
+          {!isReadOnly && (
+            <Button variant="outline" size="sm" onClick={open}>
+              Edit title
+            </Button>
+          )}
         </div>
       )}
       {isOpen && (
@@ -106,6 +122,7 @@ function Title({ linkName, task }: EditProps) {
 }
 
 function Description({ linkName, task }: EditProps) {
+  const isReadOnly = useIsReadOnly();
   const knownMembers = useKnownMembers(linkName);
   const change = useChange("PATCH", apiPaths.task(linkName, task.key));
   const { isOpen, isSaving, open, close, save } = useInPlaceForm();
@@ -119,14 +136,16 @@ function Description({ linkName, task }: EditProps) {
           ) : (
             <p className="text-muted-foreground">No description.</p>
           )}
-          <Button
-            variant="outline"
-            size="sm"
-            className="self-start"
-            onClick={open}
-          >
-            Edit description
-          </Button>
+          {!isReadOnly && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="self-start"
+              onClick={open}
+            >
+              Edit description
+            </Button>
+          )}
         </section>
       )}
       {isOpen && (

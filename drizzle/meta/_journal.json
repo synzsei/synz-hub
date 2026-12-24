@@ -64,6 +64,13 @@
       "when": 1798046745013,
       "tag": "0008_typical_bushwacker",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798047097077,
+      "tag": "0009_condemned_deathstrike",
+      "breakpoints": true
     }
   ]
 }

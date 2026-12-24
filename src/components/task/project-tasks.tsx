@@ -2,7 +2,10 @@
 
 import { useMemo, useState } from "react";
 
+import { ArchiveNotice } from "@/components/project/archive-notice";
 import { ProjectProgress } from "@/components/project/project-progress";
+import { ReadOnly } from "@/components/read-only";
+import { CreateTaskForm } from "@/components/task/create-task-form";
 import { TaskBoard } from "@/components/task/task-board";
 import { TaskFilterBar } from "@/components/task/task-filter-bar";
 import { TaskList } from "@/components/task/task-list";
@@ -23,6 +26,7 @@ import {
   type TaskSort,
 } from "@/lib/task-filters";
 import { useLive } from "@/lib/use-live";
+import { useProject } from "@/lib/use-project";
 import { useTaskFilters } from "@/lib/use-task-filters";
 import { useToday } from "@/lib/use-today";
 import type { Status } from "@/server/data/projects";
@@ -42,7 +46,7 @@ export type ShownTasks = {
   sort: TaskSort | null;
 };
 
-/** A Project's Tasks, as a board or a list. */
+/** A Project's Tasks, as a board or a list, with a form to add one. */
 export function ProjectTasks({
   linkName,
   prefix,
@@ -54,6 +58,7 @@ export function ProjectTasks({
 }) {
   const [view, setView] = useState(initialView);
   const View = view === "board" ? TaskBoard : TaskList;
+  const { isArchived } = useProject(linkName, prefix);
   const list = useLive<Tasks>(apiPaths.tasks(linkName, prefix));
   const filters = useTaskFilters(useChoices(list));
   const today = useToday();
@@ -69,10 +74,10 @@ export function ProjectTasks({
       ),
       tasks: list.tasks.filter((task) => {
         const status = statusOf.get(task.statusId);
-        return status && fitsFilters(task, status, chosen, today);
+        return status && fitsFilters(task, status, chosen, today, isArchived);
       }),
     };
-  }, [list, filters, today]);
+  }, [list, filters, today, isArchived]);
 
   function choose(view: ProjectView) {
     setView(view);
@@ -80,7 +85,12 @@ export function ProjectTasks({
   }
 
   return (
-    <>
+    <ReadOnly isReadOnly={isArchived}>
+      {isArchived ? (
+        <ArchiveNotice linkName={linkName} prefix={prefix} />
+      ) : (
+        <CreateTaskForm linkName={linkName} prefix={prefix} />
+      )}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div role="group" aria-label="View" className="flex gap-1">
           {projectViews.map((choice) => (
@@ -119,7 +129,7 @@ export function ProjectTasks({
         allStatuses={list.statuses}
         {...shown}
       />
-    </>
+    </ReadOnly>
   );
 }
 

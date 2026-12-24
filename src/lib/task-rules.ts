@@ -59,12 +59,20 @@ export const priorityNames: Record<Priority, string> = {
   none: "None",
 };
 
-/** Whether a Task's Due Date is over for someone for whom it's `today`. */
+/**
+ * Whether a Task's Due Date is over for someone for whom it's `today`. Nothing
+ * is Overdue in an Archived Project.
+ */
 export const isOverdue = (
   task: { dueDate: string | null },
   category: StatusCategory,
   today: string,
-) => task.dueDate !== null && task.dueDate < today && isOpen(category);
+  isArchived = false,
+) =>
+  task.dueDate !== null &&
+  task.dueDate < today &&
+  isOpen(category) &&
+  !isArchived;
 
 /** Whether work on a Task under a Status of this category isn't over yet. */
 export const isOpen = (category: StatusCategory) =>

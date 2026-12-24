@@ -21,7 +21,7 @@ const task: Task = {
   members: [],
   priority: "none",
   dueDate: null,
-  project: { name: "Website", prefix: "WEB", color: "blue" },
+  project: { name: "Website", prefix: "WEB", color: "blue", isArchived: false },
 };
 
 const data: Record<string, unknown> = {
@@ -30,6 +30,29 @@ const data: Record<string, unknown> = {
   [apiPaths.task("acme", "WEB-1")]: task,
   [apiPaths.timeline("acme", "WEB-1")]: [],
 };
+
+test("in an Archived Project a Task can only be read", () => {
+  const archived = { ...task, project: { ...task.project, isArchived: true } };
+  const client = new QueryClient();
+  for (const path in data) client.setQueryData([path], data[path]);
+  client.setQueryData([apiPaths.task("acme", "WEB-1")], archived);
+  vi.stubGlobal("fetch", () => new Promise(() => {}));
+  render(
+    <QueryClientProvider client={client}>
+      <TaskView
+        linkName="acme"
+        taskKey="WEB-1"
+        viewer={{ userId: "u1", name: "Dana" }}
+      />
+    </QueryClientProvider>,
+  );
+  expect(
+    screen.getAllByRole("button").map(({ textContent }) => textContent),
+  ).toEqual(["Restore Project"]);
+  for (const field of screen.getAllByRole("combobox")) {
+    expect(field.matches(":disabled")).toBe(true);
+  }
+});
 
 test("a new title shows right away, and comes back to the form if it's refused", async () => {
   let refuse = () => {};
