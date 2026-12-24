@@ -47,6 +47,41 @@ test.concurrent(
   },
 );
 
+// Tables that hold nothing of a Workspace's. Every other table must be emptied
+// of a Workspace's rows when it's deleted.
+const TABLES_WITHOUT_WORKSPACES = [
+  "account",
+  "environment",
+  "rate_limit",
+  "session",
+  "user",
+  "verification",
+];
+
+test.concurrent(
+  "deleting a Workspace deletes from every table that belongs to one",
+  async (context) => {
+    const db = connect(context, inject("databaseUrl"));
+    // Follows "on delete cascade" from the Workspace to the tables below it.
+    const { rows } = await db.execute<{ name: string; deleted: boolean }>(sql`
+      with recursive deleted(id) as (
+        select 'public.organization'::regclass::oid
+        union
+        select link.conrelid from pg_constraint link
+        join deleted on link.confrelid = deleted.id
+        where link.contype = 'f' and link.confdeltype = 'c'
+      )
+      select relname as name, oid in (select id from deleted) as deleted
+      from pg_class
+      where relnamespace = 'public'::regnamespace and relkind = 'r'
+      order by relname
+    `);
+    const kept = rows.filter(({ deleted }) => !deleted);
+    expect(kept.map(({ name }) => name)).toEqual(TABLES_WITHOUT_WORKSPACES);
+    expect(rows.length).toBeGreaterThan(kept.length);
+  },
+);
+
 test.concurrent("two migration runs at once both succeed", async (context) => {
   const url = await emptyDatabase(context);
   await Promise.all([

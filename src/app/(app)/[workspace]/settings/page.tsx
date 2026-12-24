@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { DeleteWorkspaceForm } from "@/components/workspace/delete-workspace-form";
 import { RenameWorkspaceForm } from "@/components/workspace/rename-workspace-form";
 import { can } from "@/lib/permissions";
 import { openWorkspace } from "@/server/workspace-page";
@@ -38,6 +39,18 @@ export default async function WorkspaceSettingsPage({ params }: Props) {
         be changed.
         {!canRename && " Admins and Owners can change the name."}
       </p>
+      {can(role, "delete workspace") && (
+        <>
+          <h2 className="text-lg font-semibold tracking-tight">
+            Delete this Workspace
+          </h2>
+          <p className="text-muted-foreground">
+            This is permanent. Everything in the Workspace is deleted for every
+            Member right away. It skips the Trash, so nothing can be restored.
+          </p>
+          <DeleteWorkspaceForm name={name} linkName={linkName} />
+        </>
+      )}
     </>
   );
 }

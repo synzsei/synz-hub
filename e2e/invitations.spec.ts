@@ -74,7 +74,7 @@ test("invite someone new, who joins, is removed, comes back and leaves", async (
   await expect(member).toHaveCount(0);
   await guestPage.getByRole("link", { name: "Settings" }).click();
   await expect(
-    guestPage.getByRole("heading", { name: "Page not found" }),
+    guestPage.getByRole("heading", { name: "Name your first Workspace" }),
   ).toBeVisible();
 
   // Invited back, they're in the list again, and then leave by themselves.

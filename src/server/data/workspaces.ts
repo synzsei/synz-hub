@@ -10,6 +10,7 @@ import { getDatabase } from "../db/index.ts";
 import { checked } from "./input.ts";
 import {
   type Caller,
+  changeMembership,
   requireMember,
   type Workspace,
   workspacesOf,
@@ -75,4 +76,30 @@ export async function renameWorkspace(
     .update(organization)
     .set({ name: checked(input.name, workspaceNameProblem) })
     .where(eq(organization.id, workspace.id));
+}
+
+/**
+ * Deletes a Workspace and everything in it for good. The caller types its name,
+ * so nobody deletes the wrong one.
+ */
+export async function deleteWorkspace(
+  caller: Caller,
+  linkName: string,
+  input: { name?: unknown },
+): Promise<void> {
+  await changeMembership(caller, linkName, async (tx, workspace) => {
+    if (!can(workspace.role, "delete workspace")) {
+      throw new Refusal(
+        "not allowed",
+        "Only an Owner can delete the Workspace.",
+      );
+    }
+    checked(input.name, (name) =>
+      name === workspace.name
+        ? null
+        : `To delete it, type the Workspace's name exactly: ${workspace.name}`,
+    );
+    // Its other tables follow, through "on delete cascade".
+    await tx.delete(organization).where(eq(organization.id, workspace.id));
+  });
 }

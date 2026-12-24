@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { RememberWorkspace } from "@/components/workspace/gone-workspace";
 import { WorkspaceSwitcher } from "@/components/workspace/workspace-switcher";
 import { requireUser } from "@/server/auth/session";
 import { listWorkspaces } from "@/server/data/workspaces";
@@ -30,6 +31,7 @@ async function Header({
 
   return (
     <header className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+      <RememberWorkspace linkName={current.linkName} />
       <WorkspaceSwitcher
         current={choice(current)}
         workspaces={workspaces.map(choice)}
