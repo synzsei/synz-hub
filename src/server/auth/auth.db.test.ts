@@ -207,7 +207,7 @@ test.concurrent("another site can't act for a signed-in User", async () => {
 });
 
 test.concurrent(
-  "the browser can't use Better Auth's own Workspace endpoints",
+  "the browser can't use Better Auth's own Workspace, Member and Invitation endpoints",
   async () => {
     const email = await verifiedUser("first-password");
     const { cookie } = await signIn(email, "first-password");
@@ -218,6 +218,13 @@ test.concurrent(
       ["organization/%63reate", create],
       ["organization/update", { data: { slug: "api" } }],
       ["organization/list", undefined],
+      ["organization/delete", { organizationId: "any" }],
+      ["organization/update-member-role", { memberId: "any", role: "owner" }],
+      ["organization/remove-member", { memberIdOrEmail: "any" }],
+      ["organization/leave", { organizationId: "any" }],
+      ["organization/invite-member", { email, role: "owner" }],
+      ["organization/accept-invitation", { invitationId: "any" }],
+      ["organization/cancel-invitation", { invitationId: "any" }],
     ] as const) {
       const refused = await call(path, body, cookie);
       expect(refused.status, path).toBe(404);

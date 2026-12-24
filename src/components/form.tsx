@@ -6,6 +6,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { NO_CONNECTION } from "@/lib/use-change";
 
 export function TextField({
   label,
@@ -83,7 +84,7 @@ export function Form({
     try {
       setError((await onSubmit(values)) ?? undefined);
     } catch {
-      setError("Couldn't reach Synz Hub. Check your connection and try again.");
+      setError(NO_CONNECTION);
     } finally {
       setPending(false);
     }

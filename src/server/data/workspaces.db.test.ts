@@ -1,42 +1,22 @@
 import { beforeAll, expect, inject, test, vi } from "vitest";
 
-import type { Role } from "@/lib/workspace-rules";
-import { Refusal } from "@/server/data/refusal";
 import {
   createWorkspace,
   getWorkspace,
   listWorkspaces,
   renameWorkspace,
 } from "@/server/data/workspaces";
-import { getDatabase } from "@/server/db";
-import { member, user } from "@/server/db/auth-schema";
+
+import {
+  expectNoAccess,
+  newLinkName,
+  newMember,
+  newUser,
+} from "../../../tests/workspaces";
 
 beforeAll(() => {
   vi.stubEnv("DATABASE_URL", inject("databaseUrl"));
 });
-
-const newLinkName = () => `w-${crypto.randomUUID().slice(0, 30)}`;
-
-async function newUser() {
-  const [created] = await getDatabase()
-    .insert(user)
-    .values({
-      name: "Test",
-      email: `${crypto.randomUUID()}@example.com`,
-      emailVerified: true,
-    })
-    .returning({ id: user.id });
-  return created;
-}
-
-async function newMember(owner: { id: string }, linkName: string, role: Role) {
-  const { id: organizationId } = await getWorkspace(owner, linkName);
-  const created = await newUser();
-  await getDatabase()
-    .insert(member)
-    .values({ organizationId, userId: created.id, role });
-  return created;
-}
 
 test.concurrent("creating a Workspace makes the User its Owner", async () => {
   const dana = await newUser();
@@ -129,23 +109,12 @@ test.concurrent(
     await createWorkspace(dana, { name: "Dana's", linkName });
     await createWorkspace(sam, { name: "Sam's", linkName: newLinkName() });
 
-    const calls = [
-      (workspace: string) => getWorkspace(sam, workspace),
-      (workspace: string) => renameWorkspace(sam, workspace, { name: "Mine" }),
+    await expectNoAccess(linkName, [
+      (workspace) => getWorkspace(sam, workspace),
+      (workspace) => renameWorkspace(sam, workspace, { name: "Mine" }),
       // An invalid request must not reveal more than a valid one.
-      (workspace: string) => renameWorkspace(sam, workspace, { name: "" }),
-    ];
-    for (const call of calls) {
-      const refusals = [];
-      for (const workspace of [linkName, newLinkName(), "null\0byte"]) {
-        const refusal = await call(workspace).catch((error) => error);
-        expect(refusal).toBeInstanceOf(Refusal);
-        refusals.push({ reason: refusal.reason, message: refusal.message });
-      }
-      expect(refusals[0].reason).toBe("not found");
-      expect(refusals[1]).toEqual(refusals[0]);
-      expect(refusals[2]).toEqual(refusals[0]);
-    }
+      (workspace) => renameWorkspace(sam, workspace, { name: "" }),
+    ]);
 
     expect((await getWorkspace(dana, linkName)).name).toBe("Dana's");
     expect(await listWorkspaces(sam)).toMatchObject([{ name: "Sam's" }]);

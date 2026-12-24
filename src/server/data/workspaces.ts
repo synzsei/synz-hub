@@ -1,7 +1,7 @@
 import { asc, eq } from "drizzle-orm";
 
+import { can } from "../../lib/permissions.ts";
 import {
-  canRenameWorkspace,
   linkNameProblem,
   workspaceNameProblem,
 } from "../../lib/workspace-rules.ts";
@@ -72,7 +72,7 @@ export async function renameWorkspace(
   input: { name?: unknown },
 ): Promise<void> {
   const workspace = await requireMember(caller, linkName);
-  if (!canRenameWorkspace(workspace.role)) {
+  if (!can(workspace.role, "rename workspace")) {
     throw new Refusal(
       "not allowed",
       "Only Admins and Owners can rename a Workspace.",

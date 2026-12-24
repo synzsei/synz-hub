@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { RenameWorkspaceForm } from "@/components/workspace/rename-workspace-form";
-import { canRenameWorkspace } from "@/lib/workspace-rules";
+import { can } from "@/lib/permissions";
 import { openWorkspace } from "@/server/workspace-page";
 
 type Props = PageProps<"/[workspace]/settings">;
@@ -15,7 +15,7 @@ export default async function WorkspaceSettingsPage({ params }: Props) {
   const { name, linkName, role } = await openWorkspace(
     (await params).workspace,
   );
-  const canRename = canRenameWorkspace(role);
+  const canRename = can(role, "rename workspace");
 
   return (
     <>

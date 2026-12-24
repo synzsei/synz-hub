@@ -11,7 +11,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 
-import { roles } from "../../lib/workspace-rules.ts";
+import { roles } from "../../lib/permissions.ts";
 
 // Better Auth's tables. Better Auth decides their shape. It is the only code
 // that writes to them, apart from the seed command, and the data layer for
