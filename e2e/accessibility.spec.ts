@@ -56,7 +56,9 @@ async function keyboardGaps(page: Page): Promise<string[]> {
         element.checkVisibility({ visibilityProperty: true }) &&
         element.tabIndex >= 0 &&
         // The arrow keys choose among radio buttons.
-        !element.matches(":disabled, [type=radio]:not(:checked)"),
+        !element.matches(":disabled, [type=radio]:not(:checked)") &&
+        // An example that always looks as if it had focus.
+        !element.matches("[data-shown=focus]"),
     );
     // Some controls lie invisibly over what they look like.
     const look = (element: Element) =>
@@ -133,6 +135,10 @@ async function checkLooks(page: Page, screen: string) {
   await page.setViewportSize(COMPUTER);
   for (const colorScheme of ["dark", "light"] as const) {
     await page.emulateMedia({ colorScheme });
+    // The colors change gradually.
+    await page.evaluate(() =>
+      Promise.all(document.getAnimations().map(({ finished }) => finished)),
+    );
     expect
       .soft(await problems(page), `${screen}: on a computer, ${colorScheme}`)
       .toEqual([]);

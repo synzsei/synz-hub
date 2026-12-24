@@ -138,8 +138,6 @@ function DueDateField({
         label="Due Date"
         name="dueDate"
         type="date"
-        // Also while the focus is on the button that opens the calendar.
-        className="focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-primary"
         required={false}
         value={typed ?? dueDate ?? ""}
         onChange={(event) => {

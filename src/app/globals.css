@@ -134,6 +134,8 @@
   /* Everything that has focus looks the same. The page of all components shows
      it without the focus. */
   :focus-visible,
+  /* Its parts and its calendar's button get the focus, not the field. */
+  input[type="date"]:focus-within,
   [data-shown="focus"] {
     outline: 2px solid var(--primary);
     outline-offset: 1px;
