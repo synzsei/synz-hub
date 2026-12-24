@@ -6,10 +6,12 @@ import {
   getProject,
   listProjects,
 } from "@/server/data/projects";
+import { createTask, editTask, listTasks } from "@/server/data/tasks";
 
 import {
   expectNoAccess,
   newMember,
+  newProject,
   newWorkspace,
 } from "../../../tests/workspaces";
 
@@ -55,8 +57,31 @@ test.concurrent("Projects are listed by name", async () => {
     color: "red",
   });
   expect(await listProjects(owner, linkName)).toEqual([
-    { name: "Apps", prefix: "APP", color: "red" },
-    { name: "zoo", prefix: "WEB", color: "blue" },
+    { name: "Apps", prefix: "APP", color: "red", progress: null },
+    { name: "zoo", prefix: "WEB", color: "blue", progress: null },
+  ]);
+});
+
+test.concurrent("each Project is listed with its own Progress", async () => {
+  const { owner, linkName, prefix } = await newProject();
+  await createProject(owner, linkName, {
+    name: "Other",
+    prefix: "OTHER",
+    color: "red",
+  });
+  const { statuses } = await listTasks(owner, linkName, prefix);
+  const add = async (name: string) => {
+    const { key } = await createTask(owner, linkName, prefix, { title: name });
+    const statusId = statuses.find((status) => status.name === name)!.id;
+    await editTask(owner, linkName, key, { statusId });
+  };
+  await Promise.all(["Done", "Todo", "In Review", "Canceled"].map(add));
+  await createTask(owner, linkName, "OTHER", { title: "Open" });
+
+  const listed = await listProjects(owner, linkName);
+  expect(listed.map(({ name, progress }) => [name, progress])).toEqual([
+    ["Other", 0],
+    ["Website", 33],
   ]);
 });
 

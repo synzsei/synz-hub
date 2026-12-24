@@ -62,6 +62,7 @@ test("create, edit and move a Task", async ({ page }) => {
     page.getByRole("region", { name: "Done" }).getByRole("listitem"),
   ).toHaveText(["PLANT-2Order seedsHighFeb 29, 2020Dana Test"]);
   await expect(todo.getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByText("50% done")).toBeVisible();
 
   // In another Project it gets another key, and the old one leads there.
   await createProject(page, linkName, "Harvest", "HARV");
