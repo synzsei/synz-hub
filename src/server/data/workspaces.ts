@@ -52,11 +52,15 @@ export async function listWorkspaces(caller: Caller): Promise<Workspace[]> {
   );
 }
 
+/** A Workspace as its own screens show it. */
+export type OpenWorkspace = Pick<Workspace, "name" | "linkName" | "role">;
+
 export async function getWorkspace(
   caller: Caller,
   linkName: string,
-): Promise<Workspace> {
-  return requireMember(caller, linkName);
+): Promise<OpenWorkspace> {
+  const { name, role } = await requireMember(caller, linkName);
+  return { name, linkName, role };
 }
 
 /** Changes the display name. The link name never changes. */

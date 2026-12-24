@@ -31,17 +31,12 @@ export type ProjectSummary = {
 };
 
 export type ListedProject = ProjectSummary & {
+  description: string;
   /** Null if it has no Tasks that count. */
   progress: number | null;
 };
 
 export type Status = { id: string; name: string; category: StatusCategory };
-
-export type Project = ProjectSummary & {
-  description: string;
-  /** In the order of the Project's workflow. */
-  statuses: Status[];
-};
 
 type ProjectInput = {
   name?: unknown;
@@ -103,6 +98,7 @@ export async function listProjects(
     .select({
       name: project.name,
       prefix: project.prefix,
+      description: project.description,
       color: project.color,
       taskCounts,
     })
@@ -113,19 +109,6 @@ export async function listProjects(
     ...row,
     progress: progress(taskCounts ?? {}),
   }));
-}
-
-export async function getProject(
-  caller: Caller,
-  linkName: string,
-  prefix: string,
-): Promise<Project> {
-  const workspace = await requireMember(caller, linkName);
-  const { id, name, description, color } = await requireProject(
-    workspace,
-    prefix,
-  );
-  return { name, prefix, description, color, statuses: await statusesOf(id) };
 }
 
 /** Creates a Project with the default Statuses. */

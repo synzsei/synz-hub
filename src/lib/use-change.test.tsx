@@ -75,7 +75,7 @@ test("a change shows right away and stays once it's saved", async () => {
   await waitFor(() =>
     expect(page.current.words).toEqual(["saved", "someone else's", "new"]),
   );
-  expect(page.current.problem).toBeUndefined();
+  expect(page.current.outcome).toBeUndefined();
 });
 
 test.each([
@@ -88,7 +88,7 @@ test.each([
     await add("new");
     await waitFor(() => expect(page.current.words).toContain("new"));
     await answer(how);
-    await waitFor(() => expect(page.current.problem).toBe(message));
+    await waitFor(() => expect(page.current.outcome?.children).toBe(message));
     expect(page.current.words).toEqual(["saved"]);
   },
 );

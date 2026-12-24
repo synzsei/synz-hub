@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { ProjectDot } from "@/components/project/project-color";
-import { ProjectProgress } from "@/components/project/project-progress";
+import { LiveData } from "@/components/live-data";
 import { buttonVariants } from "@/components/ui/button";
-import { requireUser } from "@/server/auth/session";
-import { listProjects } from "@/server/data/projects";
-import { openWorkspace } from "@/server/workspace-page";
+import { WorkspaceHome } from "@/components/workspace/workspace-home";
+import { apiPaths } from "@/lib/api-paths";
+import { openWorkspace, projectsOf } from "@/server/workspace-page";
 
 type Props = PageProps<"/[workspace]">;
 
@@ -16,38 +15,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function WorkspacePage({ params }: Props) {
-  const { name, linkName } = await openWorkspace((await params).workspace);
-  const projects = await listProjects(await requireUser(), linkName);
+  const workspace = await openWorkspace((await params).workspace);
+  const { linkName } = workspace;
 
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight break-words">
-        {name}
-      </h1>
-      {projects.length === 0 && (
-        <p className="text-muted-foreground">
-          There are no Projects yet. A Project is a named body of work with its
-          own Tasks.
-        </p>
-      )}
-      <ul className="flex flex-col divide-y">
-        {projects.map((project) => (
-          <li key={project.prefix}>
-            <Link
-              className="flex items-center gap-3 py-3 hover:underline"
-              href={`/${linkName}/projects/${project.prefix}`}
-            >
-              <ProjectDot color={project.color} />
-              <span className="min-w-0 font-medium break-words">
-                {project.name}
-              </span>
-              <span className="ml-auto shrink-0">
-                <ProjectProgress progress={project.progress} />
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <LiveData
+        data={{
+          [apiPaths.workspace(linkName)]: workspace,
+          [apiPaths.projects(linkName)]: await projectsOf(linkName),
+        }}
+      >
+        <WorkspaceHome linkName={linkName} />
+      </LiveData>
       <Link
         className={buttonVariants({ className: "self-start" })}
         href={`/${linkName}/projects/new`}

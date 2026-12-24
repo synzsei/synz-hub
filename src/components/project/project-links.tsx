@@ -5,19 +5,16 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { ProjectDot } from "@/components/project/project-color";
-import type { ProjectColor } from "@/lib/project-rules";
+import { apiPaths } from "@/lib/api-paths";
+import { useLive } from "@/lib/use-live";
+import type { ListedProject } from "@/server/data/projects";
 
 const ITEM =
   "flex min-w-0 items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted aria-[current=page]:bg-muted aria-[current=page]:font-medium";
 
 /** The Workspace's Projects, for the sidebar. */
-export function ProjectLinks({
-  linkName,
-  projects,
-}: {
-  linkName: string;
-  projects: { name: string; prefix: string; color: ProjectColor }[];
-}) {
+export function ProjectLinks({ linkName }: { linkName: string }) {
+  const projects = useLive<ListedProject[]>(apiPaths.projects(linkName));
   const pathname = usePathname();
   const current = (href: string) => (pathname === href ? "page" : undefined);
 

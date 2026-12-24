@@ -2,9 +2,10 @@
 import { expect } from "vitest";
 
 import type { Role } from "@/lib/permissions";
+import { requireMember } from "@/server/data/membership";
 import { Refusal } from "@/server/data/refusal";
 import { createProject } from "@/server/data/projects";
-import { createWorkspace, getWorkspace } from "@/server/data/workspaces";
+import { createWorkspace } from "@/server/data/workspaces";
 import { getDatabase } from "@/server/db";
 import { member, user } from "@/server/db/auth-schema";
 
@@ -36,7 +37,7 @@ export async function newMember(
   role: Role,
   name?: string,
 ) {
-  const { id: organizationId } = await getWorkspace(owner, linkName);
+  const { id: organizationId } = await requireMember(owner, linkName);
   const created = await newUser(name);
   await getDatabase()
     .insert(member)

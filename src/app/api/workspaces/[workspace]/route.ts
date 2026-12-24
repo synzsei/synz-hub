@@ -13,13 +13,7 @@ export const PATCH = (request: Request, { params }: Context) =>
   );
 
 export const GET = (_request: Request, { params }: Context) =>
-  answer(async (user) => {
-    const { name, linkName, role } = await getWorkspace(
-      user,
-      (await params).workspace,
-    );
-    return { name, linkName, role };
-  });
+  answer(async (user) => getWorkspace(user, (await params).workspace));
 
 export const DELETE = (request: Request, { params }: Context) =>
   answer(async (user) =>

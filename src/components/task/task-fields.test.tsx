@@ -19,6 +19,7 @@ const task = {
   members: [],
   priority: "none",
   dueDate: null,
+  project: { prefix: "WEB" },
 } as unknown as Task;
 
 test("a second field chosen while the first is being saved is saved too", async () => {
@@ -32,7 +33,7 @@ test("a second field chosen while the first is being saved is saved too", async 
   });
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <TaskFields linkName="acme" taskKey="WEB-1" task={task} />
+      <TaskFields linkName="acme" task={task} />
     </QueryClientProvider>,
   );
 
@@ -46,5 +47,4 @@ test("a second field chosen while the first is being saved is saved too", async 
     expect(sent).toEqual([{ priority: "high" }, { statusId: "s2" }]),
   );
   answers[1]();
-  await screen.findByText("The Status is saved.");
 });

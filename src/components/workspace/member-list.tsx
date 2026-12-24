@@ -1,18 +1,15 @@
 "use client";
 
-import { Message } from "@/components/form";
-import { ConfirmButton } from "@/components/confirm-button";
-import { RoleMenu } from "@/components/workspace/role-menu";
-import { aRole, type Role, roleNames } from "@/lib/permissions";
-import { useAction } from "@/lib/use-change";
+import { useRouter } from "next/navigation";
 
-type Member = {
-  userId: string;
-  name: string;
-  email: string;
-  role: Role;
-  openTasks: number;
-};
+import { ConfirmButton } from "@/components/confirm-button";
+import { Message } from "@/components/form";
+import { RoleMenu } from "@/components/workspace/role-menu";
+import { apiPaths } from "@/lib/api-paths";
+import { aRole, type Role, roleNames } from "@/lib/permissions";
+import { useInstantChange } from "@/lib/use-change";
+import { useLive } from "@/lib/use-live";
+import type { Member } from "@/server/data/members";
 
 /** Says what happens to the open Tasks of someone who leaves or is removed. */
 function unassigned(whose: string, count: number) {
@@ -25,87 +22,107 @@ function unassigned(whose: string, count: number) {
 /** The Workspace's Members, with controls for those the viewer can manage. */
 export function MemberList({
   linkName,
-  members,
   ownId,
   managed,
 }: {
   linkName: string;
-  members: Member[];
   ownId: string;
   managed: Role[];
 }) {
-  const { run, pending, outcome } = useAction();
-  const path = (userId: string) =>
-    `/api/workspaces/${linkName}/members/${userId}`;
+  const router = useRouter();
+  const members = useLive<Member[]>(apiPaths.members(linkName));
+  const { change, outcome } = useInstantChange();
+  const path = (userId: string) => `${apiPaths.members(linkName)}/${userId}`;
+  const edit = (apply: (members: Member[]) => Member[]) => [
+    { path: apiPaths.members(linkName), apply },
+  ];
+
+  function changeRole({ userId, name }: Member, role: Role) {
+    void change(
+      {
+        method: "PATCH",
+        path: path(userId),
+        fields: { role },
+        edits: edit((members) =>
+          members.map((member) =>
+            member.userId === userId ? { ...member, role } : member,
+          ),
+        ),
+      },
+      `${name} is now ${aRole[role]}.`,
+    );
+  }
+
+  function remove({ userId, name }: Member) {
+    void change(
+      {
+        method: "DELETE",
+        path: path(userId),
+        edits: edit((members) =>
+          members.filter((member) => member.userId !== userId),
+        ),
+      },
+      `${name} is no longer a Member.`,
+    );
+  }
+
+  async function leave() {
+    if (!(await change({ method: "DELETE", path: path(ownId) }))) return;
+    router.replace("/");
+    router.refresh();
+  }
 
   return (
     <>
-      {outcome && <Message kind={outcome.kind}>{outcome.text}</Message>}
-      <ul
-        className="flex flex-col divide-y aria-busy:opacity-60"
-        aria-label="Members"
-        aria-busy={pending}
-      >
-        {members.map(({ userId, name, email, role, openTasks }) => (
-          <li key={userId} className="flex flex-wrap items-center gap-3 py-3">
-            <div className="min-w-0 flex-1">
-              <p className="font-medium break-words">
-                {name}
-                {userId === ownId && " (you)"}
-              </p>
-              <p className="text-sm break-words text-muted-foreground">
-                {email}
-              </p>
-            </div>
-            {managed.includes(role) ? (
-              <RoleMenu
-                label={`Change the Role of ${name}`}
-                role={role}
-                choices={managed}
-                onChoose={(chosen) =>
-                  run(
-                    {
-                      method: "PATCH",
-                      path: path(userId),
-                      fields: { role: chosen },
-                    },
-                    `${name} is now ${aRole[chosen]}.`,
-                  )
-                }
-              />
-            ) : (
-              <p className="text-sm">{roleNames[role]}</p>
-            )}
-            {userId === ownId ? (
-              <ConfirmButton
-                title="Leave this Workspace?"
-                description={`You'll lose access right away.${unassigned("Your", openTasks)} To come back, you need a new Invitation.`}
-                confirmLabel="Leave Workspace"
-                onConfirm={() =>
-                  run({ method: "DELETE", path: path(userId) }, { goTo: "/" })
-                }
-              >
-                Leave
-              </ConfirmButton>
-            ) : (
-              managed.includes(role) && (
+      {outcome && <Message {...outcome} />}
+      <ul className="flex flex-col divide-y" aria-label="Members">
+        {members.map((member) => {
+          const { userId, name, email, role, openTasks } = member;
+          return (
+            <li key={userId} className="flex flex-wrap items-center gap-3 py-3">
+              <div className="min-w-0 flex-1">
+                <p className="font-medium break-words">
+                  {name}
+                  {userId === ownId && " (you)"}
+                </p>
+                <p className="text-sm break-words text-muted-foreground">
+                  {email}
+                </p>
+              </div>
+              {managed.includes(role) ? (
+                <RoleMenu
+                  label={`Change the Role of ${name}`}
+                  role={role}
+                  choices={managed}
+                  onChoose={(chosen) => changeRole(member, chosen)}
+                />
+              ) : (
+                <p className="text-sm">{roleNames[role]}</p>
+              )}
+              {userId === ownId ? (
                 <ConfirmButton
-                  title={`Remove ${name} from this Workspace?`}
-                  description={`They'll lose access right away.${unassigned("Their", openTasks)} Their name stays on what they did here, and you can invite them back.`}
-                  confirmLabel="Remove Member"
-                  onConfirm={() =>
-                    run(
-                      { method: "DELETE", path: path(userId) },
-                      `${name} is no longer a Member.`,
-                    )
-                  }
+                  title="Leave this Workspace?"
+                  description={`You'll lose access right away.${unassigned("Your", openTasks)} To come back, you need a new Invitation.`}
+                  confirmLabel="Leave Workspace"
+                  onConfirm={leave}
                 >
-                  Remove<span className="sr-only"> {name}</span>
+                  Leave
                 </ConfirmButton>
-              )
-            )}
-          </li>
-        ))}
+              ) : (
+                managed.includes(role) && (
+                  <ConfirmButton
+                    title={`Remove ${name} from this Workspace?`}
+                    description={`They'll lose access right away.${unassigned("Their", openTasks)} Their name stays on what they did here, and you can invite them back.`}
+                    confirmLabel="Remove Member"
+                    onConfirm={() => remove(member)}
+                  >
+                    Remove<span className="sr-only"> {name}</span>
+                  </ConfirmButton>
+                )
+              )}
+            </li>
+          );
+        })}
       </ul>
     </>
   );

@@ -103,6 +103,7 @@ export function Form({
   submitVariant,
   onSubmit,
   onCancel,
+  hidden,
   children,
 }: {
   submitLabel: React.ReactNode;
@@ -110,6 +111,8 @@ export function Form({
   onSubmit: (values: Record<string, string>) => Promise<string | void>;
   /** Shows a Cancel button, for a form that opened in place of something. */
   onCancel?: () => void;
+  /** Keeps what was typed while the page shows something else instead. */
+  hidden?: boolean;
   children?: React.ReactNode;
 }) {
   const [error, setError] = useState<string>();
@@ -135,7 +138,12 @@ export function Form({
 
   return (
     // Without JavaScript this must not put a password in the address bar.
-    <form method="post" onSubmit={submit} className="flex flex-col gap-4">
+    <form
+      method="post"
+      onSubmit={submit}
+      hidden={hidden}
+      className="flex flex-col gap-4"
+    >
       {error && <Message kind="error">{error}</Message>}
       {children}
       <Button type="submit" variant={submitVariant} disabled={pending}>

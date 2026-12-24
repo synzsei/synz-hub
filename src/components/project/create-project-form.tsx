@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { Form, TextAreaField, TextField } from "@/components/form";
 import { ColorField } from "@/components/project/color-field";
+import { apiPaths } from "@/lib/api-paths";
 import {
   PREFIX_MAX_LENGTH,
   prefixProblem,
@@ -17,7 +18,7 @@ import { useChange } from "@/lib/use-change";
 
 export function CreateProjectForm({ linkName }: { linkName: string }) {
   const router = useRouter();
-  const create = useChange("POST", `/api/workspaces/${linkName}/projects`);
+  const create = useChange("POST", apiPaths.projects(linkName));
   const [name, setName] = useState("");
   // Follows the name until the User types their own.
   const [ownPrefix, setOwnPrefix] = useState<string>();
@@ -39,8 +40,6 @@ export function CreateProjectForm({ linkName }: { linkName: string }) {
         setOwnPrefix(undefined);
         setFormKey((key) => key + 1);
         router.push(`/${linkName}/projects/${prefix}`);
-        // The sidebar needs the new Project too.
-        router.refresh();
       }}
     >
       <TextField

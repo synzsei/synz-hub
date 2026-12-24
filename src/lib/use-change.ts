@@ -4,8 +4,7 @@ import {
   useMutationState,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
-import { useLayoutEffect, useState, useTransition } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 type Method = "POST" | "PATCH" | "DELETE";
 
@@ -107,55 +106,32 @@ export function useChange(method: Method, path: string) {
 }
 
 /**
- * For buttons and menus. `run` makes one change at a time, then loads the
- * page's data again. `outcome` says how the last one went. `done` is what to
- * say once it worked, or the page to go to if this one is gone.
- */
-export function useAction() {
-  const router = useRouter();
-  const sendChange = useSend();
-  const [pending, startTransition] = useTransition();
-  const [outcome, setOutcome] = useState<{
-    kind: "info" | "error";
-    text: string;
-  }>();
-  // Next.js keeps this page after leaving it. Coming back, this is old news.
-  useLayoutEffect(() => () => setOutcome(undefined), []);
-
-  function run(change: Change, done: string | { goTo: string }) {
-    if (pending) return;
-    setOutcome(undefined);
-    startTransition(async () => {
-      const problem = await sendChange(change);
-      // The pending state lasts until the page shows the new data. That's also
-      // loaded after a refusal, since the page may have been out of date.
-      startTransition(() => {
-        if (problem) setOutcome({ kind: "error", text: problem });
-        else if (typeof done === "string") {
-          setOutcome({ kind: "info", text: done });
-        } else router.replace(done.goTo);
-        router.refresh();
-      });
-    });
-  }
-
-  return { run, pending, outcome };
-}
-
-/**
- * For changes that are shown right away. Several can be on their way at once.
- * `problem` says why the last one was undone, if it was.
+ * For buttons and menus. The change's edits are shown right away, and several
+ * changes can be on their way at once. `outcome` is the message about the last
+ * one: what went wrong, or `done` once it worked. `change` resolves to whether
+ * it worked.
  */
 export function useInstantChange() {
   const sendChange = useSend();
-  const [problem, setProblem] = useState<string>();
-  useLayoutEffect(() => () => setProblem(undefined), []);
+  const [outcome, setOutcome] = useState<{
+    kind: "info" | "error";
+    children: string;
+  }>();
+  const last = useRef(0);
+  // Next.js keeps this page after leaving it. Coming back, this is old news.
+  useLayoutEffect(() => () => setOutcome(undefined), []);
 
-  async function change(change: Change) {
-    setProblem(undefined);
+  async function change(change: Change, done?: string): Promise<boolean> {
+    const number = ++last.current;
+    setOutcome(undefined);
     const problem = await sendChange(change);
-    if (problem) setProblem(problem);
+    if (problem) setOutcome({ kind: "error", children: problem });
+    // A later change may have failed already, which matters more.
+    else if (done && number === last.current) {
+      setOutcome({ kind: "info", children: done });
+    }
+    return !problem;
   }
 
-  return { change, problem };
+  return { change, outcome };
 }
