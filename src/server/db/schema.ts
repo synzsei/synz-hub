@@ -15,6 +15,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { projectColors, statusCategories } from "../../lib/project-rules.ts";
+import { notificationReasons } from "../../lib/notification-rules.ts";
 import { activityFields, priorities } from "../../lib/task-rules.ts";
 import { organization, user } from "./auth-schema.ts";
 
@@ -197,4 +198,42 @@ export const comment = pgTable(
     editedAt: timestamp("edited_at", { withTimezone: true }),
   },
   (table) => [index("comment_taskId_idx").on(table.taskId)],
+);
+
+/** Only their recipient ever sees these. */
+export const notification = pgTable(
+  "notification",
+  {
+    /** Counts up, so "all up to this one" is clear. */
+    id: bigint("id", { mode: "number" })
+      .primaryKey()
+      .generatedAlwaysAsIdentity(),
+    workspaceId: workspaceId(),
+    recipientId: uuid("recipient_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    taskId: uuid("task_id")
+      .notNull()
+      .references(() => task.id, { onDelete: "cascade" }),
+    /** The Comment it's about, if any. Deleting that leaves no trace here. */
+    commentId: uuid("comment_id").references(() => comment.id, {
+      onDelete: "cascade",
+    }),
+    /** Who caused it. Empty once their account is deleted. */
+    actorId: uuid("actor_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    reason: text("reason", { enum: notificationReasons }).notNull(),
+    createdAt: createdAt(),
+    readAt: timestamp("read_at", { withTimezone: true }),
+  },
+  (table) => [
+    index("notification_recipientId_workspaceId_idx").on(
+      table.recipientId,
+      table.workspaceId,
+      table.id,
+    ),
+    index("notification_taskId_idx").on(table.taskId),
+    index("notification_commentId_idx").on(table.commentId),
+  ],
 );

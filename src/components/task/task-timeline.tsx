@@ -113,7 +113,10 @@ function CommentItem({
   const isSaved = id !== UNSAVED;
 
   return (
-    <li className="flex flex-col gap-2 rounded-lg border p-3">
+    <li
+      id={`comment-${id}`}
+      className="flex scroll-mt-4 flex-col gap-2 rounded-lg border p-3 target:border-foreground"
+    >
       <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
         <span className="font-medium break-words">{nameOf(by)}</span>
         <Moment at={at} />

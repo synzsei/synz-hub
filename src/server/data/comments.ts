@@ -6,10 +6,11 @@ import { getDatabase } from "../db/index.ts";
 import { comment } from "../db/schema.ts";
 import { checkedText, isId } from "./input.ts";
 import { type Caller, requireAction, requireMember } from "./membership.ts";
+import { notify } from "./notifications.ts";
 import { Refusal } from "./refusal.ts";
 import { requireTask } from "./tasks.ts";
 
-/** Writes a Comment on a Task. */
+/** Writes a Comment on a Task, and tells the Assignee. */
 export async function addComment(
   caller: Caller,
   linkName: string,
@@ -19,13 +20,18 @@ export async function addComment(
   const workspace = await requireMember(caller, linkName);
   requireAction(workspace, "write comments");
   const { id: taskId } = await requireTask(workspace, key);
-  await getDatabase()
-    .insert(comment)
-    .values({
-      taskId,
-      authorId: caller.id,
-      text: checkedText(input.text, commentProblem),
-    });
+  const text = checkedText(input.text, commentProblem);
+  await getDatabase().transaction(async (tx) => {
+    const [{ id: commentId }] = await tx
+      .insert(comment)
+      .values({ taskId, authorId: caller.id, text })
+      .returning({ id: comment.id });
+    // Read here, because it may have changed since.
+    const { assigneeId } = await requireTask(workspace, key, tx);
+    await notify(tx, caller, { workspaceId: workspace.id, taskId, commentId }, [
+      { userId: assigneeId, reason: "commented" },
+    ]);
+  });
 }
 
 /** Finds a Comment on a Task, or refuses. */

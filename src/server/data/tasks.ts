@@ -25,6 +25,7 @@ import {
   type Transaction,
   type Workspace,
 } from "./membership.ts";
+import { notify } from "./notifications.ts";
 import {
   type ProjectSummary,
   requireProject,
@@ -391,6 +392,14 @@ export async function editTask(
       caller,
       entries.map((entry) => ({ ...entry, taskId: before.id })),
     );
+    if (changes.assigneeId) {
+      await notify(
+        tx,
+        caller,
+        { workspaceId: workspace.id, taskId: before.id },
+        [{ userId: changes.assigneeId, reason: "assigned" }],
+      );
+    }
   });
 }
 

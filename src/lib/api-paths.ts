@@ -4,6 +4,10 @@ export const apiPaths = {
   members: (linkName: string) => `/api/workspaces/${linkName}/members`,
   invitations: (linkName: string) => `/api/workspaces/${linkName}/invitations`,
   projects: (linkName: string) => `/api/workspaces/${linkName}/projects`,
+  notifications: (linkName: string) =>
+    `/api/workspaces/${linkName}/notifications`,
+  unread: (linkName: string) =>
+    `/api/workspaces/${linkName}/notifications/unread`,
   project: (linkName: string, prefix: string) =>
     `/api/workspaces/${linkName}/projects/${prefix}`,
   tasks: (linkName: string, prefix: string) =>

@@ -50,6 +50,13 @@
       "when": 1798045572355,
       "tag": "0006_narrow_prima",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798045831893,
+      "tag": "0007_lush_bulldozer",
+      "breakpoints": true
     }
   ]
 }
