@@ -1,0 +1,398 @@
+"use client";
+
+import { ArrowUpIcon, ChevronDownIcon } from "lucide-react";
+import { useState } from "react";
+
+import { Avatar } from "@/components/avatar";
+import { ConfirmButton } from "@/components/confirm-button";
+import {
+  Form,
+  Message,
+  SelectField,
+  TextAreaField,
+  TextField,
+} from "@/components/form";
+import { PageHeading, SectionHeading } from "@/components/headings";
+import { Loading } from "@/components/loading";
+import { Markdown } from "@/components/markdown";
+import { ColorField } from "@/components/project/color-field";
+import { ProjectDot } from "@/components/project/project-color";
+import { ProjectProgress } from "@/components/project/project-progress";
+import { Rows } from "@/components/rows";
+import { MoveToMenu } from "@/components/task/move-to-menu";
+import { PriorityLabel } from "@/components/task/priority-label";
+import { DueDate, TaskDetails } from "@/components/task/task-details";
+import { TextLink } from "@/components/text-link";
+import { ThemeMenu } from "@/components/theme";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+} from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { FieldSeparator } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { defaultStatuses, projectColors } from "@/lib/project-rules";
+import { priorities } from "@/lib/task-rules";
+
+/** Each color with what it's for. The classes are whole, so Tailwind finds them. */
+const COLORS = [
+  ["bg-background", "Background"],
+  ["bg-foreground", "Text"],
+  ["bg-muted", "Quiet surface"],
+  ["bg-muted-foreground", "Quiet text"],
+  ["bg-accent", "Chosen"],
+  ["bg-border", "Line"],
+  ["bg-input", "Edge of a field"],
+  ["bg-primary", "Main action"],
+  ["bg-primary-hover", "Main action, hovered"],
+  ["bg-destructive", "Overdue, Urgent, delete"],
+  ["bg-destructive-muted", "Behind a problem"],
+  ["bg-popover", "Floating"],
+];
+
+const VARIANTS = ["default", "outline", "ghost", "destructive"] as const;
+const YEARS_AGO = "2020-02-29";
+const YEARS_AHEAD = "2099-02-28";
+const STATUSES = defaultStatuses.map(({ name }) => ({ id: name, name }));
+
+/**
+ * Shows every component in all its states. Those that a pointer or the keyboard
+ * bring about are shown by the `data-shown` attribute.
+ */
+export function Showcase() {
+  return (
+    <div data-wide className="mx-auto flex max-w-4xl flex-col gap-4 px-6 pb-12">
+      <PageHeading actions={<ThemeMenu />}>Components</PageHeading>
+      <p className="text-muted-foreground">
+        Everything that Synz Hub&apos;s screens are made of. The colors, type,
+        spacing and motion are set once, in globals.css.
+      </p>
+      <Basics />
+      <Buttons />
+      <Fields />
+      <Forms />
+      <Floating />
+      <Tasks />
+      <Pages />
+    </div>
+  );
+}
+
+/** Some examples of one thing, side by side. */
+function Examples({ of, children }: { of: string; children: React.ReactNode }) {
+  return (
+    <div className="grid gap-x-4 gap-y-1 sm:grid-cols-[8rem_minmax(0,1fr)]">
+      <h3 className="pt-1 text-sm text-muted-foreground">{of}</h3>
+      <div className="flex flex-wrap items-center gap-3">{children}</div>
+    </div>
+  );
+}
+
+function Basics() {
+  return (
+    <>
+      <SectionHeading>Basics</SectionHeading>
+      <Examples of="Colors">
+        {COLORS.map(([color, name]) => (
+          <span key={color} className="flex w-44 items-center gap-2 text-sm">
+            <span
+              aria-hidden
+              className={`size-6 shrink-0 rounded-sm border border-input ${color}`}
+            />
+            {name}
+          </span>
+        ))}
+      </Examples>
+      <Examples of="Type">
+        <span className="text-xl font-semibold">Task title</span>
+        <span className="text-lg font-semibold">Page heading</span>
+        <span className="font-semibold">Section heading</span>
+        <span className="font-medium">Name of something</span>
+        <span>Text</span>
+        <span className="text-sm">Detail</span>
+        <span className="text-xs">Shortcut</span>
+      </Examples>
+      <Examples of="Corners">
+        <span className="rounded-sm border border-input px-3 py-2">
+          Inside something
+        </span>
+        <span className="rounded-md border border-input px-3 py-2">
+          On its own
+        </span>
+      </Examples>
+      <Examples of="Shadow and motion">
+        <span className="rounded-md border bg-popover px-3 py-2 shadow-float">
+          Floating
+        </span>
+        <span className="rounded-md border px-3 py-2 transition-colors hover:bg-primary hover:text-primary-foreground">
+          Hover to see the speed
+        </span>
+      </Examples>
+    </>
+  );
+}
+
+function Buttons() {
+  return (
+    <>
+      <SectionHeading>Buttons</SectionHeading>
+      {VARIANTS.map((variant) => (
+        <Examples key={variant} of={variant}>
+          <Button variant={variant}>As it is</Button>
+          <Button variant={variant} data-shown="hover">
+            Hovered
+          </Button>
+          <Button variant={variant} data-shown="focus">
+            Focused
+          </Button>
+          <Button variant={variant} disabled>
+            Disabled
+          </Button>
+          <Button variant={variant} size="sm">
+            Small
+          </Button>
+          <Button variant={variant} size="icon-sm" aria-label="Move up">
+            <ArrowUpIcon aria-hidden />
+          </Button>
+        </Examples>
+      ))}
+      <Examples of="Chosen">
+        <Button variant="outline" aria-pressed>
+          Outline
+        </Button>
+        <Button variant="ghost" aria-pressed>
+          Ghost
+        </Button>
+      </Examples>
+    </>
+  );
+}
+
+function Fields() {
+  const options = STATUSES.map(({ name }) => (
+    <option key={name}>{name}</option>
+  ));
+  return (
+    <>
+      <SectionHeading>Fields</SectionHeading>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <TextField label="Empty" name="a" placeholder="Placeholder" />
+        <TextField label="Filled in" name="a" defaultValue="Dig the beds" />
+        <TextField label="With a hint" name="a" hint="At least 8 characters." />
+        <TextField label="Hovered" name="a" data-shown="hover" />
+        <TextField label="Focused" name="a" data-shown="focus" />
+        <TextField label="Disabled" name="a" defaultValue="Fixed" disabled />
+        <TextField label="Wrong" name="a" defaultValue="dana@" aria-invalid />
+        <TextField
+          label="Day"
+          name="a"
+          type="date"
+          defaultValue={YEARS_AHEAD}
+        />
+        <SelectField label="Choice" name="a">
+          {options}
+        </SelectField>
+        <SelectField label="Focused choice" name="a" data-shown="focus">
+          {options}
+        </SelectField>
+        <SelectField label="Disabled choice" name="a" disabled>
+          {options}
+        </SelectField>
+        <TextAreaField label="Long text" defaultValue="Weed first." />
+        <TextAreaField label="Disabled long text" disabled />
+      </div>
+      <ColorField defaultValue="green" />
+      <FieldSeparator>or</FieldSeparator>
+    </>
+  );
+}
+
+function Forms() {
+  return (
+    <>
+      <SectionHeading>Forms and messages</SectionHeading>
+      <div className="grid gap-6 sm:grid-cols-2">
+        <Form
+          submitLabel="Save and fail"
+          onCancel={() => {}}
+          onSubmit={async () => "That name is taken. Try another."}
+        >
+          <TextField label="Shows a problem" name="a" defaultValue="Planting" />
+        </Form>
+        <Form
+          submitLabel="Save slowly"
+          submitVariant="outline"
+          onSubmit={() => new Promise((done) => setTimeout(done, 3000))}
+        >
+          <TextField label="Takes a while" name="a" defaultValue="Planting" />
+        </Form>
+      </div>
+      <Form isRow submitLabel="Add" onSubmit={async () => {}}>
+        <Input
+          aria-label="In a row"
+          placeholder="In a row"
+          className="w-auto grow basis-60"
+        />
+      </Form>
+      <Message>The Invitation is on its way.</Message>
+      <Message kind="error">Couldn&apos;t save that. Try again.</Message>
+    </>
+  );
+}
+
+function Floating() {
+  const [choices, setChoices] = useState({ first: true, second: false });
+  const [role, setRole] = useState("Admin");
+
+  return (
+    <>
+      <SectionHeading>Menus and questions</SectionHeading>
+      <Examples of="Press to open">
+        <DropdownMenu>
+          <DropdownMenuTrigger render={<Button variant="outline" />}>
+            Several
+            <ChevronDownIcon aria-hidden />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            {(["first", "second"] as const).map((name) => (
+              <DropdownMenuCheckboxItem
+                key={name}
+                checked={choices[name]}
+                onCheckedChange={(isChosen) =>
+                  setChoices({ ...choices, [name]: isChosen })
+                }
+              >
+                The {name}
+              </DropdownMenuCheckboxItem>
+            ))}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem>An action</DropdownMenuItem>
+            <DropdownMenuItem disabled>Not now</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <DropdownMenu>
+          <DropdownMenuTrigger render={<Button variant="outline" />}>
+            {role}
+            <ChevronDownIcon aria-hidden />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuRadioGroup value={role} onValueChange={setRole}>
+              {["Owner", "Admin", "Contributor"].map((name) => (
+                <DropdownMenuRadioItem key={name} value={name} closeOnClick>
+                  {name}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <ConfirmButton
+          title="Delete this Comment?"
+          description="It disappears for everyone, and can't be restored."
+          confirmLabel="Delete Comment"
+          onConfirm={() => {}}
+        >
+          Ask first
+        </ConfirmButton>
+      </Examples>
+    </>
+  );
+}
+
+function Tasks() {
+  const [statusId, setStatusId] = useState("Todo");
+  const assignee = { name: "Dana Rivers" };
+
+  return (
+    <>
+      <SectionHeading>Tasks and Projects</SectionHeading>
+      <Examples of="Priority">
+        {priorities.map(
+          (priority) =>
+            priority !== "none" && (
+              <PriorityLabel key={priority} priority={priority} />
+            ),
+        )}
+      </Examples>
+      <Examples of="Due Date">
+        <DueDate dueDate={YEARS_AHEAD} category="active" />
+        <DueDate dueDate={YEARS_AGO} category="active" />
+        <DueDate dueDate={YEARS_AGO} category="done" />
+      </Examples>
+      <Examples of="People">
+        <Avatar name="Dana Rivers" />
+        <Avatar name="Sam" />
+      </Examples>
+      <Examples of="Together">
+        <TaskDetails
+          task={{ priority: "high", dueDate: YEARS_AHEAD, assignee }}
+          category="active"
+        />
+        <TaskDetails
+          task={{ priority: "urgent", dueDate: YEARS_AGO, assignee }}
+          category="active"
+        />
+        <MoveToMenu
+          taskKey="WEB-1"
+          statusId={statusId}
+          statuses={STATUSES}
+          onMove={(_, chosen) => setStatusId(chosen)}
+        />
+      </Examples>
+      <Examples of="Project colors">
+        {projectColors.map((color) => (
+          <span key={color} className="flex items-center gap-1.5 text-sm">
+            <ProjectDot color={color} />
+            {color}
+          </span>
+        ))}
+      </Examples>
+      <Examples of="Progress">
+        <ProjectProgress progress={null} />
+        <ProjectProgress progress={0} />
+        <ProjectProgress progress={60} />
+        <ProjectProgress progress={100} />
+      </Examples>
+    </>
+  );
+}
+
+function Pages() {
+  return (
+    <>
+      <SectionHeading>Parts of pages</SectionHeading>
+      <Rows aria-label="Example rows">
+        <li>Rows have a quiet line between them</li>
+        <li>And change under the pointer</li>
+      </Rows>
+      <Card className="max-w-sm">
+        <CardHeader>
+          <h3 className="text-lg font-semibold">Card</h3>
+          <CardDescription>For the pages before signing in.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          Its content, with a <TextLink href="/">link</TextLink>.
+        </CardContent>
+        <CardFooter>And what else there is to do.</CardFooter>
+      </Card>
+      <Loading />
+      <Markdown people={[]}>
+        {
+          "### Written by Members\n\nWith **bold** words, `code`, [links](https://example.com) and\n\n- lists\n- of things\n\n> and what others said."
+        }
+      </Markdown>
+    </>
+  );
+}

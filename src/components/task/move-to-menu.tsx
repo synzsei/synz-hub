@@ -21,7 +21,7 @@ export const MoveToMenu = memo(function MoveToMenu({
   onMove,
 }: Props) {
   return (
-    <span className="relative inline-grid size-7 shrink-0 place-items-center rounded-md hover:bg-muted has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
+    <span className="relative inline-grid size-6 shrink-0 place-items-center rounded-sm hover:bg-accent has-focus-visible:outline-2 has-focus-visible:outline-primary pointer-coarse:size-9">
       <EllipsisIcon aria-hidden className="size-4 text-muted-foreground" />
       <select
         aria-label={`Move ${taskKey} to`}

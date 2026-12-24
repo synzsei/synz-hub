@@ -1,7 +1,5 @@
 "use client";
 
-import Link from "next/link";
-
 import { Form, TextField } from "@/components/form";
 import { Markdown } from "@/components/markdown";
 import { MarkdownField } from "@/components/markdown-field";
@@ -13,6 +11,7 @@ import { TaskFields } from "@/components/task/task-fields";
 import { TaskTimeline } from "@/components/task/task-timeline";
 import { TrashTaskButton } from "@/components/task/trash-task-button";
 import { Button } from "@/components/ui/button";
+import { TextLink } from "@/components/text-link";
 import { apiPaths } from "@/lib/api-paths";
 import {
   TASK_DESCRIPTION_MAX_LENGTH,
@@ -40,41 +39,43 @@ export function TaskView({ linkName, taskKey, viewer }: Props) {
 
   return (
     <ReadOnly isReadOnly={isArchived}>
-      <p className="flex items-center gap-2 text-sm text-muted-foreground">
+      <p className="-mx-(--gutter) flex min-h-12 max-w-none items-center gap-2 border-b px-(--gutter) text-sm text-muted-foreground">
         <ProjectDot color={task.project.color} />
-        <Link
-          className="min-w-0 truncate underline"
+        <TextLink
+          className="min-w-0 truncate"
           href={`/${linkName}/projects/${task.project.prefix}`}
         >
           {task.project.name}
-        </Link>
+        </TextLink>
         <span>{task.key}</span>
       </p>
-      {isArchived && (
-        <ArchiveNotice
-          linkName={linkName}
-          prefix={task.project.prefix}
-          taskKey={taskKey}
-        />
-      )}
-      <Title linkName={linkName} task={task} />
-      <TaskFields linkName={linkName} task={task} />
-      <Description linkName={linkName} task={task} />
-      {!isArchived && (
-        <>
-          <MoveTaskForm
+      <div className="flex max-w-3xl flex-col gap-4">
+        {isArchived && (
+          <ArchiveNotice
             linkName={linkName}
-            taskKey={taskKey}
             prefix={task.project.prefix}
-          />
-          <TrashTaskButton
-            linkName={linkName}
             taskKey={taskKey}
-            prefix={task.project.prefix}
           />
-        </>
-      )}
-      <TaskTimeline linkName={linkName} taskKey={taskKey} viewer={viewer} />
+        )}
+        <Title linkName={linkName} task={task} />
+        <TaskFields linkName={linkName} task={task} />
+        <Description linkName={linkName} task={task} />
+        {!isArchived && (
+          <>
+            <MoveTaskForm
+              linkName={linkName}
+              taskKey={taskKey}
+              prefix={task.project.prefix}
+            />
+            <TrashTaskButton
+              linkName={linkName}
+              taskKey={taskKey}
+              prefix={task.project.prefix}
+            />
+          </>
+        )}
+        <TaskTimeline linkName={linkName} taskKey={taskKey} viewer={viewer} />
+      </div>
     </ReadOnly>
   );
 }
@@ -90,9 +91,7 @@ function Title({ linkName, task }: EditProps) {
     <>
       {(!isOpen || isSaving) && (
         <div className="flex items-start gap-3">
-          <h1 className="min-w-0 flex-1 text-2xl font-semibold tracking-tight break-words">
-            {task.title}
-          </h1>
+          <h1 className="min-w-0 flex-1 text-xl font-semibold">{task.title}</h1>
           {!isReadOnly && (
             <Button variant="outline" size="sm" onClick={open}>
               Edit title

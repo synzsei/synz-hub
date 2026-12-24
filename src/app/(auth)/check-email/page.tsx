@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { AuthCard } from "@/components/auth/auth-card";
 import { ResendForm } from "@/components/auth/resend-form";
+import { TextLink } from "@/components/text-link";
 import { safeReturnPath, withReturnPath } from "@/lib/return-path";
 import { getCurrentUser } from "@/server/auth/session";
 
@@ -22,12 +22,9 @@ export default async function CheckEmailPage({
       footer={
         <>
           Used the wrong email?{" "}
-          <Link
-            className="text-foreground underline"
-            href={withReturnPath("/sign-up", returnPath)}
-          >
+          <TextLink href={withReturnPath("/sign-up", returnPath)}>
             Sign up again
-          </Link>
+          </TextLink>
         </>
       }
     >

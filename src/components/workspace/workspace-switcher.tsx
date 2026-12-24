@@ -15,7 +15,7 @@ import { apiPaths } from "@/lib/api-paths";
 import { useLive } from "@/lib/use-live";
 import type { OpenWorkspace } from "@/server/data/workspaces";
 
-type Choice = { name: string; linkName: string };
+export type WorkspaceChoice = { name: string; linkName: string };
 
 /** Shows which Workspace is open, and leads to the User's others. */
 export function WorkspaceSwitcher({
@@ -23,20 +23,25 @@ export function WorkspaceSwitcher({
   workspaces,
 }: {
   linkName: string;
-  workspaces: Choice[];
+  workspaces: WorkspaceChoice[];
 }) {
   const { name } = useLive<OpenWorkspace>(apiPaths.workspace(current));
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<Button variant="outline" className="min-w-0 shrink" />}
+        render={
+          <Button
+            variant="ghost"
+            className="min-w-0 shrink justify-between px-2 font-semibold max-md:mr-auto"
+          />
+        }
       >
         <span className="sr-only">Switch Workspace. Current: </span>
         <span className="truncate">{name}</span>
         <ChevronsUpDownIcon aria-hidden />
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-auto max-w-72 min-w-48">
+      <DropdownMenuContent className="max-w-72 min-w-48">
         {workspaces.map(({ name: other, linkName }) => {
           const isCurrent = linkName === current;
           return (

@@ -1,6 +1,6 @@
-import Link from "next/link";
-
+import { PageHeading } from "@/components/headings";
 import { LeaveGoneWorkspace } from "@/components/workspace/gone-workspace";
+import { TextLink } from "@/components/text-link";
 
 /**
  * Also shown for Workspaces the User doesn't belong to, so it must not hint at
@@ -10,13 +10,11 @@ export function PageNotFound() {
   return (
     <>
       <LeaveGoneWorkspace />
-      <h1 className="text-2xl font-semibold tracking-tight">Page not found</h1>
+      <PageHeading>Page not found</PageHeading>
       <p className="text-muted-foreground">
         This page doesn&apos;t exist, or you don&apos;t have access to it.
       </p>
-      <Link className="underline" href="/">
-        Go to your Workspaces
-      </Link>
+      <TextLink href="/">Go to your Workspaces</TextLink>
     </>
   );
 }

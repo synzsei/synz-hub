@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { AuthCard } from "@/components/auth/auth-card";
 import { GoogleSignIn } from "@/components/auth/google-sign-in";
 import { SignInForm } from "@/components/auth/sign-in-form";
 import { Message } from "@/components/form";
+import { TextLink } from "@/components/text-link";
 import { googleErrorMessage } from "@/lib/auth-errors";
 import { safeReturnPath, withReturnPath } from "@/lib/return-path";
 import { googleKeys } from "@/server/auth/google";
@@ -34,12 +34,9 @@ export default async function SignInPage({
       footer={
         <>
           New here?{" "}
-          <Link
-            className="text-foreground underline"
-            href={withReturnPath("/sign-up", returnPath)}
-          >
+          <TextLink href={withReturnPath("/sign-up", returnPath)}>
             Sign up
-          </Link>
+          </TextLink>
         </>
       }
     >
@@ -50,9 +47,9 @@ export default async function SignInPage({
         )}
         {googleKeys() && <GoogleSignIn returnPath={returnPath} />}
         <SignInForm returnPath={returnPath} />
-        <Link className="text-sm underline" href="/forgot-password">
+        <TextLink className="text-sm" href="/forgot-password">
           Forgot your password?
-        </Link>
+        </TextLink>
       </div>
     </AuthCard>
   );

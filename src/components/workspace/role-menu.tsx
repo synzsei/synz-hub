@@ -31,7 +31,7 @@ export function RoleMenu({
         {roleNames[role]}
         <ChevronDownIcon aria-hidden />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-auto">
+      <DropdownMenuContent align="end">
         <DropdownMenuRadioGroup
           value={role}
           onValueChange={(chosen) => {

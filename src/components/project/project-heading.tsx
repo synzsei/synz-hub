@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
-
+import { PageHeading } from "@/components/headings";
 import { ProjectDot } from "@/components/project/project-color";
+import { TextLink } from "@/components/text-link";
 import { useProject } from "@/lib/use-project";
 
 type Props = { linkName: string; prefix: string };
@@ -13,20 +13,21 @@ export function ProjectHeading({ linkName, prefix }: Props) {
 
   return (
     <>
-      <div className="flex items-start gap-3">
-        <h1 className="flex min-w-0 flex-1 items-baseline gap-2 text-2xl font-semibold tracking-tight">
-          <ProjectDot color={color} className="size-3" />
-          <span className="min-w-0 break-words">{name}</span>
-        </h1>
-        <Link
-          className="text-sm underline"
-          href={`/${linkName}/projects/${prefix}/settings`}
-        >
-          Project settings
-        </Link>
-      </div>
+      <PageHeading
+        actions={
+          <TextLink
+            className="text-sm"
+            href={`/${linkName}/projects/${prefix}/settings`}
+          >
+            Project settings
+          </TextLink>
+        }
+      >
+        <ProjectDot color={color} className="mr-2 inline-block" />
+        {name}
+      </PageHeading>
       {description && (
-        <p className="break-words whitespace-pre-line text-muted-foreground">
+        <p className="whitespace-pre-line text-muted-foreground">
           {description}
         </p>
       )}
@@ -38,8 +39,6 @@ export function ProjectHeading({ linkName, prefix }: Props) {
 export function BackToProject({ linkName, prefix }: Props) {
   const { name } = useProject(linkName, prefix);
   return (
-    <Link className="underline" href={`/${linkName}/projects/${prefix}`}>
-      Back to {name}
-    </Link>
+    <TextLink href={`/${linkName}/projects/${prefix}`}>Back to {name}</TextLink>
   );
 }

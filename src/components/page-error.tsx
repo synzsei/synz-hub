@@ -1,24 +1,20 @@
 "use client";
 
-import Link from "next/link";
-
+import { PageHeading } from "@/components/headings";
 import { Button } from "@/components/ui/button";
+import { TextLink } from "@/components/text-link";
 
 /** Shown in place of a page that failed. */
 export function PageError({ retry }: { retry: () => void }) {
   return (
     <div role="alert" className="flex flex-col items-start gap-4">
       <title>This page didn&apos;t load · Synz Hub</title>
-      <h1 className="text-2xl font-semibold tracking-tight">
-        This page didn&apos;t load
-      </h1>
+      <PageHeading>This page didn&apos;t load</PageHeading>
       <p className="text-muted-foreground">
         Something went wrong on our side. Trying again often helps.
       </p>
       <Button onClick={retry}>Try again</Button>
-      <Link className="underline" href="/">
-        Go to your Workspaces
-      </Link>
+      <TextLink href="/">Go to your Workspaces</TextLink>
     </div>
   );
 }

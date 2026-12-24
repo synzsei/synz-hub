@@ -1,19 +1,40 @@
-import * as React from "react"
-import { Input as InputPrimitive } from "@base-ui/react/input"
-import { cn } from "cn"
+import * as React from "react";
+import { Input as InputPrimitive } from "@base-ui/react/input";
+import { cn } from "cn";
 
-function Input({ className, type, ...props }: React.ComponentProps<"input">) {
+/** The look that fields, text areas and selects share. */
+const control =
+  "w-full min-w-0 rounded-md border border-input bg-background px-2.5 py-1 text-lg transition-colors placeholder:text-muted-foreground hover:border-foreground disabled:pointer-events-none disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 aria-invalid:border-destructive data-[shown=hover]:border-foreground md:text-base";
+
+function Input({ className, ...props }: React.ComponentProps<"input">) {
   return (
     <InputPrimitive
-      type={type}
       data-slot="input"
-      className={cn(
-        "h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40",
-        className
-      )}
+      className={cn(control, "min-h-control", className)}
       {...props}
     />
-  )
+  );
 }
 
-export { Input }
+function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
+  return (
+    <textarea
+      data-slot="textarea"
+      className={cn(control, "field-sizing-content min-h-20 py-1.5", className)}
+      {...props}
+    />
+  );
+}
+
+/** The browser's own list, which works well on phones. */
+function Select({ className, ...props }: React.ComponentProps<"select">) {
+  return (
+    <select
+      data-slot="select"
+      className={cn(control, "min-h-control px-1.5", className)}
+      {...props}
+    />
+  );
+}
+
+export { Input, Textarea, Select };

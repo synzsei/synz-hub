@@ -16,6 +16,7 @@ import {
 import { ProjectDot } from "@/components/project/project-color";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { backdrop, popup } from "@/components/ui/popup";
 import { apiPaths } from "@/lib/api-paths";
 import { searchWords } from "@/lib/search-words";
 import { useDebounced } from "@/lib/use-debounced";
@@ -53,16 +54,31 @@ export function Search({ linkName }: { linkName: string }) {
 
   return (
     <Dialog.Root open={isOpen} onOpenChange={setIsOpen}>
-      <Dialog.Trigger render={<Button variant="outline" />}>
+      <Dialog.Trigger
+        render={
+          <Button
+            variant="outline"
+            className="px-2 font-normal md:justify-start"
+          />
+        }
+      >
         <SearchIcon aria-hidden />
         Search
-        <kbd aria-hidden className="font-sans text-xs text-muted-foreground">
+        <kbd
+          aria-hidden
+          className="ml-auto font-sans text-xs text-muted-foreground max-md:hidden"
+        >
           {isApple ? "⌘K" : "Ctrl K"}
         </kbd>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/30" />
-        <Dialog.Popup className="fixed top-[10dvh] left-1/2 z-50 flex max-h-[80dvh] w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 flex-col rounded-xl bg-popover p-2 text-popover-foreground shadow-lg ring-1 ring-foreground/10 outline-none">
+        <Dialog.Backdrop className={backdrop} />
+        <Dialog.Popup
+          className={cn(
+            popup,
+            "fixed top-[10dvh] left-1/2 z-50 flex max-h-[80dvh] w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 flex-col p-2",
+          )}
+        >
           <Dialog.Title className="sr-only">Search this Workspace</Dialog.Title>
           <SearchField linkName={linkName} onClose={() => setIsOpen(false)} />
         </Dialog.Popup>
@@ -149,7 +165,7 @@ function SearchField({
           `${results.length} ${results.length === 1 ? "result" : "results"}`}
       </p>
       {isReady && results.length === 0 && (
-        <p className="p-3 text-sm text-muted-foreground">
+        <p className="px-2.5 py-2 text-muted-foreground">
           Nothing found for “{query}”.
         </p>
       )}
@@ -170,8 +186,8 @@ function SearchField({
             href={hrefOf(linkName, result)}
             onClick={onClose}
             className={cn(
-              "mt-1 flex flex-col gap-0.5 rounded-lg px-2.5 py-2 text-sm hover:bg-accent/60",
-              i === active && "bg-accent text-accent-foreground",
+              "mt-1 flex flex-col gap-0.5 rounded-sm px-2.5 py-1.5 hover:bg-accent",
+              i === active && "bg-accent",
             )}
           >
             <Result result={result} />
@@ -206,14 +222,14 @@ function Result({ result }: { result: SearchResult }) {
     <>
       <span className="flex items-center gap-2">
         <ProjectDot color={project.color} />
-        <span className="shrink-0 text-muted-foreground">{key}</span>
+        <span className="shrink-0 text-sm text-muted-foreground">{key}</span>
         <span className="min-w-0 truncate font-medium">{title}</span>
         <span className="ml-auto shrink-0 text-muted-foreground">
           {project.isArchived ? "Archived" : status}
         </span>
       </span>
       {excerpt && (
-        <span className="line-clamp-2 break-words text-muted-foreground">
+        <span className="line-clamp-2 text-sm text-muted-foreground">
           {PLACES[foundIn]}:{" "}
           {excerpt.map(({ text, isMatch }, i) =>
             isMatch ? (

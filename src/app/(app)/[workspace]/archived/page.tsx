@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { PageHeading } from "@/components/headings";
 import { LiveData } from "@/components/live-data";
 import { ArchivedProjects } from "@/components/project/project-list";
 import { apiPaths } from "@/lib/api-paths";
@@ -17,7 +18,7 @@ export default async function ArchivedPage({ params }: Props) {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">Archived</h1>
+      <PageHeading>Archived</PageHeading>
       <LiveData
         data={{ [apiPaths.projects(linkName)]: await projectsOf(linkName) }}
       >

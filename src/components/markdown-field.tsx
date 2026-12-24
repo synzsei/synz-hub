@@ -5,6 +5,7 @@ import { type KeyboardEvent, useId, useMemo, useRef, useState } from "react";
 import { TextAreaField } from "@/components/form";
 import { Markdown } from "@/components/markdown";
 import { Button } from "@/components/ui/button";
+import { popup } from "@/components/ui/popup";
 import {
   fits,
   labelsFor,
@@ -72,7 +73,7 @@ export function MarkdownField({
       {isPreview && (
         <section
           aria-label={`${label} preview`}
-          className="min-h-20 rounded-lg border border-dashed px-2.5 py-1.5"
+          className="min-h-20 rounded-md border border-dashed border-input px-2.5 py-1.5"
         >
           {text.trim() ? (
             <Markdown people={[...members, ...mentions]}>{saved}</Markdown>
@@ -186,7 +187,10 @@ function useSuggestions(
           id={listId}
           role="listbox"
           aria-label="Members to mention"
-          className="absolute top-full left-0 z-40 mt-1 w-full max-w-72 rounded-lg bg-popover p-1 text-sm text-popover-foreground shadow-md ring-1 ring-foreground/10"
+          className={cn(
+            popup,
+            "absolute top-full left-0 z-40 mt-1 w-full max-w-72 p-1",
+          )}
         >
           {matches.map((label, i) => (
             <li
@@ -195,8 +199,8 @@ function useSuggestions(
               role="option"
               aria-selected={i === active}
               className={cn(
-                "cursor-pointer truncate rounded-md px-2 py-1.5",
-                i === active && "bg-accent text-accent-foreground",
+                "cursor-pointer truncate rounded-sm px-2 py-1.5",
+                i === active && "bg-accent",
               )}
               // Before the text area loses focus, which would close the list.
               onMouseDown={(event) => {

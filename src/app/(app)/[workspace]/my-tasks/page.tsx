@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { PageHeading } from "@/components/headings";
 import { LiveData } from "@/components/live-data";
 import { MyTasks } from "@/components/task/my-tasks";
 import { apiPaths } from "@/lib/api-paths";
@@ -20,7 +21,7 @@ export default async function MyTasksPage({ params }: Props) {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">My Tasks</h1>
+      <PageHeading>My Tasks</PageHeading>
       <LiveData data={{ [apiPaths.myTasks(linkName)]: tasks }}>
         <MyTasks linkName={linkName} />
       </LiveData>

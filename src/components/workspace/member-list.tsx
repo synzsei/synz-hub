@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 
 import { ConfirmButton } from "@/components/confirm-button";
 import { Message } from "@/components/form";
+import { Rows } from "@/components/rows";
 import { RoleMenu } from "@/components/workspace/role-menu";
 import { apiPaths } from "@/lib/api-paths";
 import { aRole, type Role, roleNames } from "@/lib/permissions";
@@ -75,11 +76,11 @@ export function MemberList({
   return (
     <>
       {outcome && <Message {...outcome} />}
-      <ul className="flex flex-col divide-y" aria-label="Members">
+      <Rows aria-label="Members">
         {members.map((member) => {
           const { userId, name, email, role, openTasks } = member;
           return (
-            <li key={userId} className="flex flex-wrap items-center gap-3 py-3">
+            <li key={userId} className="flex flex-wrap items-center gap-3">
               <div className="min-w-0 flex-1">
                 <p className="font-medium break-words">
                   {name}
@@ -123,7 +124,7 @@ export function MemberList({
             </li>
           );
         })}
-      </ul>
+      </Rows>
     </>
   );
 }

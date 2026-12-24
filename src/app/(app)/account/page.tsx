@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
+import { PageHeading } from "@/components/headings";
 import { DeleteAccount } from "@/components/auth/delete-account";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { Message } from "@/components/form";
+import { TextLink } from "@/components/text-link";
 import { googleErrorMessage } from "@/lib/auth-errors";
 import { requireUser, signedInJustNow } from "@/server/auth/session";
 import { getAccount } from "@/server/data/accounts";
@@ -22,7 +23,7 @@ export default async function AccountPage({
 
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">Your account</h1>
+      <PageHeading>Your account</PageHeading>
       {/* From Google, when they went there to confirm who they are. */}
       {typeof error === "string" && (
         <Message kind="error">{googleErrorMessage(error)}</Message>
@@ -33,9 +34,7 @@ export default async function AccountPage({
         <dt className="text-muted-foreground">Email</dt>
         <dd>{user.email}</dd>
       </dl>
-      <Link className="underline" href="/">
-        Your Workspaces
-      </Link>
+      <TextLink href="/">Your Workspaces</TextLink>
       <SignOutButton />
       <DeleteAccount
         email={user.email}

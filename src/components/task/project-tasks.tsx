@@ -96,7 +96,7 @@ export function ProjectTasks({
           {projectViews.map((choice) => (
             <Button
               key={choice}
-              variant={choice === view ? "secondary" : "ghost"}
+              variant="ghost"
               size="sm"
               aria-pressed={choice === view}
               onClick={() => choose(choice)}

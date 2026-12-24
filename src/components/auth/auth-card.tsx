@@ -25,7 +25,7 @@ export function AuthCard({
       </CardHeader>
       {children && <CardContent>{children}</CardContent>}
       {footer && (
-        <CardFooter className="text-sm text-muted-foreground">
+        <CardFooter className="text-muted-foreground">
           <p>{footer}</p>
         </CardFooter>
       )}

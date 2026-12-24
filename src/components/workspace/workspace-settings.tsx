@@ -1,5 +1,6 @@
 "use client";
 
+import { SectionHeading } from "@/components/headings";
 import { DeleteWorkspaceForm } from "@/components/workspace/delete-workspace-form";
 import { RenameWorkspaceForm } from "@/components/workspace/rename-workspace-form";
 import { apiPaths } from "@/lib/api-paths";
@@ -32,9 +33,7 @@ export function WorkspaceSettings({ linkName }: { linkName: string }) {
       </p>
       {can(role, "delete workspace") && (
         <>
-          <h2 className="text-lg font-semibold tracking-tight">
-            Delete this Workspace
-          </h2>
+          <SectionHeading>Delete this Workspace</SectionHeading>
           <p className="text-muted-foreground">
             This is permanent. Everything in the Workspace is deleted for every
             Member right away. It skips the Trash, so nothing can be restored.

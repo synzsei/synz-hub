@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { PageHeading } from "@/components/headings";
 import { LiveData } from "@/components/live-data";
 import { MembersView } from "@/components/workspace/members-view";
 import { apiPaths } from "@/lib/api-paths";
@@ -27,7 +28,7 @@ export default async function MembersPage({ params }: Props) {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">Members</h1>
+      <PageHeading>Members</PageHeading>
       <LiveData
         data={{
           [apiPaths.workspace(linkName)]: workspace,

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { AuthCard } from "@/components/auth/auth-card";
 import { ResendForm } from "@/components/auth/resend-form";
+import { textLink } from "@/components/text-link";
 import { safeReturnPath, withReturnPath } from "@/lib/return-path";
 import { getCurrentUser } from "@/server/auth/session";
 
@@ -28,10 +29,7 @@ export default async function VerifyEmailPage({
       title="This link doesn't work"
       description="It may have expired, or a newer email has replaced it. Ask for another one below."
       footer={
-        <a
-          className="text-foreground underline"
-          href={withReturnPath("/sign-in", returnPath)}
-        >
+        <a className={textLink} href={withReturnPath("/sign-in", returnPath)}>
           Back to sign in
         </a>
       }

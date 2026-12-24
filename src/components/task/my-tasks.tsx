@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 
 import { ProjectDot } from "@/components/project/project-color";
+import { Rows } from "@/components/rows";
 import { TaskDetails } from "@/components/task/task-details";
 import { TaskFields } from "@/components/task/task-fields";
 import { TaskFilterBar } from "@/components/task/task-filter-bar";
@@ -91,26 +92,27 @@ export function MyTasks({ linkName }: { linkName: string }) {
             : "Nothing to do. Tasks assigned to you show up here."}
         </p>
       )}
-      <ul aria-label="My Tasks" className="divide-y">
+      <Rows aria-label="My Tasks">
         {shown.map((task) => {
           const isEditing = task.key === open;
           return (
-            <li key={task.key} className="flex flex-col gap-3 py-2">
+            <li key={task.key} className="flex flex-col gap-3">
               <div className="flex items-center gap-2">
                 <ProjectDot color={task.project.color} />
                 <span className="sr-only">{task.project.name}</span>
                 <Link
                   href={`/${linkName}/${task.key}`}
                   prefetch={false}
-                  className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 hover:underline"
+                  className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 hover:underline"
                 >
                   <span className="shrink-0 text-sm text-muted-foreground">
                     {task.key}
                   </span>
-                  <span className="min-w-0 break-words">{task.title}</span>
+                  <span className="min-w-0 font-medium">{task.title}</span>
                   <TaskDetails
                     task={{ ...task, assignee: null }}
                     category={task.status.category}
+                    className="ml-auto"
                   />
                 </Link>
                 <span className="shrink-0 text-sm">{task.status.name}</span>
@@ -133,7 +135,7 @@ export function MyTasks({ linkName }: { linkName: string }) {
             </li>
           );
         })}
-      </ul>
+      </Rows>
     </>
   );
 }

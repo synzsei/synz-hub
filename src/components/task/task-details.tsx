@@ -1,10 +1,13 @@
 "use client";
 
+import { Avatar } from "@/components/avatar";
 import { useIsReadOnly } from "@/components/read-only";
+import { PriorityLabel } from "@/components/task/priority-label";
 import { formatDay } from "@/lib/days";
 import type { StatusCategory } from "@/lib/project-rules";
-import { isOverdue, type Priority, priorityNames } from "@/lib/task-rules";
+import { isOverdue, type Priority } from "@/lib/task-rules";
 import { useToday } from "@/lib/use-today";
+import { cn } from "@/lib/utils";
 
 export function DueDate({
   dueDate,
@@ -19,7 +22,7 @@ export function DueDate({
     today !== null && isOverdue({ dueDate }, category, today, isArchived);
 
   return (
-    <span className={overdue ? "font-medium text-destructive" : undefined}>
+    <span className={overdue ? "font-semibold text-destructive" : undefined}>
       {overdue && "Overdue: "}
       <time dateTime={dueDate}>{formatDay(dueDate, today)}</time>
     </span>
@@ -30,6 +33,7 @@ export function DueDate({
 export function TaskDetails({
   task: { priority, dueDate, assignee },
   category,
+  className,
 }: {
   task: {
     priority: Priority;
@@ -37,13 +41,19 @@ export function TaskDetails({
     assignee: { name: string } | null;
   };
   category: StatusCategory;
+  className?: string;
 }) {
   if (priority === "none" && !dueDate && !assignee) return null;
   return (
-    <span className="ml-auto flex shrink-0 flex-wrap justify-end gap-x-3 text-sm text-muted-foreground">
-      {priority !== "none" && <span>{priorityNames[priority]}</span>}
+    <span
+      className={cn(
+        "flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground",
+        className,
+      )}
+    >
+      {priority !== "none" && <PriorityLabel priority={priority} />}
       {dueDate && <DueDate dueDate={dueDate} category={category} />}
-      {assignee && <span>{assignee.name}</span>}
+      {assignee && <Avatar name={assignee.name} className="ml-auto" />}
     </span>
   );
 }

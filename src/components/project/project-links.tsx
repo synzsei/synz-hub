@@ -1,66 +1,43 @@
 "use client";
 
 import { ArchiveIcon, PlusIcon, Trash2Icon } from "lucide-react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
 
 import { ProjectDot } from "@/components/project/project-color";
+import { SidebarLink } from "@/components/workspace/sidebar-link";
 import { apiPaths } from "@/lib/api-paths";
 import { useLive } from "@/lib/use-live";
 import type { ListedProject } from "@/server/data/projects";
 
-const ITEM =
-  "flex min-w-0 items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted aria-[current=page]:bg-muted aria-[current=page]:font-medium";
-
 /** The Workspace's Projects, for the sidebar. */
 export function ProjectLinks({ linkName }: { linkName: string }) {
   const projects = useLive<ListedProject[]>(apiPaths.projects(linkName));
-  const pathname = usePathname();
   const active = projects.filter(({ isArchived }) => !isArchived);
-  const current = (href: string) => (pathname === href ? "page" : undefined);
 
   return (
-    <nav aria-label="Projects" className="text-sm">
-      <h2 className="px-2 pb-1 font-medium text-muted-foreground">Projects</h2>
+    <nav aria-label="Projects">
+      <h2 className="px-2 pb-1 text-sm font-semibold">Projects</h2>
       <ul>
-        {active.map(({ name, prefix, color }) => {
-          const href = `/${linkName}/projects/${prefix}`;
-          return (
-            <li key={prefix}>
-              <Link href={href} aria-current={current(href)} className={ITEM}>
-                <ProjectDot color={color} />
-                <span className="truncate">{name}</span>
-              </Link>
-            </li>
-          );
-        })}
+        {active.map(({ name, prefix, color }) => (
+          <li key={prefix}>
+            <SidebarLink href={`/${linkName}/projects/${prefix}`}>
+              {/* As wide as an icon, so that all names line up. */}
+              <ProjectDot color={color} className="mx-[3px]" />
+              <span className="truncate">{name}</span>
+            </SidebarLink>
+          </li>
+        ))}
       </ul>
-      <Link
-        href={`/${linkName}/projects/new`}
-        aria-current={current(`/${linkName}/projects/new`)}
-        className={ITEM}
-      >
-        <PlusIcon aria-hidden className="-mx-0.5 size-3.5 shrink-0" />
+      <SidebarLink href={`/${linkName}/projects/new`} icon={PlusIcon}>
         New Project
-      </Link>
+      </SidebarLink>
       {active.length < projects.length && (
-        <Link
-          href={`/${linkName}/archived`}
-          aria-current={current(`/${linkName}/archived`)}
-          className={ITEM}
-        >
-          <ArchiveIcon aria-hidden className="-mx-0.5 size-3.5 shrink-0" />
+        <SidebarLink href={`/${linkName}/archived`} icon={ArchiveIcon}>
           Archived
-        </Link>
+        </SidebarLink>
       )}
-      <Link
-        href={`/${linkName}/trash`}
-        aria-current={current(`/${linkName}/trash`)}
-        className={ITEM}
-      >
-        <Trash2Icon aria-hidden className="-mx-0.5 size-3.5 shrink-0" />
+      <SidebarLink href={`/${linkName}/trash`} icon={Trash2Icon}>
         Trash
-      </Link>
+      </SidebarLink>
     </nav>
   );
 }

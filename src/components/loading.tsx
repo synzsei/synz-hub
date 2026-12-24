@@ -1,6 +1,6 @@
 export function Loading() {
   return (
-    <p role="status" className="text-center text-muted-foreground">
+    <p role="status" className="py-3 text-muted-foreground">
       Loading…
     </p>
   );

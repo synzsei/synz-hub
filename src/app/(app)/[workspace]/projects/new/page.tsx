@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { PageHeading } from "@/components/headings";
 import { CreateProjectForm } from "@/components/project/create-project-form";
 import { openWorkspace } from "@/server/workspace-page";
 
@@ -15,7 +16,7 @@ export default async function NewProjectPage({ params }: Props) {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">New Project</h1>
+      <PageHeading>New Project</PageHeading>
       <CreateProjectForm linkName={linkName} />
     </>
   );

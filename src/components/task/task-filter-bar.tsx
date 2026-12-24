@@ -10,6 +10,7 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Select } from "@/components/ui/input";
 import { type TaskSort, taskSorts } from "@/lib/task-filters";
 import type { TaskFilters } from "@/lib/use-task-filters";
 
@@ -40,8 +41,9 @@ export function TaskFilterBar<Name extends string>({
             <DropdownMenuTrigger
               render={
                 <Button
-                  variant={count > 0 ? "secondary" : "outline"}
+                  variant="outline"
                   size="sm"
+                  className={count > 0 ? "bg-accent" : undefined}
                 />
               }
             >
@@ -56,7 +58,7 @@ export function TaskFilterBar<Name extends string>({
               )}
               <ChevronDownIcon aria-hidden />
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-auto min-w-40">
+            <DropdownMenuContent align="start" className="min-w-40">
               {choices[name].map(({ value, label }) => (
                 <DropdownMenuCheckboxItem
                   key={value}
@@ -86,13 +88,13 @@ export function TaskFilterBar<Name extends string>({
         <label htmlFor={sortId} className="text-muted-foreground">
           Sort by
         </label>
-        <select
+        <Select
           id={sortId}
           value={sort ?? ""}
           onChange={(event) =>
             sortBy((event.target.value || null) as TaskSort | null)
           }
-          className="h-7 rounded-lg border border-input bg-background px-1.5 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="w-auto"
         >
           <option value="">{unsorted}</option>
           {Object.entries(taskSorts).map(([value, label]) => (
@@ -100,7 +102,7 @@ export function TaskFilterBar<Name extends string>({
               {label}
             </option>
           ))}
-        </select>
+        </Select>
       </span>
     </div>
   );
