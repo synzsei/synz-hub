@@ -1,12 +1,14 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 
-import { manageableRoles, type Role, roles } from "../../lib/permissions.ts";
+import type { Role } from "../../lib/permissions.ts";
 import { member, user } from "../db/auth-schema.ts";
 import { getDatabase } from "../db/index.ts";
+import { checkedRole } from "./input.ts";
 import {
   type Caller,
   changeMembership,
+  requireManager,
   requireMember,
   type Transaction,
 } from "./membership.ts";
@@ -46,20 +48,6 @@ export async function listMembers(
   return membersOf(id);
 }
 
-/** Refuses callers who can't manage Members, or not those with these Roles. */
-function requireManager(caller: Role, ...managed: Role[]) {
-  const allowed = manageableRoles(caller);
-  if (allowed.length > 0 && managed.every((role) => allowed.includes(role))) {
-    return;
-  }
-  throw new Refusal(
-    "not allowed",
-    allowed.length === 0
-      ? "Only Admins and Owners can manage Members."
-      : "Only Owners can make someone an Owner or change one.",
-  );
-}
-
 /** Refuses to take away the Role of the only Owner. */
 function requireAnotherOwner(members: Member[], target: Member) {
   const isOnlyOwner =
@@ -82,10 +70,7 @@ export async function changeRole(
 ): Promise<void> {
   await changeMembership(caller, linkName, async (tx, workspace) => {
     requireManager(workspace.role);
-    const role = roles.find((role) => role === input.role);
-    if (!role) {
-      throw new Refusal("invalid", "Choose Owner, Admin or Contributor.");
-    }
+    const role = checkedRole(input.role);
 
     const members = await membersOf(workspace.id, tx);
     const target = members.find((member) => member.userId === userId);

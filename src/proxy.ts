@@ -18,7 +18,9 @@ const PUBLIC_PATHS = [
  */
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  if (PUBLIC_PATHS.includes(pathname)) return NextResponse.next();
+  if (PUBLIC_PATHS.includes(pathname) || pathname.startsWith("/invitation/")) {
+    return NextResponse.next();
+  }
 
   const returnPath = pathname + search;
   if (!getSessionCookie(request)) {

@@ -8,6 +8,7 @@ import {
   newMember,
   newUser,
   newWorkspace,
+  severalTimes,
 } from "../../../tests/workspaces";
 
 beforeAll(() => {
@@ -132,11 +133,11 @@ test.concurrent("the last Owner can't be demoted", async () => {
 test.concurrent.each(["each other", "themselves"])(
   "two Owners demoting %s at the same moment leave one of them",
   async (whom) => {
-    // One try could pass by luck.
-    for (let i = 0; i < 5; i++) {
+    await severalTimes(async () => {
       const { owner, linkName } = await newWorkspace();
       const sam = await newMember(owner, linkName, "owner");
-      const [first, second] = whom === "themselves" ? [owner, sam] : [sam, owner];
+      const [first, second] =
+        whom === "themselves" ? [owner, sam] : [sam, owner];
       const results = await Promise.allSettled([
         changeRole(owner, linkName, first.id, { role: "contributor" }),
         changeRole(sam, linkName, second.id, { role: "contributor" }),
@@ -147,7 +148,7 @@ test.concurrent.each(["each other", "themselves"])(
       expect(refused[0].reason).toMatchObject({ reason: "not allowed" });
       const roles = Object.values(await rolesIn(owner, linkName));
       expect(roles.sort()).toEqual(["contributor", "owner"]);
-    }
+    });
   },
 );
 
