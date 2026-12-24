@@ -1,12 +1,16 @@
 import { hashPassword } from "better-auth/crypto";
 import { inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
+import { generateNKeysBetween } from "fractional-indexing";
 import { Client } from "pg";
 
+import { defaultStatuses } from "../../lib/project-rules.ts";
 import type { Role } from "../../lib/permissions.ts";
 import { account, member, organization, user } from "./auth-schema.ts";
+import type { Transaction } from "../data/membership.ts";
 import { directUrl } from "./connection.ts";
 import { readEnvironment } from "./environment.ts";
+import { project, projectPrefix, status, task, taskKey } from "./schema.ts";
 
 /** Fake Users for development. They all have the same password. */
 export const seedPassword = "synz-hub-dev";
@@ -40,6 +44,20 @@ export const seedWorkspaces: {
     },
   },
 ];
+
+/** A fake Project in the first Workspace, with the titles of its Tasks. */
+export const seedProject = {
+  name: "Website",
+  prefix: "WEB",
+  description: "Our new public site.",
+  color: "blue",
+  tasks: {
+    Todo: ["Write the pricing page", "Choose photos for the team page"],
+    "In Progress": ["Build the new home page", "Fix the contact form"],
+    Done: ["Agree on the new name"],
+    Canceled: ["Live chat on every page"],
+  },
+} as const;
 
 /**
  * Fills a development or test database with fake data. Refuses any other
@@ -107,9 +125,59 @@ export async function seedDatabase(url: string): Promise<void> {
               role: members[email],
             })),
         );
+        if (linkName === seedWorkspaces[0].linkName) {
+          await seedTasks(tx, created.id);
+        }
       }
     });
   } finally {
     await client.end();
+  }
+}
+
+async function seedTasks(tx: Transaction, workspaceId: string) {
+  const { tasks, ...fields } = seedProject;
+  const { prefix } = fields;
+  const titles = Object.values(tasks).flat();
+  await tx.insert(projectPrefix).values({ workspaceId, prefix });
+  const [{ id: projectId }] = await tx
+    .insert(project)
+    .values({ ...fields, workspaceId, lastTaskNumber: titles.length })
+    .returning({ id: project.id });
+  const statuses = await tx
+    .insert(status)
+    .values(
+      defaultStatuses.map((defaults, position) => ({
+        ...defaults,
+        projectId,
+        position,
+      })),
+    )
+    .returning({ id: status.id, name: status.name });
+
+  let number = 0;
+  for (const [name, inStatus] of Object.entries(tasks)) {
+    const statusId = statuses.find((status) => status.name === name)!.id;
+    const places = generateNKeysBetween(null, null, inStatus.length);
+    const created = await tx
+      .insert(task)
+      .values(
+        inStatus.map((title, i) => ({
+          workspaceId,
+          projectId,
+          statusId,
+          title,
+          boardOrder: places[i],
+        })),
+      )
+      .returning({ id: task.id });
+    await tx.insert(taskKey).values(
+      created.map(({ id: taskId }) => ({
+        workspaceId,
+        prefix,
+        number: ++number,
+        taskId,
+      })),
+    );
   }
 }

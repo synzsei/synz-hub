@@ -1,4 +1,4 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useLayoutEffect, useState, useTransition } from "react";
 
@@ -25,10 +25,14 @@ async function send({
 }
 
 function useSend() {
+  const client = useQueryClient();
   return useMutation({
     // Without a connection, fail right away instead of waiting for one.
     networkMode: "always",
     mutationFn: send,
+    // Wait until the page shows the change. Also after a refusal, since the
+    // page may have been out of date.
+    onSettled: () => client.invalidateQueries(),
   }).mutateAsync;
 }
 

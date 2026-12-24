@@ -102,11 +102,14 @@ export function Form({
   submitLabel,
   submitVariant,
   onSubmit,
+  onCancel,
   children,
 }: {
   submitLabel: React.ReactNode;
   submitVariant?: React.ComponentProps<typeof Button>["variant"];
   onSubmit: (values: Record<string, string>) => Promise<string | void>;
+  /** Shows a Cancel button, for a form that opened in place of something. */
+  onCancel?: () => void;
   children?: React.ReactNode;
 }) {
   const [error, setError] = useState<string>();
@@ -138,6 +141,16 @@ export function Form({
       <Button type="submit" variant={submitVariant} disabled={pending}>
         {pending ? "One moment…" : submitLabel}
       </Button>
+      {onCancel && (
+        <Button
+          type="button"
+          variant="outline"
+          disabled={pending}
+          onClick={onCancel}
+        >
+          Cancel
+        </Button>
+      )}
     </form>
   );
 }

@@ -7,6 +7,7 @@ import { requireUser } from "./auth/session";
 import type { Workspace } from "./data/membership";
 import { getProject, type Project } from "./data/projects";
 import { Refusal } from "./data/refusal";
+import { getTask, type Task } from "./data/tasks";
 import { getWorkspace } from "./data/workspaces";
 
 /**
@@ -28,6 +29,15 @@ export const openProject = cache(
     await openWorkspace(linkName);
     const user = await requireUser();
     return orNotFound(getProject(user, linkName, prefix));
+  },
+);
+
+/** The Task a page is about, by any key it has had. */
+export const openTask = cache(
+  async (linkName: string, key: string): Promise<Task> => {
+    await openWorkspace(linkName);
+    const user = await requireUser();
+    return orNotFound(getTask(user, linkName, key));
   },
 );
 

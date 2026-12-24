@@ -70,6 +70,32 @@ export async function googleAnswers(
 
 export const newLinkName = () => `w-${randomUUID().slice(0, 8)}`;
 
+/** Signs up someone new and creates their first Workspace. */
+export async function newWorkspace(page: Page, name = "Garden Club") {
+  const email = newEmail();
+  const linkName = newLinkName();
+  await page.goto("/sign-up");
+  await signUp(page, email, "correct-horse");
+  await page.goto(await linkFromEmail(email));
+  await createWorkspace(page, name, linkName);
+  return linkName;
+}
+
+/** Creates a Project from anywhere in a Workspace, and opens it. */
+export async function createProject(
+  page: Page,
+  linkName: string,
+  name: string,
+  prefix: string,
+) {
+  await page.goto(`/${linkName}/projects/new`);
+  await field(page, "Name").fill(name);
+  await field(page, "Prefix").fill(prefix);
+  await page.getByRole("button", { name: "Create Project" }).click();
+  await expect(page).toHaveURL(`/${linkName}/projects/${prefix}`);
+  await expect(page.getByRole("heading", { name })).toBeVisible();
+}
+
 /** Fills in the form that creates a Workspace. */
 export async function createWorkspace(
   page: Page,

@@ -1,0 +1,254 @@
+import { beforeAll, expect, inject, test, vi } from "vitest";
+
+import {
+  createTask,
+  editTask,
+  getTask,
+  listActivity,
+  listTasks,
+} from "@/server/data/tasks";
+import { deleteWorkspace } from "@/server/data/workspaces";
+
+import {
+  expectNoAccess,
+  newMember,
+  newProject,
+  newWorkspace,
+} from "../../../tests/workspaces";
+
+beforeAll(() => {
+  vi.stubEnv("DATABASE_URL", inject("databaseUrl"));
+});
+
+type Caller = { id: string };
+
+/** The Task Keys under each Status, in Board Order. Empty ones are left out. */
+async function board(caller: Caller, linkName: string, prefix: string) {
+  const { statuses, tasks } = await listTasks(caller, linkName, prefix);
+  return Object.fromEntries(
+    statuses
+      .map(({ id, name }) => [
+        name,
+        tasks.filter(({ statusId }) => statusId === id).map(({ key }) => key),
+      ])
+      .filter(([, keys]) => keys.length > 0),
+  );
+}
+
+async function statusId(
+  caller: Caller,
+  linkName: string,
+  prefix: string,
+  name: string,
+) {
+  const { statuses } = await listTasks(caller, linkName, prefix);
+  return statuses.find((status) => status.name === name)!.id;
+}
+
+test.concurrent(
+  "a Contributor creates Tasks, which go to the bottom of the first Status",
+  async () => {
+    const { owner, linkName, prefix } = await newProject();
+    const sam = await newMember(owner, linkName, "contributor");
+
+    const first = await createTask(sam, linkName, prefix, { title: " One " });
+    const second = await createTask(sam, linkName, prefix, {
+      title: "Two",
+      description: "Some *text*.\n",
+    });
+    expect([first, second]).toEqual([{ key: "WEB-1" }, { key: "WEB-2" }]);
+
+    expect(await board(owner, linkName, prefix)).toEqual({
+      Todo: ["WEB-1", "WEB-2"],
+    });
+    expect(await getTask(owner, linkName, "WEB-1")).toMatchObject({
+      key: "WEB-1",
+      title: "One",
+      description: "",
+      status: { name: "Todo" },
+      project: { name: "Website", prefix: "WEB" },
+    });
+    expect(await getTask(owner, linkName, "web-2")).toMatchObject({
+      key: "WEB-2",
+      description: "Some *text*.\n",
+    });
+  },
+);
+
+test.concurrent(
+  "people creating Tasks at once get different keys",
+  async () => {
+    const { owner, linkName, prefix } = await newProject();
+    const created = await Promise.all(
+      ["A", "B", "C", "D", "E", "F"].map((title) =>
+        createTask(owner, linkName, prefix, { title }),
+      ),
+    );
+    const keys = created.map(({ key }) => key);
+    expect(keys.toSorted()).toEqual(
+      [1, 2, 3, 4, 5, 6].map((number) => `WEB-${number}`),
+    );
+    // In the order they got their numbers, so none share a place.
+    const { Todo } = await board(owner, linkName, prefix);
+    expect(Todo).toEqual(keys.toSorted());
+  },
+);
+
+test.concurrent.each([
+  { title: " " },
+  { title: "a".repeat(201) },
+  { title: undefined },
+  { title: "Fine", description: "a".repeat(20_001) },
+  { title: "Fine", description: "null\0byte" },
+  { title: "Fine", description: null },
+])("a Task with %j is refused, and uses up no number", async (input) => {
+  const { owner, linkName, prefix } = await newProject();
+  await expect(
+    createTask(owner, linkName, prefix, input),
+  ).rejects.toMatchObject({ reason: "invalid" });
+  expect(await createTask(owner, linkName, prefix, { title: "Next" })).toEqual({
+    key: "WEB-1",
+  });
+});
+
+test.concurrent(
+  "edits to different fields at once both survive, each with an Activity Entry",
+  async () => {
+    const { owner, linkName, prefix } = await newProject();
+    const sam = await newMember(owner, linkName, "contributor", "Sam");
+    await createTask(owner, linkName, prefix, { title: "Before" });
+
+    await Promise.all([
+      editTask(sam, linkName, "WEB-1", { title: "After" }),
+      editTask(owner, linkName, "WEB-1", { description: "New" }),
+    ]);
+
+    expect(await getTask(owner, linkName, "WEB-1")).toMatchObject({
+      title: "After",
+      description: "New",
+    });
+    const entries = await listActivity(owner, linkName, "WEB-1");
+    expect(entries).toHaveLength(3);
+    expect(entries[0]).toMatchObject({
+      field: "created",
+      by: { userId: owner.id, name: "Test" },
+    });
+    expect(entries).toContainEqual(
+      expect.objectContaining({
+        field: "title",
+        oldValue: "Before",
+        newValue: "After",
+        by: { userId: sam.id, name: "Sam" },
+      }),
+    );
+    expect(entries).toContainEqual(
+      expect.objectContaining({
+        field: "description",
+        oldValue: null,
+        newValue: null,
+        by: { userId: owner.id, name: "Test" },
+      }),
+    );
+  },
+);
+
+test.concurrent(
+  "changing the Status moves a Task to the bottom of the new one",
+  async () => {
+    const { owner, linkName, prefix } = await newProject();
+    for (const title of ["One", "Two", "Three"]) {
+      await createTask(owner, linkName, prefix, { title });
+    }
+    const done = await statusId(owner, linkName, prefix, "Done");
+    await editTask(owner, linkName, "WEB-2", { statusId: done });
+    await editTask(owner, linkName, "WEB-1", { statusId: done });
+
+    expect(await board(owner, linkName, prefix)).toEqual({
+      Todo: ["WEB-3"],
+      Done: ["WEB-2", "WEB-1"],
+    });
+    expect(await listActivity(owner, linkName, "WEB-1")).toMatchObject([
+      { field: "created" },
+      { field: "status", oldValue: "Todo", newValue: "Done" },
+    ]);
+  },
+);
+
+test.concurrent(
+  "an edit that changes nothing or is refused leaves no trace",
+  async () => {
+    const [here, there] = [await newProject(), await newProject()];
+    const { owner, linkName, prefix } = here;
+    await createTask(owner, linkName, prefix, { title: "Same" });
+    const todo = await statusId(owner, linkName, prefix, "Todo");
+    await editTask(owner, linkName, "WEB-1", { title: "Same", statusId: todo });
+    await editTask(owner, linkName, "WEB-1", {});
+
+    const elsewhere = await statusId(
+      there.owner,
+      there.linkName,
+      there.prefix,
+      "Done",
+    );
+    for (const wrong of [
+      { title: "" },
+      { title: "Changed", description: 5 },
+      { title: "Changed", statusId: "x" },
+      { title: "Changed", statusId: crypto.randomUUID() },
+      { title: "Changed", statusId: elsewhere },
+    ]) {
+      await expect(
+        editTask(owner, linkName, "WEB-1", wrong),
+      ).rejects.toMatchObject({ reason: "invalid" });
+    }
+    expect(await getTask(owner, linkName, "WEB-1")).toMatchObject({
+      title: "Same",
+      status: { name: "Todo" },
+    });
+    expect(await listActivity(owner, linkName, "WEB-1")).toHaveLength(1);
+  },
+);
+
+test.concurrent("a Workspace with Tasks can be deleted", async () => {
+  const { owner, linkName, prefix } = await newProject();
+  await createTask(owner, linkName, prefix, { title: "One" });
+  await deleteWorkspace(owner, linkName, { name: "Test" });
+  await expect(getTask(owner, linkName, "WEB-1")).rejects.toMatchObject({
+    reason: "not found",
+  });
+});
+
+test.concurrent(
+  "from another Workspace, every function acts as if this one doesn't exist",
+  async () => {
+    const { owner, linkName, prefix } = await newProject();
+    await createTask(owner, linkName, prefix, { title: "Secret" });
+    const { owner: sam, linkName: samsPlace } = await newWorkspace();
+
+    await expectNoAccess(linkName, [
+      (workspace) => listTasks(sam, workspace, prefix),
+      (workspace) => createTask(sam, workspace, prefix, { title: "Mine" }),
+      (workspace) => createTask(sam, workspace, prefix, {}),
+      (workspace) => getTask(sam, workspace, "WEB-1"),
+      (workspace) => listActivity(sam, workspace, "WEB-1"),
+      (workspace) => editTask(sam, workspace, "WEB-1", { title: "Mine" }),
+      (workspace) => editTask(sam, workspace, "WEB-1", { title: "" }),
+    ]);
+    // Nor through their own.
+    for (const key of ["WEB-1", "WEB-99", "x", "null\0"]) {
+      for (const call of [
+        () => getTask(sam, samsPlace, key),
+        () => listActivity(sam, samsPlace, key),
+        () => editTask(sam, samsPlace, key, { title: "Mine" }),
+      ]) {
+        await expect(call()).rejects.toMatchObject({
+          reason: "not found",
+          message: "Task not found.",
+        });
+      }
+    }
+    expect(await getTask(owner, linkName, "WEB-1")).toMatchObject({
+      title: "Secret",
+    });
+  },
+);

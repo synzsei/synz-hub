@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  bigint,
   boolean,
   check,
   index,
@@ -13,7 +14,8 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { projectColors, statusCategories } from "../../lib/project-rules.ts";
-import { organization } from "./auth-schema.ts";
+import { activityFields } from "../../lib/task-rules.ts";
+import { organization, user } from "./auth-schema.ts";
 
 export const environmentNames = ["production", "development", "test"] as const;
 
@@ -71,6 +73,8 @@ export const project = pgTable(
     prefix: text("prefix").notNull(),
     description: text("description").default("").notNull(),
     color: text("color", { enum: projectColors }).notNull(),
+    /** The number in the newest Task Key. Only counts up. */
+    lastTaskNumber: integer("last_task_number").default(0).notNull(),
     createdAt: createdAt(),
   },
   (table) => [
@@ -94,4 +98,74 @@ export const status = pgTable(
     position: integer("position").notNull(),
   },
   (table) => [index("status_projectId_idx").on(table.projectId)],
+);
+
+export const task = pgTable(
+  "task",
+  {
+    id: id(),
+    workspaceId: workspaceId(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => project.id, { onDelete: "cascade" }),
+    statusId: uuid("status_id")
+      .notNull()
+      .references(() => status.id),
+    title: text("title").notNull(),
+    /** Markdown. */
+    description: text("description").default("").notNull(),
+    /** Board Order within the Status. Sorted as plain bytes: see `inOrder`. */
+    boardOrder: text("board_order").notNull(),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("task_projectId_idx").on(table.projectId),
+    index("task_statusId_idx").on(table.statusId),
+    index("task_workspaceId_idx").on(table.workspaceId),
+  ],
+);
+
+/** Every Task Key a Task has had. Old ones still lead to it. */
+export const taskKey = pgTable(
+  "task_key",
+  {
+    workspaceId: workspaceId(),
+    prefix: text("prefix").notNull(),
+    number: integer("number").notNull(),
+    taskId: uuid("task_id")
+      .notNull()
+      .references(() => task.id, { onDelete: "cascade" }),
+    isCurrent: boolean("is_current").default(true).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.workspaceId, table.prefix, table.number] }),
+    index("task_key_taskId_idx").on(table.taskId),
+    uniqueIndex("task_key_current_idx")
+      .on(table.taskId)
+      .where(sql`${table.isCurrent}`),
+  ],
+);
+
+/** Permanent: nothing in the app edits or deletes these. */
+export const activityEntry = pgTable(
+  "activity_entry",
+  {
+    /** Counts up, because entries saved together have the same time. */
+    id: bigint("id", { mode: "number" })
+      .primaryKey()
+      .generatedAlwaysAsIdentity(),
+    taskId: uuid("task_id")
+      .notNull()
+      .references(() => task.id, { onDelete: "cascade" }),
+    /** Empty once their account is deleted. */
+    userId: uuid("user_id").references(() => user.id, { onDelete: "set null" }),
+    field: text("field", { enum: activityFields }).notNull(),
+    oldValue: text("old_value"),
+    newValue: text("new_value"),
+    createdAt: createdAt(),
+  },
+  (table) => [index("activity_entry_taskId_idx").on(table.taskId)],
 );
