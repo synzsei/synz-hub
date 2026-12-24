@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import { Form, Message, SelectField, TextField } from "@/components/form";
+import { Form, TextField } from "@/components/form";
 import { Markdown } from "@/components/markdown";
 import { MarkdownField } from "@/components/markdown-field";
 import { ProjectDot } from "@/components/project/project-color";
+import { TaskFields } from "@/components/task/task-fields";
 import { Button } from "@/components/ui/button";
 import { apiPaths } from "@/lib/api-paths";
 import {
@@ -14,7 +15,7 @@ import {
   TASK_TITLE_MAX_LENGTH,
   taskTitleProblem,
 } from "@/lib/task-rules";
-import { useAction, useChange } from "@/lib/use-change";
+import { useChange } from "@/lib/use-change";
 import { useLive } from "@/lib/use-live";
 import type { Task } from "@/server/data/tasks";
 
@@ -37,7 +38,7 @@ export function TaskView({ linkName, taskKey }: Props) {
         <span>{task.key}</span>
       </p>
       <Title linkName={linkName} taskKey={taskKey} title={task.title} />
-      <StatusChoice linkName={linkName} taskKey={taskKey} task={task} />
+      <TaskFields linkName={linkName} taskKey={taskKey} task={task} />
       <Description
         linkName={linkName}
         taskKey={taskKey}
@@ -84,43 +85,6 @@ function Title({ linkName, taskKey, title }: Props & { title: string }) {
         defaultValue={title}
       />
     </Form>
-  );
-}
-
-function StatusChoice({
-  linkName,
-  taskKey,
-  task: { status, statuses },
-}: Props & { task: Task }) {
-  const { run, pending, outcome } = useAction();
-
-  return (
-    <div className="flex max-w-60 flex-col gap-2" aria-busy={pending}>
-      {outcome?.kind === "error" && (
-        <Message kind="error">{outcome.text}</Message>
-      )}
-      <SelectField
-        label="Status"
-        name="status"
-        value={status.id}
-        onChange={(event) =>
-          run(
-            {
-              method: "PATCH",
-              path: apiPaths.task(linkName, taskKey),
-              fields: { statusId: event.target.value },
-            },
-            "The Status is saved.",
-          )
-        }
-      >
-        {statuses.map(({ id, name }) => (
-          <option key={id} value={id}>
-            {name}
-          </option>
-        ))}
-      </SelectField>
-    </div>
   );
 }
 

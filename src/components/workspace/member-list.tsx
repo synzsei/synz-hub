@@ -6,7 +6,21 @@ import { RoleMenu } from "@/components/workspace/role-menu";
 import { aRole, type Role, roleNames } from "@/lib/permissions";
 import { useAction } from "@/lib/use-change";
 
-type Member = { userId: string; name: string; email: string; role: Role };
+type Member = {
+  userId: string;
+  name: string;
+  email: string;
+  role: Role;
+  openTasks: number;
+};
+
+/** Says what happens to the open Tasks of someone who leaves or is removed. */
+function unassigned(whose: string, count: number) {
+  if (count === 0) return "";
+  return count === 1
+    ? ` ${whose} 1 open Task becomes unassigned.`
+    : ` ${whose} ${count} open Tasks become unassigned.`;
+}
 
 /** The Workspace's Members, with controls for those the viewer can manage. */
 export function MemberList({
@@ -32,7 +46,7 @@ export function MemberList({
         aria-label="Members"
         aria-busy={pending}
       >
-        {members.map(({ userId, name, email, role }) => (
+        {members.map(({ userId, name, email, role, openTasks }) => (
           <li key={userId} className="flex flex-wrap items-center gap-3 py-3">
             <div className="min-w-0 flex-1">
               <p className="font-medium break-words">
@@ -65,7 +79,7 @@ export function MemberList({
             {userId === ownId ? (
               <ConfirmButton
                 title="Leave this Workspace?"
-                description="You'll lose access right away. To come back, you need a new Invitation."
+                description={`You'll lose access right away.${unassigned("Your", openTasks)} To come back, you need a new Invitation.`}
                 confirmLabel="Leave Workspace"
                 onConfirm={() =>
                   run({ method: "DELETE", path: path(userId) }, { goTo: "/" })
@@ -77,7 +91,7 @@ export function MemberList({
               managed.includes(role) && (
                 <ConfirmButton
                   title={`Remove ${name} from this Workspace?`}
-                  description="They'll lose access right away. Their name stays on what they did here, and you can invite them back."
+                  description={`They'll lose access right away.${unassigned("Their", openTasks)} Their name stays on what they did here, and you can invite them back.`}
                   confirmLabel="Remove Member"
                   onConfirm={() =>
                     run(

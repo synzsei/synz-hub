@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 
 import type { Role } from "../../lib/permissions.ts";
@@ -6,6 +6,7 @@ import { member, user } from "../db/auth-schema.ts";
 import { getDatabase } from "../db/index.ts";
 import { checkedRole } from "./input.ts";
 import {
+  byName,
   type Caller,
   changeMembership,
   requireManager,
@@ -13,6 +14,7 @@ import {
   type Transaction,
 } from "./membership.ts";
 import { Refusal } from "./refusal.ts";
+import { countOpenTasks, unassignOpenTasks } from "./tasks.ts";
 
 /** A Member as the others in the Workspace see them. */
 export type Member = {
@@ -20,6 +22,8 @@ export type Member = {
   name: string;
   email: string;
   role: Role;
+  /** How many Tasks are unassigned if they leave or are removed. */
+  openTasks: number;
 };
 
 function membersOf(
@@ -32,11 +36,12 @@ function membersOf(
       name: user.name,
       email: user.email,
       role: member.role,
+      openTasks: countOpenTasks(member.organizationId, member.userId),
     })
     .from(member)
     .innerJoin(user, eq(user.id, member.userId))
     .where(eq(member.organizationId, workspaceId))
-    .orderBy(asc(sql`lower(${user.name})`), asc(user.email));
+    .orderBy(byName, asc(user.email));
 }
 
 /** Everyone in the Workspace, by name. */
@@ -109,7 +114,7 @@ export async function changeRole(
 
 /**
  * Takes a Member out of the Workspace. Callers can always remove themselves,
- * which is how they leave.
+ * which is how they leave. Their open Tasks become unassigned.
  */
 export async function removeMember(
   caller: Caller,
@@ -127,6 +132,8 @@ export async function removeMember(
       "Make someone else an Owner first, or delete the Workspace.",
     );
 
+    // In this order, because it waits for anyone assigning them a Task now.
     await tx.delete(member).where(isMember(workspace.id, target.userId));
+    await unassignOpenTasks(tx, caller, workspace.id, target.userId);
   });
 }

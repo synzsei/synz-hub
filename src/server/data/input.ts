@@ -43,6 +43,12 @@ export function checkedChoice<Choice extends string>(
 export const checkedRole = (input: unknown): Role =>
   checkedChoice(input, roles, "Choose Owner, Admin or Contributor.");
 
+/** Refuses what couldn't be an id. It may still not exist. */
+export function checkedId(input: unknown): string {
+  if (typeof input === "string" && isId(input)) return input.toLowerCase();
+  throw new Refusal("invalid", "The request contains an invalid id.");
+}
+
 /** The database refuses to compare an id with text that couldn't be one. */
 export function isId(value: string): boolean {
   return /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);

@@ -1,5 +1,6 @@
 import { beforeAll, expect, inject, test, vi } from "vitest";
 
+import { listMembers, removeMember } from "@/server/data/members";
 import {
   createTask,
   editTask,
@@ -14,6 +15,7 @@ import {
   newMember,
   newProject,
   newWorkspace,
+  severalTimes,
 } from "../../../tests/workspaces";
 
 beforeAll(() => {
@@ -249,6 +251,176 @@ test.concurrent(
     }
     expect(await getTask(owner, linkName, "WEB-1")).toMatchObject({
       title: "Secret",
+    });
+  },
+);
+
+/** A Project with one Task, and a Contributor to assign it to. */
+async function assignable() {
+  const { owner, linkName, prefix } = await newProject();
+  const sam = await newMember(owner, linkName, "contributor", "Sam");
+  await createTask(owner, linkName, prefix, { title: "One" });
+  const get = () => getTask(owner, linkName, "WEB-1");
+  const statuses = (await get()).statuses;
+  return {
+    owner,
+    sam,
+    linkName,
+    prefix,
+    get,
+    edit: (input: Parameters<typeof editTask>[3]) =>
+      editTask(owner, linkName, "WEB-1", input),
+    status: (name: string) => ({
+      statusId: statuses.find((status) => status.name === name)!.id,
+    }),
+  };
+}
+
+test.concurrent(
+  "a Task gets an Assignee, a Priority and a Due Date, and loses them",
+  async () => {
+    const { owner, sam, linkName, prefix, get, edit } = await assignable();
+    expect(await get()).toMatchObject({
+      assignee: null,
+      priority: "none",
+      dueDate: null,
+      members: [
+        { userId: sam.id, name: "Sam" },
+        { userId: owner.id, name: "Test" },
+      ],
+    });
+
+    const set = {
+      assigneeId: sam.id,
+      priority: "high",
+      dueDate: "2027-01-05",
+    };
+    await edit(set);
+    const assigned = {
+      assignee: { userId: sam.id, name: "Sam" },
+      priority: "high",
+      dueDate: "2027-01-05",
+    };
+    expect(await get()).toMatchObject(assigned);
+    expect((await listTasks(owner, linkName, prefix)).tasks).toMatchObject([
+      assigned,
+    ]);
+    await edit(set);
+    await edit({ assigneeId: null, priority: "none", dueDate: null });
+    expect(await get()).toMatchObject({ assignee: null, dueDate: null });
+
+    const entries = await listActivity(owner, linkName, "WEB-1");
+    expect(
+      entries.map(({ field, oldValue, newValue }) => [
+        field,
+        oldValue,
+        newValue,
+      ]),
+    ).toEqual([
+      ["created", null, null],
+      ["assignee", null, "Sam"],
+      ["priority", "none", "high"],
+      ["due date", null, "2027-01-05"],
+      ["assignee", "Sam", null],
+      ["priority", "high", "none"],
+      ["due date", "2027-01-05", null],
+    ]);
+  },
+);
+
+test.concurrent("only Members can be assigned", async () => {
+  const { owner, sam, linkName, get, edit } = await assignable();
+  const { owner: stranger } = await newWorkspace();
+  await removeMember(owner, linkName, sam.id);
+  for (const wrong of [
+    { assigneeId: stranger.id },
+    { assigneeId: sam.id },
+    { assigneeId: "x" },
+    { assigneeId: 5 },
+    { priority: "High" },
+    { priority: null },
+    { dueDate: "2027-02-30" },
+    { dueDate: "tomorrow" },
+    { dueDate: "" },
+  ]) {
+    await expect(edit(wrong)).rejects.toMatchObject({ reason: "invalid" });
+  }
+  expect(await get()).toMatchObject({ assignee: null, priority: "none" });
+});
+
+test.concurrent(
+  "removing a Member unassigns their open Tasks and says how many beforehand",
+  async () => {
+    const task = await assignable();
+    const { owner, sam, linkName, prefix, status } = task;
+    for (const title of ["Two", "Three", "Four"]) {
+      await createTask(owner, linkName, prefix, { title });
+    }
+    const assignee = { assigneeId: sam.id };
+    await Promise.all([
+      editTask(owner, linkName, "WEB-1", assignee),
+      editTask(owner, linkName, "WEB-2", {
+        ...assignee,
+        ...status("In Review"),
+      }),
+      editTask(owner, linkName, "WEB-3", { ...assignee, ...status("Done") }),
+    ]);
+    const members = await listMembers(owner, linkName);
+    expect(members.map(({ name, openTasks }) => [name, openTasks])).toEqual([
+      ["Sam", 2],
+      ["Test", 0],
+    ]);
+
+    await removeMember(owner, linkName, sam.id);
+    const { tasks } = await listTasks(owner, linkName, prefix);
+    const names = tasks.map(({ key, assignee }) => [key, assignee?.name]);
+    expect(Object.fromEntries(names)).toEqual({
+      "WEB-1": undefined,
+      "WEB-2": undefined,
+      "WEB-3": "Sam",
+      "WEB-4": undefined,
+    });
+    const entries = await listActivity(owner, linkName, "WEB-1");
+    expect(entries.at(-1)).toMatchObject({
+      field: "assignee",
+      oldValue: "Sam",
+      newValue: null,
+      by: { userId: owner.id },
+    });
+
+    // Moving it between finished Statuses keeps the name. Reopening doesn't.
+    await editTask(owner, linkName, "WEB-3", status("Canceled"));
+    expect(await getTask(owner, linkName, "WEB-3")).toMatchObject({
+      assignee: { name: "Sam" },
+    });
+    await editTask(owner, linkName, "WEB-3", status("Todo"));
+    expect(await getTask(owner, linkName, "WEB-3")).toMatchObject({
+      assignee: null,
+    });
+    const reopened = await listActivity(owner, linkName, "WEB-3");
+    expect(reopened.slice(-2)).toMatchObject([
+      { field: "status", oldValue: "Canceled", newValue: "Todo" },
+      { field: "assignee", oldValue: "Sam", newValue: null },
+    ]);
+  },
+);
+
+test.concurrent.each(["assigning", "reopening"])(
+  "%s a Task while its Member is being removed never leaves it with them",
+  async (how) => {
+    await severalTimes(async () => {
+      const { owner, sam, linkName, get, edit, status } = await assignable();
+      const isReopened = how === "reopening";
+      if (isReopened) await edit({ assigneeId: sam.id, ...status("Done") });
+
+      await Promise.allSettled([
+        edit(isReopened ? status("Todo") : { assigneeId: sam.id }),
+        removeMember(owner, linkName, sam.id),
+      ]);
+      expect(await get()).toMatchObject({
+        status: { name: "Todo" },
+        assignee: null,
+      });
     });
   },
 );

@@ -1,4 +1,4 @@
-import { and, eq, type SQL } from "drizzle-orm";
+import { and, asc, eq, sql, type SQL } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 
 import {
@@ -9,7 +9,7 @@ import {
   type Role,
 } from "../../lib/permissions.ts";
 import { isLinkName } from "../../lib/workspace-rules.ts";
-import { member, organization } from "../db/auth-schema.ts";
+import { member, organization, user } from "../db/auth-schema.ts";
 import { getDatabase } from "../db/index.ts";
 import { Refusal } from "./refusal.ts";
 
@@ -28,6 +28,44 @@ export type Workspace = {
   linkName: string;
   role: Role;
 };
+
+/** A User as others in the Workspace see them next to their work. */
+export type Person = { userId: string; name: string };
+
+/** The Workspace's current Members, by name. */
+export function peopleIn(
+  workspaceId: string,
+  db: NodePgDatabase | Transaction = getDatabase(),
+): Promise<Person[]> {
+  return db
+    .select({ userId: user.id, name: user.name })
+    .from(member)
+    .innerJoin(user, eq(user.id, member.userId))
+    .where(eq(member.organizationId, workspaceId))
+    .orderBy(byName, asc(user.email));
+}
+
+/** Small and capital letters are the same when sorting people by name. */
+export const byName = sql`lower(${user.name})`;
+
+/**
+ * Whether someone is a Member now. If so, they can't be removed until this
+ * transaction is over, so whatever it gives them can't be left behind.
+ */
+export async function keepMember(
+  tx: Transaction,
+  workspaceId: string,
+  userId: string,
+): Promise<boolean> {
+  const found = await tx
+    .select({ id: member.id })
+    .from(member)
+    .where(
+      and(eq(member.organizationId, workspaceId), eq(member.userId, userId)),
+    )
+    .for("key share");
+  return found.length > 0;
+}
 
 /** Selects from the Workspaces the caller belongs to, never any others. */
 export function workspacesOf(

@@ -32,9 +32,27 @@ test.concurrent("any Member sees every Member, by name", async () => {
   const adam = await newMember(owner, linkName, "admin", "adam");
 
   expect(await listMembers(zoe, linkName)).toEqual([
-    { userId: adam.id, name: "adam", email: adam.email, role: "admin" },
-    { userId: owner.id, name: "Test", email: owner.email, role: "owner" },
-    { userId: zoe.id, name: "Zoe", email: zoe.email, role: "contributor" },
+    {
+      userId: adam.id,
+      name: "adam",
+      email: adam.email,
+      role: "admin",
+      openTasks: 0,
+    },
+    {
+      userId: owner.id,
+      name: "Test",
+      email: owner.email,
+      role: "owner",
+      openTasks: 0,
+    },
+    {
+      userId: zoe.id,
+      name: "Zoe",
+      email: zoe.email,
+      role: "contributor",
+      openTasks: 0,
+    },
   ]);
 });
 
