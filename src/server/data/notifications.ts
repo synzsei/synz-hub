@@ -3,7 +3,7 @@ import { and, count, desc, eq, isNull, lte } from "drizzle-orm";
 import type { NotificationReason } from "../../lib/notification-rules.ts";
 import { user } from "../db/auth-schema.ts";
 import { getDatabase } from "../db/index.ts";
-import { notification, task, taskKey } from "../db/schema.ts";
+import { notification, project, task, taskKey } from "../db/schema.ts";
 import {
   type Caller,
   keepMember,
@@ -13,7 +13,7 @@ import {
   type Workspace,
 } from "./membership.ts";
 import { Refusal } from "./refusal.ts";
-import { currentKey, isCurrentKey } from "./task-changes.ts";
+import { currentKey, isCurrentKey, isTaskKept } from "./task-changes.ts";
 
 export type Notification = {
   id: number;
@@ -77,9 +77,10 @@ export async function listNotifications(
     })
     .from(notification)
     .innerJoin(task, eq(task.id, notification.taskId))
+    .innerJoin(project, eq(project.id, task.projectId))
     .innerJoin(taskKey, isCurrentKey)
     .leftJoin(user, eq(user.id, notification.actorId))
-    .where(inboxOf(caller, workspace))
+    .where(and(inboxOf(caller, workspace), isTaskKept))
     .orderBy(desc(notification.id))
     .limit(INBOX_LENGTH);
   return rows.map(({ at, readAt, ...row }) => ({
@@ -97,7 +98,11 @@ export async function countUnread(
   const [{ unread }] = await getDatabase()
     .select({ unread: count() })
     .from(notification)
-    .where(and(inboxOf(caller, workspace), isNull(notification.readAt)));
+    .innerJoin(task, eq(task.id, notification.taskId))
+    .innerJoin(project, eq(project.id, task.projectId))
+    .where(
+      and(inboxOf(caller, workspace), isNull(notification.readAt), isTaskKept),
+    );
   return unread;
 }
 

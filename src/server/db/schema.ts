@@ -60,6 +60,10 @@ const tsvector = customType<{ data: string }>({ dataType: () => "tsvector" });
 const wordsOf = (column: string) =>
   `to_tsvector('simple', translate(${column}, ${quoted(SEPARATORS)}, ${quoted(" ".repeat(SEPARATORS.length))}))`;
 const quoted = (text: string) => `'${text.replaceAll("'", "''")}'`;
+/** Since when something is in the Trash, if it is, and who put it there. */
+const trashedAt = () => timestamp("trashed_at", { withTimezone: true });
+const trashedById = () =>
+  uuid("trashed_by_id").references(() => user.id, { onDelete: "set null" });
 const createdAt = () =>
   timestamp("created_at", { withTimezone: true }).defaultNow().notNull();
 
@@ -88,6 +92,9 @@ export const project = pgTable(
     createdAt: createdAt(),
     /** Set while it's Archived. */
     archivedAt: timestamp("archived_at", { withTimezone: true }),
+    /** Its Tasks go with it, without being marked themselves. */
+    trashedAt: trashedAt(),
+    trashedById: trashedById(),
   },
   (table) => [
     uniqueIndex("project_workspaceId_prefix_idx").on(
@@ -139,6 +146,13 @@ export const task = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
+    trashedAt: trashedAt(),
+    trashedById: trashedById(),
+    /**
+     * The category of its Status, if that Status was deleted while the Task was
+     * in the Trash. It decides where a restored Task goes.
+     */
+    lostCategory: text("lost_category", { enum: statusCategories }),
     /** Kept up to date by the database. A match in the title counts more. */
     search: tsvector("search").generatedAlwaysAs(
       sql.raw(

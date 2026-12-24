@@ -1,4 +1,4 @@
-import { asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
 
 import {
   STATUSES_MAX,
@@ -21,10 +21,9 @@ import { requireProject, type Status, statusesOf } from "./projects.ts";
 import { Refusal } from "./refusal.ts";
 import {
   boardOrder,
-  bottomOf,
   dropFormerMembers,
+  moveToBottom,
   lockProject,
-  record,
 } from "./task-changes.ts";
 
 /** Runs a change to a Project's Statuses while nobody else changes its Tasks. */
@@ -184,7 +183,7 @@ export async function deleteStatus(
       const moved = await tx
         .select({ id: task.id })
         .from(task)
-        .where(eq(task.statusId, id))
+        .where(and(eq(task.statusId, id), isNull(task.trashedAt)))
         .orderBy(asc(boardOrder), asc(task.id));
       if (moved.length > 0) {
         const to = others.find((status) => status.id === input.moveTo);
@@ -194,30 +193,23 @@ export async function deleteStatus(
             `Choose where the Tasks in ${deleted.name} should go.`,
           );
         }
-        const places = await bottomOf(tx, to.id, moved.length);
-        const taskIds = moved.map(({ id }) => id);
-        await tx.execute(sql`
-          update ${task} set
-            status_id = ${to.id}, board_order = moved.place, updated_at = now()
-          from unnest(
-            ${sql.param(taskIds)}::uuid[], ${sql.param(places)}::text[]
-          ) as moved(id, place)
-          where ${task.id} = moved.id
-        `);
-        await record(
-          tx,
-          caller,
-          taskIds.map((taskId) => ({
-            taskId,
-            field: "status",
-            oldValue: deleted.name,
-            newValue: to.name,
-          })),
-        );
+        await moveToBottom(tx, caller, moved, deleted, to);
         if (isOpen(to.category) && !isOpen(deleted.category)) {
           await dropFormerMembers(tx, caller, workspaceId, to.id);
         }
       }
+      // Tasks in the Trash can wait anywhere, but keep in mind where they were.
+      const similar = others.find(
+        ({ category }) => category === deleted.category,
+      )!;
+      const trashed = await tx
+        .update(task)
+        .set({
+          lostCategory: sql`coalesce(${task.lostCategory}, ${deleted.category})`,
+        })
+        .where(eq(task.statusId, id))
+        .returning({ id: task.id });
+      await moveToBottom(tx, caller, trashed, deleted, similar);
       await tx.delete(status).where(eq(status.id, id));
     },
   );

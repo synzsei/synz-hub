@@ -1,18 +1,28 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+
+import { ConfirmButton } from "@/components/confirm-button";
 import { Message } from "@/components/form";
 import { ArchiveNotice } from "@/components/project/archive-notice";
 import { EditProjectForm } from "@/components/project/edit-project-form";
 import { BackToProject } from "@/components/project/project-heading";
 import { StatusEditor } from "@/components/project/status-editor";
 import { Button } from "@/components/ui/button";
+import { apiPaths } from "@/lib/api-paths";
+import { can } from "@/lib/permissions";
+import { TRASH_DAYS } from "@/lib/trash-rules";
 import { useArchive } from "@/lib/use-archive";
+import { useInstantChange } from "@/lib/use-change";
+import { useLive } from "@/lib/use-live";
 import { useProject } from "@/lib/use-project";
+import type { OpenWorkspace } from "@/server/data/workspaces";
 
 type Props = { linkName: string; prefix: string };
 
 export function ProjectSettings({ linkName, prefix }: Props) {
   const { isArchived } = useProject(linkName, prefix);
+  const { role } = useLive<OpenWorkspace>(apiPaths.workspace(linkName));
 
   return (
     <>
@@ -36,6 +46,9 @@ export function ProjectSettings({ linkName, prefix }: Props) {
           <StatusEditor linkName={linkName} prefix={prefix} />
           <ArchiveSection linkName={linkName} prefix={prefix} />
         </>
+      )}
+      {can(role, "trash projects") && (
+        <TrashSection linkName={linkName} prefix={prefix} />
       )}
       <BackToProject linkName={linkName} prefix={prefix} />
     </>
@@ -62,6 +75,41 @@ function ArchiveSection({ linkName, prefix }: Props) {
       >
         Archive Project
       </Button>
+    </>
+  );
+}
+
+function TrashSection({ linkName, prefix }: Props) {
+  const router = useRouter();
+  const { name } = useProject(linkName, prefix);
+  const { change, outcome } = useInstantChange();
+
+  return (
+    <>
+      <h2 className="text-lg font-semibold tracking-tight">
+        Delete this Project
+      </h2>
+      <p className="text-muted-foreground">
+        It goes to the Trash with all its Tasks. Admins and Owners can restore
+        it for {TRASH_DAYS} days. After that it&apos;s gone for good.
+      </p>
+      {outcome && <Message {...outcome} />}
+      <div>
+        <ConfirmButton
+          title={`Move ${name} to the Trash?`}
+          description="It disappears for everyone in this Workspace, with all its Tasks, until someone restores it."
+          confirmLabel="Move to Trash"
+          onConfirm={() =>
+            void change({
+              method: "DELETE",
+              path: apiPaths.project(linkName, prefix),
+              leave: () => router.replace(`/${linkName}`),
+            })
+          }
+        >
+          Move Project to Trash
+        </ConfirmButton>
+      </div>
     </>
   );
 }
