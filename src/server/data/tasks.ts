@@ -37,8 +37,11 @@ import { Refusal } from "./refusal.ts";
 import {
   boardOrder,
   bottomOf,
+  currentKey,
   type Entry,
+  isCurrentKey,
   lockProject,
+  placeBetween,
   record,
 } from "./task-changes.ts";
 
@@ -87,10 +90,6 @@ export type ActivityEntry = {
   by: Person | null;
   at: string;
 };
-
-/** The current Task Key, to select from a query joined with `task_key`. */
-const currentKey = sql<string>`${taskKey.prefix} || '-' || ${taskKey.number}`;
-const isCurrentKey = and(eq(taskKey.taskId, task.id), taskKey.isCurrent);
 
 /** Finds a Task of this Workspace by any key it has had, or refuses. */
 async function requireTask(
@@ -275,7 +274,17 @@ type TaskInput = {
   assigneeId?: unknown;
   priority?: unknown;
   dueDate?: unknown;
+  /** Between which Tasks it goes in its Status, by their keys. See `Place`. */
+  above?: unknown;
+  below?: unknown;
 };
+
+/** A neighbour's Task Key, or null. One that doesn't exist is no problem. */
+function checkedKey(input: unknown): string | null {
+  if (input === null || input === undefined) return null;
+  if (typeof input === "string" && parseTaskKey(input)) return input;
+  throw new Refusal("invalid", "The request contains an invalid Task Key.");
+}
 
 /** Changes the fields that are sent, and leaves the others alone. */
 export async function editTask(
@@ -321,13 +330,21 @@ export async function editTask(
       if (chosen !== from) {
         to = chosen;
         changes.statusId = to.id;
-        [changes.boardOrder] = await bottomOf(tx, to.id);
         entries.push({
           field: "status",
           oldValue: from.name,
           newValue: to.name,
         });
       }
+    }
+
+    if ("above" in input || "below" in input) {
+      changes.boardOrder = await placeBetween(tx, to.id, before.id, {
+        above: checkedKey(input.above),
+        below: checkedKey(input.below),
+      });
+    } else if (to !== from) {
+      [changes.boardOrder] = await bottomOf(tx, to.id);
     }
 
     let assigneeId = before.assigneeId;
@@ -378,11 +395,10 @@ export async function editTask(
       }
     }
 
-    if (entries.length === 0) return;
-    await tx
-      .update(task)
-      .set({ ...changes, updatedAt: new Date() })
-      .where(eq(task.id, before.id));
+    if (Object.keys(changes).length === 0) return;
+    // Board Order is about the board, so on its own it's no change to the Task.
+    if (entries.length > 0) changes.updatedAt = new Date();
+    await tx.update(task).set(changes).where(eq(task.id, before.id));
     await record(
       tx,
       caller,

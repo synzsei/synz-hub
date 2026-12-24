@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { apiPaths } from "@/lib/api-paths";
 import { dayProblem } from "@/lib/days";
 import { priorities, priorityNames } from "@/lib/task-rules";
-import { NO_CONNECTION, useChange } from "@/lib/use-change";
+import { useChange } from "@/lib/use-change";
 import type { Task } from "@/server/data/tasks";
 
 /** The fields of a Task that are saved as soon as something is chosen. */
@@ -27,7 +27,7 @@ export function TaskFields({
   // The next field can be chosen while the one before is still being saved.
   async function save(fields: object, name: string) {
     setOutcome(undefined);
-    const problem = await change(fields).catch(() => NO_CONNECTION);
+    const problem = await change(fields);
     setOutcome(
       problem
         ? { kind: "error", children: problem }

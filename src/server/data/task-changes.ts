@@ -1,9 +1,10 @@
-import { and, type Column, desc, eq, inArray, sql } from "drizzle-orm";
-import { generateNKeysBetween } from "fractional-indexing";
+import { and, asc, type Column, desc, eq, inArray, ne, sql } from "drizzle-orm";
+import { generateKeyBetween, generateNKeysBetween } from "fractional-indexing";
 
+import { positionOf } from "../../lib/board.ts";
 import { statusCategories } from "../../lib/project-rules.ts";
 import { type ActivityField, isOpen } from "../../lib/task-rules.ts";
-import { activityEntry, project, status, task } from "../db/schema.ts";
+import { activityEntry, project, status, task, taskKey } from "../db/schema.ts";
 import { type Caller, keepMember, type Transaction } from "./membership.ts";
 
 // What changes to Tasks are made of. Each runs in the transaction of the change
@@ -15,6 +16,10 @@ import { type Caller, keepMember, type Transaction } from "./membership.ts";
  */
 export const boardOrder = sql`${task.boardOrder} collate "C"`;
 
+/** The current Task Key, to select from a query joined with `task_key`. */
+export const currentKey = sql<string>`${taskKey.prefix} || '-' || ${taskKey.number}`;
+export const isCurrentKey = and(eq(taskKey.taskId, task.id), taskKey.isCurrent);
+
 /**
  * Waits for other changes to a Project's Tasks and Statuses, then keeps them
  * waiting. Without it, two Tasks could get the same place in Board Order.
@@ -25,6 +30,30 @@ export async function lockProject(tx: Transaction, projectId: string) {
     .from(project)
     .where(eq(project.id, projectId))
     .for("no key update");
+}
+
+/** A place in Board Order between two Tasks in the Status. */
+export async function placeBetween(
+  tx: Transaction,
+  statusId: string,
+  /** The Task that moves, which doesn't count if it's there already. */
+  taskId: string,
+  between: { above: string | null; below: string | null },
+): Promise<string> {
+  const others = await tx
+    .select({ key: currentKey, boardOrder: task.boardOrder })
+    .from(task)
+    .innerJoin(taskKey, isCurrentKey)
+    .where(and(eq(task.statusId, statusId), ne(task.id, taskId)))
+    .orderBy(asc(boardOrder), asc(task.id));
+  const position = positionOf(
+    others.map(({ key }) => key),
+    between,
+  );
+  return generateKeyBetween(
+    others[position - 1]?.boardOrder ?? null,
+    others[position]?.boardOrder ?? null,
+  );
 }
 
 /** Places in Board Order below everything else in the Status, from the top. */

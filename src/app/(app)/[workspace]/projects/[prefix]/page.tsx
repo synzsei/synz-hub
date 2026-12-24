@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { cookies, headers } from "next/headers";
 import Link from "next/link";
 
 import { LiveData } from "@/components/live-data";
 import { ProjectDot } from "@/components/project/project-color";
 import { CreateTaskForm } from "@/components/task/create-task-form";
-import { TaskList } from "@/components/task/task-list";
+import { ProjectTasks } from "@/components/task/project-tasks";
+import { PROJECT_VIEW_COOKIE, projectView } from "@/lib/project-view";
 import { apiPaths } from "@/lib/api-paths";
 import { requireUser } from "@/server/auth/session";
 import { listTasks } from "@/server/data/tasks";
@@ -50,7 +52,14 @@ export default async function ProjectPage({ params }: Props) {
           ),
         }}
       >
-        <TaskList linkName={workspace} prefix={prefix} />
+        <ProjectTasks
+          linkName={workspace}
+          prefix={prefix}
+          initialView={projectView(
+            (await cookies()).get(PROJECT_VIEW_COOKIE)?.value,
+            (await headers()).get("user-agent"),
+          )}
+        />
       </LiveData>
     </>
   );
