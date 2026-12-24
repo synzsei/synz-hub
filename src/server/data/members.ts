@@ -14,7 +14,7 @@ import {
   type Transaction,
 } from "./membership.ts";
 import { Refusal } from "./refusal.ts";
-import { countOpenTasks, unassignOpenTasks } from "./tasks.ts";
+import { countOpenTasks, unassignOpenTasks } from "./task-changes.ts";
 
 /** A Member as the others in the Workspace see them. */
 export type Member = {

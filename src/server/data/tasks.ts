@@ -1,9 +1,7 @@
-import { and, asc, type Column, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
-import { generateKeyBetween } from "fractional-indexing";
 
 import { dayProblem } from "../../lib/days.ts";
-import { statusCategories } from "../../lib/project-rules.ts";
 import {
   type ActivityField,
   DELETED_USER,
@@ -17,7 +15,7 @@ import {
 } from "../../lib/task-rules.ts";
 import { user } from "../db/auth-schema.ts";
 import { getDatabase } from "../db/index.ts";
-import { activityEntry, project, status, task, taskKey } from "../db/schema.ts";
+import { activityEntry, project, task, taskKey } from "../db/schema.ts";
 import { checked, checkedChoice, checkedId, checkedText } from "./input.ts";
 import {
   type Caller,
@@ -36,6 +34,13 @@ import {
   statusesOf,
 } from "./projects.ts";
 import { Refusal } from "./refusal.ts";
+import {
+  boardOrder,
+  bottomOf,
+  type Entry,
+  lockProject,
+  record,
+} from "./task-changes.ts";
 
 /** What a list of Tasks shows. */
 export type TaskSummary = {
@@ -83,12 +88,6 @@ export type ActivityEntry = {
   at: string;
 };
 
-/**
- * Board Order. The keys must be compared as plain bytes, and databases differ
- * in how they sort text by default.
- */
-const boardOrder = sql`${task.boardOrder} collate "C"`;
-
 /** The current Task Key, to select from a query joined with `task_key`. */
 const currentKey = sql<string>`${taskKey.prefix} || '-' || ${taskKey.number}`;
 const isCurrentKey = and(eq(taskKey.taskId, task.id), taskKey.isCurrent);
@@ -128,60 +127,8 @@ async function requireTask(
 
 type TaskRow = Awaited<ReturnType<typeof requireTask>>;
 
-/**
- * Waits for other changes to a Project's Tasks and Statuses, then keeps them
- * waiting. Without it, two Tasks could get the same place in Board Order.
- */
-async function lockProject(tx: Transaction, projectId: string) {
-  await tx
-    .select({ id: project.id })
-    .from(project)
-    .where(eq(project.id, projectId))
-    .for("no key update");
-}
-
 /** The person a Task is assigned to, to select from a query left-joined with `user`. */
 const assignee = { userId: user.id, name: user.name };
-
-/** Whether a Task is under a Status that means it isn't finished. */
-const isOpenTask = sql`${task.statusId} in (
-  select ${status.id} from ${status}
-  where ${inArray(status.category, statusCategories.filter(isOpen))}
-)`;
-
-/** Counts someone's open Tasks, for use inside a query about Members. */
-export const countOpenTasks = (workspaceId: Column, userId: Column) =>
-  sql<number>`(
-    select count(*)::int from ${task}
-    where ${eq(task.workspaceId, workspaceId)}
-      and ${eq(task.assigneeId, userId)}
-      and ${isOpenTask}
-  )`;
-
-/** Takes a Former Member's open Tasks from them. Finished ones keep the name. */
-export async function unassignOpenTasks(
-  tx: Transaction,
-  caller: Caller,
-  workspaceId: string,
-  userId: string,
-): Promise<void> {
-  const unassigned = await tx
-    .update(task)
-    .set({ assigneeId: null, updatedAt: new Date() })
-    .where(
-      and(
-        eq(task.workspaceId, workspaceId),
-        eq(task.assigneeId, userId),
-        isOpenTask,
-      ),
-    )
-    .returning({ id: task.id });
-  for (const { id } of unassigned) {
-    await record(tx, caller, id, [
-      { field: "assignee", oldValue: userId, newValue: null },
-    ]);
-  }
-}
 
 /** Runs a change to a Task while nobody else changes its Project's Tasks. */
 async function changeTask(
@@ -208,36 +155,6 @@ async function changeTask(
       found = now;
     }
   });
-}
-
-/** A place in Board Order below everything else in the Status. */
-async function bottomOf(tx: Transaction, statusId: string): Promise<string> {
-  const [last] = await tx
-    .select({ boardOrder: task.boardOrder })
-    .from(task)
-    .where(eq(task.statusId, statusId))
-    .orderBy(desc(boardOrder))
-    .limit(1);
-  return generateKeyBetween(last?.boardOrder ?? null, null);
-}
-
-type Entry = {
-  field: ActivityField;
-  oldValue?: string | null;
-  newValue?: string | null;
-};
-
-/** Always in the same transaction as the change, so neither exists alone. */
-async function record(
-  tx: Transaction,
-  caller: Caller,
-  taskId: string,
-  entries: Entry[],
-) {
-  if (entries.length === 0) return;
-  await tx
-    .insert(activityEntry)
-    .values(entries.map((entry) => ({ ...entry, taskId, userId: caller.id })));
 }
 
 /** A Project's Tasks and the Statuses they're under. */
@@ -300,13 +217,13 @@ export async function createTask(
         statusId,
         title,
         description,
-        boardOrder: await bottomOf(tx, statusId),
+        boardOrder: (await bottomOf(tx, statusId))[0],
       })
       .returning({ id: task.id });
     await tx
       .insert(taskKey)
       .values({ workspaceId: workspace.id, prefix, number, taskId });
-    await record(tx, caller, taskId, [{ field: "created" }]);
+    await record(tx, caller, [{ taskId, field: "created" }]);
     return { key: formatTaskKey({ prefix, number }) };
   });
 }
@@ -396,7 +313,7 @@ export async function editTask(
       if (chosen !== from) {
         to = chosen;
         changes.statusId = to.id;
-        changes.boardOrder = await bottomOf(tx, to.id);
+        [changes.boardOrder] = await bottomOf(tx, to.id);
         entries.push({
           field: "status",
           oldValue: from.name,
@@ -458,7 +375,11 @@ export async function editTask(
       .update(task)
       .set({ ...changes, updatedAt: new Date() })
       .where(eq(task.id, before.id));
-    await record(tx, caller, before.id, entries);
+    await record(
+      tx,
+      caller,
+      entries.map((entry) => ({ ...entry, taskId: before.id })),
+    );
   });
 }
 
