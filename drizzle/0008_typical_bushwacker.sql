@@ -1,0 +1,4 @@
+ALTER TABLE "comment" ADD COLUMN "search" "tsvector" GENERATED ALWAYS AS (to_tsvector('simple', translate(text, '!"#$%&''()*+,-./:;<=>?@[\]^_`{|}~', '                                '))) STORED;--> statement-breakpoint
+ALTER TABLE "task" ADD COLUMN "search" "tsvector" GENERATED ALWAYS AS (setweight(to_tsvector('simple', translate(title, '!"#$%&''()*+,-./:;<=>?@[\]^_`{|}~', '                                ')), 'A') || setweight(to_tsvector('simple', translate(description, '!"#$%&''()*+,-./:;<=>?@[\]^_`{|}~', '                                ')), 'B')) STORED;--> statement-breakpoint
+CREATE INDEX "comment_search_idx" ON "comment" USING gin ("search");--> statement-breakpoint
+CREATE INDEX "task_search_idx" ON "task" USING gin ("search");

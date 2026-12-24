@@ -57,6 +57,13 @@
       "when": 1798045831893,
       "tag": "0007_lush_bulldozer",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798046745013,
+      "tag": "0008_typical_bushwacker",
+      "breakpoints": true
     }
   ]
 }

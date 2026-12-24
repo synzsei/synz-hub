@@ -3,6 +3,7 @@ import {
   bigint,
   boolean,
   check,
+  customType,
   date,
   index,
   integer,
@@ -16,6 +17,7 @@ import {
 
 import { projectColors, statusCategories } from "../../lib/project-rules.ts";
 import { notificationReasons } from "../../lib/notification-rules.ts";
+import { SEPARATORS } from "../../lib/search-words.ts";
 import { activityFields, priorities } from "../../lib/task-rules.ts";
 import { organization, user } from "./auth-schema.ts";
 
@@ -52,6 +54,12 @@ const workspaceId = () =>
   uuid("workspace_id")
     .notNull()
     .references(() => organization.id, { onDelete: "cascade" });
+/** For full-text search, which Drizzle has no type for. */
+const tsvector = customType<{ data: string }>({ dataType: () => "tsvector" });
+/** The words of a text. "simple" works the same for every language. */
+const wordsOf = (column: string) =>
+  `to_tsvector('simple', translate(${column}, ${quoted(SEPARATORS)}, ${quoted(" ".repeat(SEPARATORS.length))}))`;
+const quoted = (text: string) => `'${text.replaceAll("'", "''")}'`;
 const createdAt = () =>
   timestamp("created_at", { withTimezone: true }).defaultNow().notNull();
 
@@ -129,8 +137,15 @@ export const task = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
+    /** Kept up to date by the database. A match in the title counts more. */
+    search: tsvector("search").generatedAlwaysAs(
+      sql.raw(
+        `setweight(${wordsOf("title")}, 'A') || setweight(${wordsOf("description")}, 'B')`,
+      ),
+    ),
   },
   (table) => [
+    index("task_search_idx").using("gin", table.search),
     index("task_projectId_idx").on(table.projectId),
     index("task_statusId_idx").on(table.statusId),
     index("task_workspaceId_idx").on(table.workspaceId),
@@ -196,8 +211,13 @@ export const comment = pgTable(
     createdAt: createdAt(),
     /** Empty if it was never edited. */
     editedAt: timestamp("edited_at", { withTimezone: true }),
+    /** Kept up to date by the database. */
+    search: tsvector("search").generatedAlwaysAs(sql.raw(wordsOf("text"))),
   },
-  (table) => [index("comment_taskId_idx").on(table.taskId)],
+  (table) => [
+    index("comment_taskId_idx").on(table.taskId),
+    index("comment_search_idx").using("gin", table.search),
+  ],
 );
 
 /** Only their recipient ever sees these. */

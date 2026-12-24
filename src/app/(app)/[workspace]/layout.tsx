@@ -6,6 +6,7 @@ import { LiveStatus } from "@/components/live-status";
 import { ProjectLinks } from "@/components/project/project-links";
 import { RememberWorkspace } from "@/components/workspace/gone-workspace";
 import { InboxLink } from "@/components/workspace/inbox-link";
+import { Search } from "@/components/workspace/search";
 import { WorkspaceSwitcher } from "@/components/workspace/workspace-switcher";
 import { apiPaths } from "@/lib/api-paths";
 import { requireUser } from "@/server/auth/session";
@@ -61,6 +62,7 @@ async function Header({ params }: Pick<LayoutProps<"/[workspace]">, "params">) {
           linkName={current.linkName}
           workspaces={workspaces.map(choice)}
         />
+        <Search linkName={current.linkName} />
         <LiveStatus />
         <nav className="ml-auto flex shrink-0 gap-4">
           <Link className="underline" href={`/${current.linkName}/my-tasks`}>
