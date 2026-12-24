@@ -43,6 +43,35 @@ export const environment = pgTable(
   ],
 );
 
+/**
+ * One row for each email with an Invitation, so nobody can send too many. They
+ * outlast the Workspace, or deleting it would allow as many again. Deleted
+ * after a day.
+ */
+export const sentInvitation = pgTable(
+  "sent_invitation",
+  {
+    id: uuid("id")
+      .default(sql`pg_catalog.gen_random_uuid()`)
+      .primaryKey(),
+    senderId: uuid("sender_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    workspaceId: uuid("workspace_id").references(() => organization.id, {
+      onDelete: "set null",
+    }),
+    /** A hash of the address, because the Invitation may be gone by then. */
+    recipient: text("recipient").notNull(),
+    sentAt: timestamp("sent_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("sent_invitation_senderId_idx").on(table.senderId),
+    index("sent_invitation_workspaceId_idx").on(table.workspaceId),
+    index("sent_invitation_recipient_idx").on(table.recipient),
+    index("sent_invitation_sentAt_idx").on(table.sentAt),
+  ],
+);
+
 // Everything below belongs to a Workspace and is deleted with it, through "on
 // delete cascade". A test fails if a new table isn't.
 

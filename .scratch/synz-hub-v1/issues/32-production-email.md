@@ -13,8 +13,12 @@ Must be done before inviting anyone. It can happen any time after ticket 08.
 - [ ] Production sends verification, password reset and Invitation emails from that domain
 - [ ] All three arrive in a Gmail inbox, not in spam
 - [ ] Failed sends are visible to whoever runs the app
-- [ ] One Workspace or User can't use Invitations to send lots of unwanted email
+- [x] One Workspace or User can't use Invitations to send lots of unwanted email
 
 ## Notes
 
 - Until a domain is verified, Resend only delivers to the address of its own account holder.
+
+## Comments
+
+2026-12-24: Built the limits: 30 emails with Invitations in 24 hours for each User and for each Workspace, and 3 to the same address. The numbers are in `src/lib/invitation-rules.ts`. The rest needs the Resend account and the domain. A failed send is already in Vercel's logs ("Couldn't send an Invitation"), but nobody is told until ticket 31.

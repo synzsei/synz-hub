@@ -21,6 +21,7 @@ import { getDatabase } from "../db/index.ts";
 import { task } from "../db/schema.ts";
 import { type Caller, lockWorkspace, type Transaction } from "./membership.ts";
 import { Refusal } from "./refusal.ts";
+import { forgetRecipient } from "./sent-invitations.ts";
 
 type Place = { name: string; linkName: string };
 
@@ -134,6 +135,7 @@ async function tryToDelete(
   await tx
     .delete(invitation)
     .where(eq(sql`lower(${invitation.email})`, email.toLowerCase()));
+  await forgetRecipient(tx, email);
   await tx
     .delete(verification)
     .where(

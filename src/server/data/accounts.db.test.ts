@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { eq, getTableName, is, sql, Table } from "drizzle-orm";
 import { beforeAll, expect, inject, test, vi } from "vitest";
 
@@ -116,7 +118,8 @@ test.concurrent("no table keeps their name or email", async () => {
 
   await deleteAccount(zoe);
 
-  for (const words of [name, zoe.email, token]) {
+  const hash = createHash("sha256").update(zoe.email).digest("hex");
+  for (const words of [name, zoe.email, token, hash]) {
     expect(await tablesWith(words)).toEqual([]);
   }
 });

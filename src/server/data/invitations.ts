@@ -17,6 +17,7 @@ import {
   type Transaction,
 } from "./membership.ts";
 import { Refusal } from "./refusal.ts";
+import { countEmail } from "./sent-invitations.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
 const newExpiry = () => new Date(Date.now() + INVITATION_DAYS * DAY);
@@ -148,7 +149,9 @@ export async function invite(
           expiresAt: newExpiry(),
         })
         .returning({ id: invitation.id });
-      return (await findInvitation(id, tx))!;
+      const created = (await findInvitation(id, tx))!;
+      await countEmail(tx, caller, created);
+      return created;
     },
   );
   await sendInvitation(created);
@@ -160,6 +163,7 @@ function changeInvitation(
   linkName: string,
   id: string,
   change: Partial<typeof invitation.$inferInsert>,
+  alsoDo?: (tx: Transaction, found: Invitation) => Promise<void>,
 ): Promise<Invitation> {
   return changeMembership(caller, linkName, async (tx, workspace) => {
     requireManager(workspace.role);
@@ -169,6 +173,7 @@ function changeInvitation(
     }
     requireManager(workspace.role, found.role);
     await tx.update(invitation).set(change).where(eq(invitation.id, id));
+    await alsoDo?.(tx, found);
     return found;
   });
 }
@@ -180,7 +185,13 @@ export async function resendInvitation(
   id: string,
 ): Promise<void> {
   await sendInvitation(
-    await changeInvitation(caller, linkName, id, { expiresAt: newExpiry() }),
+    await changeInvitation(
+      caller,
+      linkName,
+      id,
+      { expiresAt: newExpiry() },
+      (tx, found) => countEmail(tx, caller, found),
+    ),
   );
 }
 
