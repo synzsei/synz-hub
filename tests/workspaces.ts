@@ -5,6 +5,7 @@ import type { Role } from "@/lib/permissions";
 import { requireMember } from "@/server/data/membership";
 import { Refusal } from "@/server/data/refusal";
 import { createProject } from "@/server/data/projects";
+import { listTimeline } from "@/server/data/timeline";
 import { createWorkspace } from "@/server/data/workspaces";
 import { getDatabase } from "@/server/db";
 import { member, user } from "@/server/db/auth-schema";
@@ -83,3 +84,7 @@ export async function newProject() {
   });
   return { ...workspace, prefix: "WEB" };
 }
+
+/** A Task's Activity Entries, without the Comments. */
+export const listActivity = async (...task: Parameters<typeof listTimeline>) =>
+  (await listTimeline(...task)).filter((item) => item.kind === "activity");

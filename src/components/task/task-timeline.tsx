@@ -1,0 +1,214 @@
+"use client";
+
+import { useState } from "react";
+
+import { ConfirmButton } from "@/components/confirm-button";
+import { Form, Message } from "@/components/form";
+import { Markdown } from "@/components/markdown";
+import { MarkdownField } from "@/components/markdown-field";
+import { Moment } from "@/components/moment";
+import { Button } from "@/components/ui/button";
+import { describeActivity } from "@/lib/activity";
+import { apiPaths } from "@/lib/api-paths";
+import { COMMENT_MAX_LENGTH, commentProblem } from "@/lib/comment-rules";
+import { can } from "@/lib/permissions";
+import { DELETED_USER } from "@/lib/task-rules";
+import { useChange, useInstantChange } from "@/lib/use-change";
+import { useInPlaceForm } from "@/lib/use-in-place-form";
+import { useLive } from "@/lib/use-live";
+import { useToday } from "@/lib/use-today";
+import type { Person } from "@/server/data/membership";
+import type { Comment, TimelineItem } from "@/server/data/timeline";
+import type { OpenWorkspace } from "@/server/data/workspaces";
+
+type Props = {
+  linkName: string;
+  taskKey: string;
+  /** The User who's looking at it. */
+  viewer: Person;
+};
+
+const nameOf = (person: Person | null) => person?.name ?? DELETED_USER;
+
+/** A Task's Comments and Activity Entries, with a form to add a Comment. */
+export function TaskTimeline({ linkName, taskKey, viewer }: Props) {
+  const path = apiPaths.timeline(linkName, taskKey);
+  const items = useLive<TimelineItem[]>(path);
+  const { role } = useLive<OpenWorkspace>(apiPaths.workspace(linkName));
+  const { change, outcome } = useInstantChange();
+  const today = useToday();
+
+  function remove(comment: Comment) {
+    void change({
+      method: "DELETE",
+      path: `${apiPaths.comments(linkName, taskKey)}/${comment.id}`,
+      edits: [
+        {
+          path,
+          apply: (items: TimelineItem[]) =>
+            items.filter(({ id }) => id !== comment.id),
+        },
+      ],
+    });
+  }
+
+  return (
+    <section
+      aria-label="Timeline"
+      className="flex flex-col gap-4 border-t pt-4"
+    >
+      <h2 className="text-lg font-semibold tracking-tight">Timeline</h2>
+      {outcome && <Message {...outcome} />}
+      <ol className="flex flex-col gap-3">
+        {items.map((item) => {
+          if (item.kind === "comment") {
+            const isOwn = item.by?.userId === viewer.userId;
+            return (
+              <CommentItem
+                key={item.id}
+                linkName={linkName}
+                taskKey={taskKey}
+                comment={item}
+                canEdit={isOwn}
+                canDelete={isOwn || can(role, "delete others' comments")}
+                onDelete={() => remove(item)}
+              />
+            );
+          }
+          return (
+            <li key={item.id} className="text-sm break-words">
+              <span className="font-medium">{nameOf(item.by)}</span>{" "}
+              {describeActivity(item, today)} <Moment at={item.at} />
+            </li>
+          );
+        })}
+      </ol>
+      <AddComment linkName={linkName} taskKey={taskKey} viewer={viewer} />
+    </section>
+  );
+}
+
+/** A Comment that isn't saved yet, so it has no id to edit or delete it by. */
+const UNSAVED = "unsaved";
+
+function CommentItem({
+  linkName,
+  taskKey,
+  comment,
+  canEdit,
+  canDelete,
+  onDelete,
+}: Omit<Props, "viewer"> & {
+  comment: Comment;
+  canEdit: boolean;
+  canDelete: boolean;
+  onDelete: () => void;
+}) {
+  const { id, by, at, text, isEdited } = comment;
+  const change = useChange(
+    "PATCH",
+    `${apiPaths.comments(linkName, taskKey)}/${id}`,
+  );
+  const { isOpen, isSaving, open, close, save } = useInPlaceForm();
+  const isSaved = id !== UNSAVED;
+
+  return (
+    <li className="flex flex-col gap-2 rounded-lg border p-3">
+      <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
+        <span className="font-medium break-words">{nameOf(by)}</span>
+        <Moment at={at} />
+        {isEdited && <span className="text-muted-foreground">edited</span>}
+      </p>
+      {(!isOpen || isSaving) && (
+        <>
+          <Markdown>{text}</Markdown>
+          {isSaved && (canEdit || canDelete) && (
+            <div className="flex gap-2">
+              {canEdit && (
+                <Button variant="outline" size="sm" onClick={open}>
+                  Edit<span className="sr-only"> this Comment</span>
+                </Button>
+              )}
+              {canDelete && (
+                <ConfirmButton
+                  title="Delete this Comment?"
+                  description="It disappears for everyone, and can't be restored."
+                  confirmLabel="Delete Comment"
+                  onConfirm={onDelete}
+                >
+                  Delete<span className="sr-only"> this Comment</span>
+                </ConfirmButton>
+              )}
+            </div>
+          )}
+        </>
+      )}
+      {isOpen && (
+        <Form
+          submitLabel="Save Comment"
+          onCancel={close}
+          hidden={isSaving}
+          onSubmit={async ({ text }) =>
+            commentProblem(text) ??
+            save(
+              change({ text }, [
+                {
+                  path: apiPaths.timeline(linkName, taskKey),
+                  apply: (items: TimelineItem[]) =>
+                    items.map((item) =>
+                      item.id === id ? { ...item, text, isEdited: true } : item,
+                    ),
+                },
+              ]),
+            )
+          }
+        >
+          <MarkdownField
+            label="Edit Comment"
+            name="text"
+            maxLength={COMMENT_MAX_LENGTH}
+            defaultValue={text}
+          />
+        </Form>
+      )}
+    </li>
+  );
+}
+
+function AddComment({ linkName, taskKey, viewer }: Props) {
+  const add = useChange("POST", apiPaths.comments(linkName, taskKey));
+  const [formKey, setFormKey] = useState(0);
+
+  return (
+    <Form
+      submitLabel="Comment"
+      onSubmit={async ({ text }) => {
+        const comment: Comment = {
+          kind: "comment",
+          id: UNSAVED,
+          text,
+          by: viewer,
+          at: new Date().toISOString(),
+          isEdited: false,
+        };
+        const problem =
+          commentProblem(text) ??
+          (await add({ text }, [
+            {
+              path: apiPaths.timeline(linkName, taskKey),
+              apply: (items: TimelineItem[]) => [...items, comment],
+            },
+          ]));
+        if (problem) return problem;
+        setFormKey((key) => key + 1);
+      }}
+    >
+      <MarkdownField
+        key={formKey}
+        label="New Comment"
+        name="text"
+        maxLength={COMMENT_MAX_LENGTH}
+      />
+    </Form>
+  );
+}

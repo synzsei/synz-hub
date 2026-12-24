@@ -8,6 +8,7 @@ import { MarkdownField } from "@/components/markdown-field";
 import { ProjectDot } from "@/components/project/project-color";
 import { MoveTaskForm } from "@/components/task/move-task-form";
 import { TaskFields } from "@/components/task/task-fields";
+import { TaskTimeline } from "@/components/task/task-timeline";
 import { Button } from "@/components/ui/button";
 import { apiPaths } from "@/lib/api-paths";
 import {
@@ -19,12 +20,13 @@ import { taskEdits } from "@/lib/task-edits";
 import { useChange } from "@/lib/use-change";
 import { useInPlaceForm } from "@/lib/use-in-place-form";
 import { useLive } from "@/lib/use-live";
+import type { Person } from "@/server/data/membership";
 import type { Task } from "@/server/data/tasks";
 
-type Props = { linkName: string; taskKey: string };
+type Props = { linkName: string; taskKey: string; viewer: Person };
 
 /** A Task's own page. Each field is edited and saved by itself. */
-export function TaskView({ linkName, taskKey }: Props) {
+export function TaskView({ linkName, taskKey, viewer }: Props) {
   const task = {
     ...useLive<Task>(apiPaths.task(linkName, taskKey)),
     openAs: taskKey,
@@ -50,6 +52,7 @@ export function TaskView({ linkName, taskKey }: Props) {
         taskKey={taskKey}
         prefix={task.project.prefix}
       />
+      <TaskTimeline linkName={linkName} taskKey={taskKey} viewer={viewer} />
     </>
   );
 }

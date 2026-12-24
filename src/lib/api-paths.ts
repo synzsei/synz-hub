@@ -12,4 +12,8 @@ export const apiPaths = {
     `/api/workspaces/${linkName}/projects/${prefix}/statuses`,
   task: (linkName: string, key: string) =>
     `/api/workspaces/${linkName}/tasks/${key}`,
+  timeline: (linkName: string, key: string) =>
+    `/api/workspaces/${linkName}/tasks/${key}/timeline`,
+  comments: (linkName: string, key: string) =>
+    `/api/workspaces/${linkName}/tasks/${key}/comments`,
 };

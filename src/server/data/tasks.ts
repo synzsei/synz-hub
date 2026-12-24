@@ -1,10 +1,8 @@
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 
 import { dayProblem } from "../../lib/days.ts";
 import {
-  type ActivityField,
-  DELETED_USER,
   formatTaskKey,
   isOpen,
   parseTaskKey,
@@ -15,7 +13,7 @@ import {
 } from "../../lib/task-rules.ts";
 import { user } from "../db/auth-schema.ts";
 import { getDatabase } from "../db/index.ts";
-import { activityEntry, project, task, taskKey } from "../db/schema.ts";
+import { project, task, taskKey } from "../db/schema.ts";
 import { checked, checkedChoice, checkedId, checkedText } from "./input.ts";
 import {
   type Caller,
@@ -80,19 +78,8 @@ export type Task = {
   members: Person[];
 };
 
-export type ActivityEntry = {
-  id: number;
-  field: ActivityField;
-  /** An Assignee is given by name here. */
-  oldValue: string | null;
-  newValue: string | null;
-  /** Null once their account is deleted. */
-  by: Person | null;
-  at: string;
-};
-
 /** Finds a Task of this Workspace by any key it has had, or refuses. */
-async function requireTask(
+export async function requireTask(
   workspace: Workspace,
   key: string,
   db: NodePgDatabase | Transaction = getDatabase(),
@@ -485,54 +472,4 @@ export async function moveTask(
     },
     projectId,
   );
-}
-
-/** What happened to a Task, oldest first. */
-export async function listActivity(
-  caller: Caller,
-  linkName: string,
-  key: string,
-): Promise<ActivityEntry[]> {
-  const workspace = await requireMember(caller, linkName);
-  const { id } = await requireTask(workspace, key);
-  const rows = await getDatabase()
-    .select({
-      id: activityEntry.id,
-      field: activityEntry.field,
-      oldValue: activityEntry.oldValue,
-      newValue: activityEntry.newValue,
-      by: { userId: user.id, name: user.name },
-      at: activityEntry.createdAt,
-    })
-    .from(activityEntry)
-    .leftJoin(user, eq(user.id, activityEntry.userId))
-    .where(eq(activityEntry.taskId, id))
-    .orderBy(asc(activityEntry.id));
-  const names = await namesOf(
-    rows
-      .filter(({ field }) => field === "assignee")
-      .flatMap(({ oldValue, newValue }) => [oldValue, newValue]),
-  );
-  return rows.map((row) => ({
-    ...row,
-    ...(row.field === "assignee" && {
-      oldValue: names(row.oldValue),
-      newValue: names(row.newValue),
-    }),
-    at: row.at.toISOString(),
-  }));
-}
-
-/** Looks up Users by id. Those who deleted their account have no name left. */
-async function namesOf(ids: (string | null)[]) {
-  const known = ids.filter((id) => id !== null);
-  const users =
-    known.length === 0
-      ? []
-      : await getDatabase()
-          .select({ id: user.id, name: user.name })
-          .from(user)
-          .where(inArray(user.id, known));
-  const names = new Map(users.map(({ id, name }) => [id, name]));
-  return (id: string | null) => id && (names.get(id) ?? DELETED_USER);
 }

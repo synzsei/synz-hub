@@ -23,21 +23,31 @@ const task: Task = {
   project: { name: "Website", prefix: "WEB", color: "blue" },
 };
 
+const data: Record<string, unknown> = {
+  [apiPaths.workspace("acme")]: { name: "Acme", role: "owner" },
+  [apiPaths.projects("acme")]: [],
+  [apiPaths.task("acme", "WEB-1")]: task,
+  [apiPaths.timeline("acme", "WEB-1")]: [],
+};
+
 test("a new title shows right away, and comes back to the form if it's refused", async () => {
   let refuse = () => {};
   vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => {
     if (!init?.method) {
-      return Response.json(path.endsWith("projects") ? [] : task);
+      return Response.json(data[path]);
     }
     await new Promise<void>((resolve) => (refuse = resolve));
     return Response.json({ message: "Not today." }, { status: 400 });
   });
   const client = new QueryClient();
-  client.setQueryData([apiPaths.task("acme", "WEB-1")], task);
-  client.setQueryData([apiPaths.projects("acme")], []);
+  for (const path in data) client.setQueryData([path], data[path]);
   render(
     <QueryClientProvider client={client}>
-      <TaskView linkName="acme" taskKey="WEB-1" />
+      <TaskView
+        linkName="acme"
+        taskKey="WEB-1"
+        viewer={{ userId: "u1", name: "Dana" }}
+      />
     </QueryClientProvider>,
   );
 
@@ -57,11 +67,17 @@ test("a new title shows right away, and comes back to the form if it's refused",
 test("a Task that someone moved to another Project still shows edits right away", async () => {
   vi.stubGlobal("fetch", () => new Promise(() => {}));
   const client = new QueryClient();
-  client.setQueryData([apiPaths.task("acme", "OLD-7")], task);
-  client.setQueryData([apiPaths.projects("acme")], []);
+  // Everything is still kept under the key it was opened with.
+  for (const path in data) {
+    client.setQueryData([path.replace("WEB-1", "OLD-7")], data[path]);
+  }
   render(
     <QueryClientProvider client={client}>
-      <TaskView linkName="acme" taskKey="OLD-7" />
+      <TaskView
+        linkName="acme"
+        taskKey="OLD-7"
+        viewer={{ userId: "u1", name: "Dana" }}
+      />
     </QueryClientProvider>,
   );
 
