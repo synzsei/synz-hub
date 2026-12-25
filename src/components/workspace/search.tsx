@@ -225,9 +225,11 @@ function Result({ result }: { result: SearchResult }) {
         <ProjectDot color={project.color} />
         <span className="shrink-0 text-sm text-muted-foreground">{key}</span>
         <span className="min-w-0 truncate font-medium">{title}</span>
-        <span className="ml-auto flex shrink-0 items-center gap-1.5 text-muted-foreground">
+        <span className="ml-auto flex max-w-2/5 shrink-0 items-center gap-1.5 text-muted-foreground">
           {!project.isArchived && <StatusMark category={category} />}
-          {project.isArchived ? "Archived" : status}
+          <span className="truncate">
+            {project.isArchived ? "Archived" : status}
+          </span>
         </span>
       </span>
       {excerpt && (

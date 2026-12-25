@@ -20,7 +20,7 @@
   --card-lit: light-dark(#ffffff, #222225);
   /* What floats above the page: as light as a card's corner. */
   --popover: light-dark(#ffffff, #222225);
-  /* Raised: a board card, a Comment, and the row under the pointer. */
+  /* Raised: a board card, a Comment, a message, and the row under the pointer. */
   --muted: light-dark(#f3f3f6, #28282c);
   --muted-foreground: light-dark(#5c5c66, #a6a6ae);
   /* What's chosen or current, and what stands out on a raised surface. */
@@ -32,6 +32,8 @@
   --primary-foreground: light-dark(#ffffff, #120c2e);
   /* Green: Done and Progress. */
   --done: light-dark(#12805a, #2edb8f);
+  /* Gray: Not started, and in stripes Canceled. */
+  --gray: light-dark(#81818b, #7d7d87);
   /* Orange: Overdue, Urgent and deleting. First as text, then as a surface. */
   --destructive: light-dark(#b8330d, #ff7f5c);
   --destructive-surface: #ff5a2e;
@@ -92,6 +94,7 @@
   --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
   --color-done: var(--done);
+  --color-gray: var(--gray);
   --color-destructive: var(--destructive);
   --color-destructive-surface: var(--destructive-surface);
   --color-destructive-surface-foreground: var(--destructive-surface-foreground);
@@ -126,7 +129,7 @@
   /* Most text. */
   --text-base: 0.9375rem;
   --text-base--line-height: 1.35;
-  /* Headings in cards, and fields on phones: iPhones zoom in on smaller ones. */
+  /* A card's title, and fields on phones: iPhones zoom in on smaller ones. */
   --text-lg: 1.0625rem;
   --text-lg--line-height: 1.3;
   /* Page headings. */
@@ -146,7 +149,7 @@
   --radius-sm: 6px;
   /* Buttons, fields, and the background of what's chosen. */
   --radius-md: 12px;
-  /* A board card or a message. */
+  /* A board card, a message, or what holds a few buttons. */
   --radius-lg: 14px;
   /* Dense panels, menus and search. */
   --radius-xl: 20px;
@@ -165,10 +168,10 @@
 @utility bg-canceled {
   background: repeating-linear-gradient(
     135deg,
-    var(--input) 0 2px,
+    var(--gray) 0 2px,
     transparent 2px 4px
   );
-  box-shadow: inset 0 0 0 1px var(--input);
+  box-shadow: inset 0 0 0 1px var(--gray);
 }
 
 @layer base {

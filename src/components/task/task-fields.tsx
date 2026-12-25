@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Message, SelectField, TextField } from "@/components/form";
 import { StatusMark } from "@/components/project/status-mark";
 import { useIsReadOnly } from "@/components/read-only";
+import { UrgentMark } from "@/components/task/priority-label";
 import { DueDate } from "@/components/task/task-details";
 import { Button } from "@/components/ui/button";
 import { apiPaths } from "@/lib/api-paths";
@@ -98,6 +99,7 @@ export function TaskFields({
         <SelectField
           label="Priority"
           name="priority"
+          mark={priority === "urgent" && <UrgentMark />}
           value={priority}
           onChange={(event) => {
             const priority = event.target.value as Priority;

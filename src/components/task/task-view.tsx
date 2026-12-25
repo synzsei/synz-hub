@@ -11,7 +11,7 @@ import { TaskFields } from "@/components/task/task-fields";
 import { TaskTimeline } from "@/components/task/task-timeline";
 import { TrashTaskButton } from "@/components/task/trash-task-button";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { PageCard } from "@/components/section-card";
 import { TextLink } from "@/components/text-link";
 import { apiPaths } from "@/lib/api-paths";
 import {
@@ -40,8 +40,8 @@ export function TaskView({ linkName, taskKey, viewer }: Props) {
 
   return (
     <ReadOnly isReadOnly={isArchived}>
-      <Card className="mt-4 max-w-4xl">
-        <CardContent className="flex flex-col gap-4">
+      <div className="pt-4">
+        <PageCard>
           <p className="flex max-w-none items-center gap-2 text-sm text-muted-foreground">
             <ProjectDot color={task.project.color} />
             <TextLink
@@ -77,8 +77,8 @@ export function TaskView({ linkName, taskKey, viewer }: Props) {
             </>
           )}
           <TaskTimeline linkName={linkName} taskKey={taskKey} viewer={viewer} />
-        </CardContent>
-      </Card>
+        </PageCard>
+      </div>
     </ReadOnly>
   );
 }

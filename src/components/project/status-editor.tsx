@@ -77,7 +77,7 @@ export function StatusEditor({ linkName, prefix }: Props) {
   return (
     <>
       {outcome && <Message {...outcome} />}
-      <Rows isOrdered isInCard aria-label="Statuses" className="-mx-2.5">
+      <Rows isOrdered within="card" aria-label="Statuses">
         {statuses.map((status, i) => (
           <StatusRow
             key={status.id}

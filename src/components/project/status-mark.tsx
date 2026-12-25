@@ -2,7 +2,7 @@ import type { StatusCategory } from "@/lib/project-rules";
 import { cn } from "@/lib/utils";
 
 const LOOKS: Record<StatusCategory, string> = {
-  "not started": "bg-input",
+  "not started": "bg-gray",
   active: "bg-primary",
   done: "bg-done",
   canceled: "bg-canceled",

@@ -18,6 +18,7 @@ import { Markdown } from "@/components/markdown";
 import { ColorField } from "@/components/project/color-field";
 import { ProjectDot } from "@/components/project/project-color";
 import { ProjectProgress } from "@/components/project/project-progress";
+import { StatusHeading } from "@/components/project/status-heading";
 import { StatusMark } from "@/components/project/status-mark";
 import { NoRows, Rows } from "@/components/rows";
 import { SectionCard } from "@/components/section-card";
@@ -33,6 +34,7 @@ import {
   CardDescription,
   CardFooter,
   CardHeader,
+  panel,
 } from "@/components/ui/card";
 import {
   DropdownMenu,
@@ -70,6 +72,7 @@ const COLORS = [
   ["bg-primary", "Action, chosen, Active"],
   ["bg-primary-hover", "Action, hovered"],
   ["bg-done", "Done, Progress"],
+  ["bg-gray", "Not started, Canceled"],
   ["bg-destructive", "Overdue, Urgent, delete"],
 ];
 
@@ -245,6 +248,13 @@ function Fields() {
         <SelectField label="Choice" name="a">
           {options}
         </SelectField>
+        <SelectField
+          label="Choice with a mark"
+          name="a"
+          mark={<StatusMark category="not started" />}
+        >
+          {options}
+        </SelectField>
         <SelectField label="Focused choice" name="a" data-shown="focus">
           {options}
         </SelectField>
@@ -371,7 +381,7 @@ function Tasks() {
         <DueDate dueDate={YEARS_AHEAD} category="active" />
         {today && <DueDate dueDate={today} category="active" />}
         <DueDate dueDate={YEARS_AGO} category="active" />
-        <DueDate dueDate={YEARS_AGO} category="active" isIcon />
+        <DueDate dueDate={YEARS_AGO} category="active" hidesWord />
         <DueDate dueDate={YEARS_AGO} category="done" />
       </Examples>
       <Examples of="People">
@@ -434,13 +444,26 @@ function Pages() {
         <li>And change under the pointer</li>
       </Rows>
       <NoRows>What a list says when it has none.</NoRows>
+      <section aria-labelledby="example-status" className={panel}>
+        <StatusHeading
+          id="example-status"
+          status={{ id: "a", name: "In Progress", category: "active" }}
+          count={2}
+        />
+        <Rows within="panel" aria-label="Example rows in a panel">
+          <li>Rows under a Status</li>
+        </Rows>
+      </section>
       <SectionCard title="Part of a page">
         <p>Such as of its settings.</p>
+        <Rows within="card" aria-label="Example rows in a card">
+          <li>Rows in it line up with the rest</li>
+        </Rows>
       </SectionCard>
       <Card className="max-w-sm">
         <CardHeader>
           <h3 className="text-lg font-semibold">Card</h3>
-          <CardDescription>For the pages before signing in.</CardDescription>
+          <CardDescription>For reading and forms.</CardDescription>
         </CardHeader>
         <CardContent>
           Its content, with a <TextLink href="/">link</TextLink>.

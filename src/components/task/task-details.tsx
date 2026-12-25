@@ -14,12 +14,12 @@ import { cn } from "@/lib/utils";
 export function DueDate({
   dueDate,
   category,
-  isIcon,
+  hidesWord,
 }: {
   dueDate: string;
   category: StatusCategory;
   /** Shows a clock for Overdue, and leaves the word to screen readers. */
-  isIcon?: boolean;
+  hidesWord?: boolean;
 }) {
   const today = useToday();
   const isArchived = useIsReadOnly();
@@ -39,14 +39,19 @@ export function DueDate({
     return day;
   }
   return (
-    <span className="font-semibold whitespace-nowrap text-destructive">
-      {isIcon && (
+    <span
+      className={cn(
+        "font-semibold text-destructive",
+        hidesWord && "whitespace-nowrap",
+      )}
+    >
+      {hidesWord && (
         <ClockIcon
           aria-hidden
           className="mr-1 inline-block size-3.5 stroke-[2.5] align-[-2px]"
         />
       )}
-      <span className={isIcon ? "sr-only" : undefined}>Overdue: </span>
+      <span className={hidesWord ? "sr-only" : undefined}>Overdue: </span>
       {day}
     </span>
   );
@@ -78,10 +83,10 @@ export function TaskDetails({
       )}
     >
       {priority !== "none" && (
-        <PriorityLabel priority={priority} isIcon={isOnBoard} />
+        <PriorityLabel priority={priority} hidesWord={isOnBoard} />
       )}
       {dueDate && (
-        <DueDate dueDate={dueDate} category={category} isIcon={isOnBoard} />
+        <DueDate dueDate={dueDate} category={category} hidesWord={isOnBoard} />
       )}
       {assignee && (
         <Avatar

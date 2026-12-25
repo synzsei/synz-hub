@@ -48,7 +48,7 @@ export function TaskList({
                 status={status}
                 count={inStatus.length}
               />
-              <Rows isInCard className="*:py-1.5">
+              <Rows within="panel" className="*:py-1.5">
                 {inStatus.map((task) => (
                   <li key={task.key} className="flex items-center gap-2">
                     <Link

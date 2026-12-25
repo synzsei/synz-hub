@@ -102,6 +102,7 @@ export function ProjectTasks({
               key={choice}
               variant="ghost"
               size="sm"
+              className="aria-pressed:font-semibold"
               aria-pressed={choice === view}
               onClick={() => choose(choice)}
             >
@@ -145,7 +146,11 @@ function useChoices({ statuses, members, tasks }: Tasks) {
       if (assignee) people.set(assignee.userId, assignee.name);
     }
     return {
-      status: statuses.map(({ name }) => ({ value: name, label: name })),
+      status: statuses.map(({ name, category }) => ({
+        value: name,
+        label: name,
+        category,
+      })),
       assignee: [
         { value: NOBODY, label: "Nobody" },
         ...Array.from(people, ([value, label]) => ({ value, label })),

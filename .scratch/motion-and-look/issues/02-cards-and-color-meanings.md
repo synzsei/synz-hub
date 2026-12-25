@@ -26,6 +26,7 @@ Pages are made of cards and panels like in the prototype. The sidebar sits on th
 - At 1280 by 800, a column shows 8 whole Tasks that are Urgent, Overdue and assigned, and showed 7 before, when the words took a third line. Five columns still fit beside each other.
 - The marks differ in shape too: not started is plain, Active has a dash, Done a check and Canceled stripes. The name is always beside them.
 - Due today says "Today" on yellow, also on the board. A Task that's Done or Canceled, or in an archived Project, is never due today, just as it's never Overdue.
-- Search results and the Status field have the mark too. The menus that filter, the options of the Status field and the timeline have only names. 05 makes the Status field a menu, which can show the marks.
+- Search results, the Status field and the menus that filter by Status have the mark too. In My Tasks, a filter that stands for Statuses of different categories has none. The options of the Status field are the browser's own, so they have only names until 05. The timeline has only names, because it keeps what a Status was called then, not its category.
+- The marks of Not started and Canceled have their own gray (`gray`), slightly stronger than a field's edge, so that it also stands out on the search result that's chosen.
 - Page headings are a step larger, and a Task's title one more.
 - Mentions and code have the Selected color, since Comments are now Raised.

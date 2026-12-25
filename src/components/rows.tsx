@@ -4,14 +4,17 @@ import { cn } from "@/lib/utils";
 /** A dense list, as a panel of its own. Its items react to the pointer. */
 export function Rows({
   isOrdered,
-  isInCard,
+  within,
   className,
   ...props
 }: React.ComponentPropsWithoutRef<"ul"> & {
   /** Whether the order means something, which screen readers then say. */
   isOrdered?: boolean;
-  /** Leaves out the panel, for a list in something that is one already. */
-  isInCard?: boolean;
+  /**
+   * What the list is in already, which leaves out its own panel. In a card, its
+   * text lines up with the rest.
+   */
+  within?: "panel" | "card";
 }) {
   const List = isOrdered ? "ol" : "ul";
 
@@ -19,7 +22,8 @@ export function Rows({
     <List
       className={cn(
         "*:rounded-md *:px-2.5 *:py-2 *:hover:bg-muted empty:hidden",
-        !isInCard && panel,
+        !within && panel,
+        within === "card" && "-mx-2.5",
         className,
       )}
       {...props}

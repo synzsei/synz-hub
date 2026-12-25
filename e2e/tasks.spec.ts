@@ -118,26 +118,34 @@ test("what's pressing has its color, and a word or icon with it", async ({
   const ORANGE = "rgb(184, 51, 13)";
   const YELLOW = "rgb(255, 224, 61)";
   const GREEN = "rgb(18, 128, 90)";
-  const late = page.getByRole("listitem").filter({ hasText: "Order seeds" });
-  const now = page.getByRole("listitem").filter({ hasText: "Dig the beds" });
+  const overdue = page.getByRole("listitem").filter({ hasText: "Order seeds" });
+  const dueToday = page
+    .getByRole("listitem")
+    .filter({ hasText: "Dig the beds" });
   /** Whether a word can be seen, and not only heard. */
   const isSeen = async (word: string) =>
-    (await late.getByText(word).boundingBox())!.width > 1;
+    (await overdue.getByText(word).boundingBox())!.width > 1;
 
   // The board has icons, because its columns are narrow.
   await page.goto(`/${linkName}/projects/PLANT`);
-  await expect(late).toContainText("UrgentOverdue: Feb 29, 2020");
-  await expect(late.getByText("Overdue")).toHaveCSS("color", ORANGE);
-  await expect(late.getByText("Urgent")).toHaveCSS("color", ORANGE);
+  await expect(overdue).toContainText("UrgentOverdue: Feb 29, 2020");
+  await expect(overdue.getByText("Overdue")).toHaveCSS("color", ORANGE);
+  await expect(overdue.getByText("Urgent")).toHaveCSS("color", ORANGE);
   expect(await isSeen("Overdue")).toBe(false);
   expect(await isSeen("Urgent")).toBe(false);
-  await expect(now.getByText("Today")).toHaveCSS("background-color", YELLOW);
+  await expect(dueToday.getByText("Today")).toHaveCSS(
+    "background-color",
+    YELLOW,
+  );
 
   await page.getByRole("button", { name: "List" }).click();
-  await expect(late.getByText("Overdue")).toHaveCSS("color", ORANGE);
+  await expect(overdue.getByText("Overdue")).toHaveCSS("color", ORANGE);
   expect(await isSeen("Overdue")).toBe(true);
   expect(await isSeen("Urgent")).toBe(true);
-  await expect(now.getByText("Today")).toHaveCSS("background-color", YELLOW);
+  await expect(dueToday.getByText("Today")).toHaveCSS(
+    "background-color",
+    YELLOW,
+  );
 
   await page.goto(`/${linkName}/PLANT-2`);
   await expect(page.getByText("Due Today")).toBeVisible();
