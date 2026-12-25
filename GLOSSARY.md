@@ -120,6 +120,10 @@ _Avoid_: Alert, message
 A **Member**'s own list of **Notifications** in one **Workspace**.
 _Avoid_: Feed, notification center
 
+**Home**:
+The first page of a **Workspace**: the open and **Overdue** **Tasks** of the **Member** looking at it, how the **Workspace**'s **Tasks** are spread over the **Status Categories**, and each **Project**'s **Progress**.
+_Avoid_: Dashboard, overview, start page
+
 **My Tasks**:
 Every **Task** in a **Workspace** whose **Assignee** is the **Member** looking at it, except those in **Archived** **Projects**.
 _Avoid_: Inbox, dashboard
