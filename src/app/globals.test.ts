@@ -14,7 +14,14 @@ const colors = new Map(
 );
 
 /** Everything that text, edges and marks can lie on. */
-const SURFACES = ["background", "card", "popover", "muted", "accent"];
+const SURFACES = [
+  "background",
+  "card",
+  "card-lit",
+  "popover",
+  "muted",
+  "accent",
+];
 
 /** How bright a color is, as WCAG 2 defines it. */
 function luminance(hex: string) {
@@ -56,7 +63,9 @@ describe.each(["light", "dark"] as const)("in %s mode", (mode) => {
   test.each([
     ["input", "background"],
     ["input", "card"],
+    ["input", "card-lit"],
     ["input", "popover"],
+    ["input", "muted"],
     ...SURFACES.flatMap((surface) => [
       ["primary", surface],
       ["done", surface],

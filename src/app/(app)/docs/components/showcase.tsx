@@ -158,7 +158,7 @@ function Basics() {
           Dense panel, menu
         </span>
         <span className="rounded-2xl border border-input px-6 py-4">
-          Roomy card, dialog
+          Roomy card, question
         </span>
       </Examples>
       <Examples of="Shadow and motion">

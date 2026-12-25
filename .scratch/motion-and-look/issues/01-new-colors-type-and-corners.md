@@ -30,6 +30,8 @@ Every screen, from signing in to the Trash, shows the new colors, the new typefa
 - `muted` is the spec's Raised and `accent` is its Selected.
 - Not in the spec: violet under the pointer, which is violet mixed with 12% of the text's color, the shadow and what dims the page behind a dialog. The last two are the prototype's. Code and Mentions among text have corners of 6 px, also from the prototype, because 12 px would make them round.
 - The faint red behind problems is gone. They have an orange edge and text on a card.
-- Urbanist is smaller than the last typeface at the same size, so text is about 1 px larger, with less space between lines. Rows are about as high as before.
+- Urbanist is smaller than the last typeface at the same size, so text is about 1 px larger and a step heavier, with less space between lines. Rows are about as high as before.
+- Code that Members write stays in the device's own monospaced typeface.
+- For 02: Comments don't have the Raised color yet. Code and Mentions have it, so they need another one once Comments do.
 - The timing stays at 90 ms until 03.
 - The accessibility test sometimes failed when a color's change was cut short while it waited for it. It now takes that as finished.

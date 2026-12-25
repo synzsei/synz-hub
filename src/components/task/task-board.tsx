@@ -284,7 +284,7 @@ export function TaskBoard({
         </div>
         <DragOverlay dropAnimation={landing}>
           {dragged && (
-            <div className="cursor-grabbing rounded-lg border border-primary bg-background px-3 py-2 shadow-float">
+            <div className="cursor-grabbing rounded-lg border border-primary bg-muted px-3 py-2 shadow-float">
               <p className="font-medium">{dragged.title}</p>
               <p className="text-sm text-muted-foreground">{dragged.key}</p>
             </div>

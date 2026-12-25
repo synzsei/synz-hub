@@ -7,7 +7,7 @@
  * four accent colors that each mean one thing. Everything is decided here once,
  * and /docs/components shows it.
  *
- * Each color has a light and a dark version. Which one applies follows the
+ * Most colors have a light and a dark version. Which one applies follows the
  * device, unless someone chose one: see src/lib/theme.ts. A test checks that
  * the colors that go together have enough contrast.
  */
@@ -145,9 +145,9 @@
   --radius-md: 12px;
   /* A board card or a message. */
   --radius-lg: 14px;
-  /* Dense panels, and menus. */
+  /* Dense panels, menus and search. */
   --radius-xl: 20px;
-  /* Roomy cards, and dialogs. */
+  /* Roomy cards, and what asks to confirm. */
   --radius-2xl: 28px;
 
   /* Only for what floats above the page. */
