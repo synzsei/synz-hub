@@ -186,7 +186,7 @@ function SearchField({
             href={hrefOf(linkName, result)}
             onClick={onClose}
             className={cn(
-              "mt-1 flex flex-col gap-0.5 rounded-sm px-2.5 py-1.5 hover:bg-accent",
+              "mt-1 flex flex-col gap-0.5 rounded-md px-2.5 py-1.5 hover:bg-accent",
               i === active && "bg-accent",
             )}
           >

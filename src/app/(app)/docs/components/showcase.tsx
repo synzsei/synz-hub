@@ -49,18 +49,27 @@ import { priorities } from "@/lib/task-rules";
 
 /** Each color with what it's for. The classes are whole, so Tailwind finds them. */
 const COLORS = [
-  ["bg-background", "Background"],
+  ["bg-background", "Page"],
   ["bg-foreground", "Text"],
-  ["bg-muted", "Quiet surface"],
   ["bg-muted-foreground", "Quiet text"],
+  ["bg-card", "Card, field, button"],
+  ["bg-card-lit", "A card's lit corner"],
+  ["bg-popover", "Floating"],
+  ["bg-muted", "Raised"],
   ["bg-accent", "Chosen"],
   ["bg-border", "Line"],
   ["bg-input", "Edge of a field"],
-  ["bg-primary", "Main action"],
-  ["bg-primary-hover", "Main action, hovered"],
+  ["bg-primary", "Action, chosen, Active"],
+  ["bg-primary-hover", "Action, hovered"],
+  ["bg-done", "Done, Progress"],
   ["bg-destructive", "Overdue, Urgent, delete"],
-  ["bg-destructive-muted", "Behind a problem"],
-  ["bg-popover", "Floating"],
+];
+
+/** Colors that text lies on, with the color of that text. */
+const FILLED = [
+  ["bg-primary text-primary-foreground", "Action"],
+  ["bg-destructive-surface text-destructive-surface-foreground", "Overdue"],
+  ["bg-today text-today-foreground", "Due today"],
 ];
 
 const VARIANTS = ["default", "outline", "ghost", "destructive"] as const;
@@ -116,6 +125,16 @@ function Basics() {
           </span>
         ))}
       </Examples>
+      <Examples of="Text on colors">
+        {FILLED.map(([colors, name]) => (
+          <span
+            key={name}
+            className={`rounded-md px-3 py-1 font-semibold ${colors}`}
+          >
+            {name}
+          </span>
+        ))}
+      </Examples>
       <Examples of="Type">
         <span className="text-xl font-semibold">Task title</span>
         <span className="text-lg font-semibold">Page heading</span>
@@ -127,14 +146,23 @@ function Basics() {
       </Examples>
       <Examples of="Corners">
         <span className="rounded-sm border border-input px-3 py-2">
-          Inside something
+          Among text
         </span>
         <span className="rounded-md border border-input px-3 py-2">
-          On its own
+          Button, field, chosen
+        </span>
+        <span className="rounded-lg border border-input px-3 py-2">
+          Board card, message
+        </span>
+        <span className="rounded-xl border border-input px-4 py-3">
+          Dense panel, menu
+        </span>
+        <span className="rounded-2xl border border-input px-6 py-4">
+          Roomy card, question
         </span>
       </Examples>
       <Examples of="Shadow and motion">
-        <span className="rounded-md border bg-popover px-3 py-2 shadow-float">
+        <span className="rounded-xl border bg-popover px-4 py-3 shadow-float">
           Floating
         </span>
         <span className="rounded-md border px-3 py-2 transition-colors hover:bg-primary hover:text-primary-foreground">

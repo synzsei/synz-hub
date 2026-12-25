@@ -189,7 +189,7 @@ function useSuggestions(
           aria-label="Members to mention"
           className={cn(
             popup,
-            "absolute top-full left-0 z-40 mt-1 w-full max-w-72 p-1",
+            "absolute top-full left-0 z-40 mt-1 w-full max-w-72 p-1.5",
           )}
         >
           {matches.map((label, i) => (
@@ -199,7 +199,7 @@ function useSuggestions(
               role="option"
               aria-selected={i === active}
               className={cn(
-                "cursor-pointer truncate rounded-sm px-2 py-1.5",
+                "cursor-pointer truncate rounded-md px-2.5 py-1.5",
                 i === active && "bg-accent",
               )}
               // Before the text area loses focus, which would close the list.
