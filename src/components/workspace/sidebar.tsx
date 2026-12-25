@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 
+import { Glide } from "@/components/glide";
 import { LiveStatus } from "@/components/live-status";
 import { ProjectLinks } from "@/components/project/project-links";
 import { ThemeMenu } from "@/components/theme";
@@ -51,7 +52,7 @@ export function Sidebar({
         </Button>
       </div>
       <LiveStatus />
-      <div
+      <Glide
         className={cn(
           "flex grow flex-col gap-3 md:pt-1",
           !isOpen && "max-md:hidden",
@@ -82,7 +83,7 @@ export function Sidebar({
           </SidebarLink>
           <ThemeMenu className="px-2 text-base font-normal text-muted-foreground" />
         </nav>
-      </div>
+      </Glide>
     </>
   );
 }

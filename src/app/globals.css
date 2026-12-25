@@ -49,7 +49,7 @@
 
   color-scheme: light dark;
   /* How long a change takes to show. */
-  --motion: 90ms;
+  --motion: 250ms;
   /* How high buttons and fields are. */
   --control: 2rem;
   --control-sm: 1.75rem;
@@ -161,7 +161,7 @@
   --shadow-float: 0 14px 34px var(--shadow);
 
   --default-transition-duration: var(--motion);
-  --default-transition-timing-function: linear;
+  --default-transition-timing-function: ease-out;
 }
 
 /* Canceled: gray stripes, so that it isn't taken for Not started. */

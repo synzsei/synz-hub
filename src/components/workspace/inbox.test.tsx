@@ -8,6 +8,7 @@ import { UnreadCount } from "@/components/workspace/unread-count";
 import { apiPaths } from "@/lib/api-paths";
 import type { Notification } from "@/server/data/notifications";
 
+vi.mock("next/navigation", () => ({ usePathname: () => "/acme/inbox" }));
 afterEach(() => vi.unstubAllGlobals());
 
 const notifications: Notification[] = [3, 2, 1].map((id) => ({
