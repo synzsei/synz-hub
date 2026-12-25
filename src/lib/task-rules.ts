@@ -74,6 +74,14 @@ export const isOverdue = (
   isOpen(category) &&
   !isArchived;
 
+/** Whether a Task is due on this very day, and there's still work on it. */
+export const isDueToday = (
+  task: { dueDate: string | null },
+  category: StatusCategory,
+  today: string,
+  isArchived = false,
+) => task.dueDate === today && isOpen(category) && !isArchived;
+
 /** Whether work on a Task under a Status of this category isn't over yet. */
 export const isOpen = (category: StatusCategory) =>
   category === "not started" || category === "active";

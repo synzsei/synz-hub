@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 
 import { dayAt, dayProblem, formatDay } from "@/lib/days";
-import { isOverdue } from "@/lib/task-rules";
+import { isDueToday, isOverdue } from "@/lib/task-rules";
 
 test("a Task is Overdue once its Due Date has ended where the viewer is", () => {
   // Already January 6 in Manila, still January 5 in Los Angeles.
@@ -17,6 +17,13 @@ test("a Task is Overdue once its Due Date has ended where the viewer is", () => 
   expect(isOverdue(due, "done", manila)).toBe(false);
   expect(isOverdue(due, "canceled", manila)).toBe(false);
   expect(isOverdue({ dueDate: null }, "active", manila)).toBe(false);
+
+  // Until then it's due today, if there's still work on it.
+  expect(isDueToday(due, "active", losAngeles)).toBe(true);
+  expect(isDueToday(due, "active", manila)).toBe(false);
+  expect(isDueToday(due, "done", losAngeles)).toBe(false);
+  expect(isDueToday(due, "canceled", losAngeles)).toBe(false);
+  expect(isDueToday(due, "active", losAngeles, true)).toBe(false);
 });
 
 test.each(["2027-02-29", "2027-13-01", "0202-01-01", "2027-1-5", "x", ""])(

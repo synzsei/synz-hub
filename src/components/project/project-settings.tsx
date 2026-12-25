@@ -2,13 +2,14 @@
 
 import { useRouter } from "next/navigation";
 
-import { PageHeading, SectionHeading } from "@/components/headings";
+import { PageHeading } from "@/components/headings";
 import { ConfirmButton } from "@/components/confirm-button";
 import { Message } from "@/components/form";
 import { ArchiveNotice } from "@/components/project/archive-notice";
 import { EditProjectForm } from "@/components/project/edit-project-form";
 import { BackToProject } from "@/components/project/project-heading";
 import { StatusEditor } from "@/components/project/status-editor";
+import { SectionCard } from "@/components/section-card";
 import { Button } from "@/components/ui/button";
 import { apiPaths } from "@/lib/api-paths";
 import { can } from "@/lib/permissions";
@@ -32,17 +33,20 @@ export function ProjectSettings({ linkName, prefix }: Props) {
         <ArchiveNotice linkName={linkName} prefix={prefix} />
       ) : (
         <>
-          <EditProjectForm linkName={linkName} prefix={prefix} />
-          <p className="text-sm text-muted-foreground">
-            The prefix is {prefix}. Every Task Key starts with it, so it
-            can&apos;t be changed.
-          </p>
-          <SectionHeading>Statuses</SectionHeading>
-          <p className="text-muted-foreground">
-            The steps that a Task goes through here, in order. A category says
-            what a Status means, for example to work out Progress.
-          </p>
-          <StatusEditor linkName={linkName} prefix={prefix} />
+          <SectionCard title="Name and color">
+            <EditProjectForm linkName={linkName} prefix={prefix} />
+            <p className="text-sm text-muted-foreground">
+              The prefix is {prefix}. Every Task Key starts with it, so it
+              can&apos;t be changed.
+            </p>
+          </SectionCard>
+          <SectionCard title="Statuses">
+            <p className="text-muted-foreground">
+              The steps that a Task goes through here, in order. A category says
+              what a Status means, for example to work out Progress.
+            </p>
+            <StatusEditor linkName={linkName} prefix={prefix} />
+          </SectionCard>
           <ArchiveSection linkName={linkName} prefix={prefix} />
         </>
       )}
@@ -58,8 +62,7 @@ function ArchiveSection({ linkName, prefix }: Props) {
   const { setArchived, outcome } = useArchive(linkName, prefix);
 
   return (
-    <>
-      <SectionHeading>Archive this Project</SectionHeading>
+    <SectionCard title="Archive this Project">
       <p className="text-muted-foreground">
         It becomes read-only and leaves the sidebar and My Tasks. Search still
         finds it, and any Member can restore it.
@@ -72,7 +75,7 @@ function ArchiveSection({ linkName, prefix }: Props) {
       >
         Archive Project
       </Button>
-    </>
+    </SectionCard>
   );
 }
 
@@ -82,8 +85,7 @@ function TrashSection({ linkName, prefix }: Props) {
   const { change, outcome } = useInstantChange();
 
   return (
-    <>
-      <SectionHeading>Delete this Project</SectionHeading>
+    <SectionCard title="Delete this Project">
       <p className="text-muted-foreground">
         It goes to the Trash with all its Tasks. Admins and Owners can restore
         it for {TRASH_DAYS} days. After that it&apos;s gone for good.
@@ -105,6 +107,6 @@ function TrashSection({ linkName, prefix }: Props) {
           Move Project to Trash
         </ConfirmButton>
       </div>
-    </>
+    </SectionCard>
   );
 }

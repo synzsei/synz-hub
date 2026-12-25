@@ -3,6 +3,7 @@ import { Suspense } from "react";
 
 import { PageHeading } from "@/components/headings";
 import { Loading } from "@/components/loading";
+import { Rows } from "@/components/rows";
 import { TextLink } from "@/components/text-link";
 import { requireUser } from "@/server/auth/session";
 import { listOwnInvitations } from "@/server/data/invitations";
@@ -33,7 +34,7 @@ async function Home() {
         {workspaces.length > 0 ? "Your Workspaces" : "You're invited"}
       </PageHeading>
       {invitations.length > 0 && (
-        <ul className="flex flex-col gap-2">
+        <Rows>
           {invitations.map(({ id, workspaceName }) => (
             <li key={id}>
               <TextLink href={`/invitation/${id}`}>
@@ -41,16 +42,16 @@ async function Home() {
               </TextLink>
             </li>
           ))}
-        </ul>
+        </Rows>
       )}
       {workspaces.length > 0 && (
-        <ul className="flex flex-col gap-2">
+        <Rows>
           {workspaces.map(({ name, linkName }) => (
             <li key={linkName}>
               <TextLink href={`/${linkName}`}>{name}</TextLink>
             </li>
           ))}
-        </ul>
+        </Rows>
       )}
       <TextLink href="/new-workspace">Create a Workspace</TextLink>
       <TextLink href="/account">Your account</TextLink>

@@ -2,6 +2,7 @@
 
 import { PageHeading } from "@/components/headings";
 import { ProjectList } from "@/components/project/project-list";
+import { NoRows } from "@/components/rows";
 import { apiPaths } from "@/lib/api-paths";
 import { useLive } from "@/lib/use-live";
 import type { ListedProject } from "@/server/data/projects";
@@ -18,10 +19,10 @@ export function WorkspaceHome({ linkName }: { linkName: string }) {
     <>
       <PageHeading>{name}</PageHeading>
       {projects.length === 0 && (
-        <p className="text-muted-foreground">
+        <NoRows>
           There are no Projects yet. A Project is a named body of work with its
           own Tasks.
-        </p>
+        </NoRows>
       )}
       <ProjectList linkName={linkName} projects={projects} />
     </>

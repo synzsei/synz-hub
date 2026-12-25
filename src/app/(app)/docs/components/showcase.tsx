@@ -18,7 +18,10 @@ import { Markdown } from "@/components/markdown";
 import { ColorField } from "@/components/project/color-field";
 import { ProjectDot } from "@/components/project/project-color";
 import { ProjectProgress } from "@/components/project/project-progress";
-import { Rows } from "@/components/rows";
+import { StatusHeading } from "@/components/project/status-heading";
+import { StatusMark } from "@/components/project/status-mark";
+import { NoRows, Rows } from "@/components/rows";
+import { SectionCard } from "@/components/section-card";
 import { MoveToMenu } from "@/components/task/move-to-menu";
 import { PriorityLabel } from "@/components/task/priority-label";
 import { DueDate, TaskDetails } from "@/components/task/task-details";
@@ -31,6 +34,7 @@ import {
   CardDescription,
   CardFooter,
   CardHeader,
+  panel,
 } from "@/components/ui/card";
 import {
   DropdownMenu,
@@ -44,8 +48,14 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { FieldSeparator } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { defaultStatuses, projectColors } from "@/lib/project-rules";
+import {
+  defaultStatuses,
+  projectColors,
+  statusCategories,
+  statusCategoryNames,
+} from "@/lib/project-rules";
 import { priorities } from "@/lib/task-rules";
+import { useToday } from "@/lib/use-today";
 
 /** Each color with what it's for. The classes are whole, so Tailwind finds them. */
 const COLORS = [
@@ -56,12 +66,13 @@ const COLORS = [
   ["bg-card-lit", "A card's lit corner"],
   ["bg-popover", "Floating"],
   ["bg-muted", "Raised"],
-  ["bg-accent", "Chosen"],
+  ["bg-accent", "Chosen, on raised"],
   ["bg-border", "Line"],
   ["bg-input", "Edge of a field"],
   ["bg-primary", "Action, chosen, Active"],
   ["bg-primary-hover", "Action, hovered"],
   ["bg-done", "Done, Progress"],
+  ["bg-gray", "Not started, Canceled"],
   ["bg-destructive", "Overdue, Urgent, delete"],
 ];
 
@@ -136,8 +147,9 @@ function Basics() {
         ))}
       </Examples>
       <Examples of="Type">
-        <span className="text-xl font-semibold">Task title</span>
-        <span className="text-lg font-semibold">Page heading</span>
+        <span className="text-2xl font-semibold">Task title</span>
+        <span className="text-xl font-semibold">Page heading</span>
+        <span className="text-lg font-semibold">Card heading</span>
         <span className="font-semibold">Section heading</span>
         <span className="font-medium">Name of something</span>
         <span>Text</span>
@@ -145,6 +157,9 @@ function Basics() {
         <span className="text-xs">Shortcut</span>
       </Examples>
       <Examples of="Corners">
+        <span className="rounded-xs border border-input px-3 py-2">
+          Status mark
+        </span>
         <span className="rounded-sm border border-input px-3 py-2">
           Among text
         </span>
@@ -231,6 +246,13 @@ function Fields() {
           defaultValue={YEARS_AHEAD}
         />
         <SelectField label="Choice" name="a">
+          {options}
+        </SelectField>
+        <SelectField
+          label="Choice with a mark"
+          name="a"
+          mark={<StatusMark category="not started" />}
+        >
           {options}
         </SelectField>
         <SelectField label="Focused choice" name="a" data-shown="focus">
@@ -342,6 +364,7 @@ function Floating() {
 function Tasks() {
   const [statusId, setStatusId] = useState("Todo");
   const assignee = { name: "Dana Rivers" };
+  const today = useToday();
 
   return (
     <>
@@ -356,7 +379,9 @@ function Tasks() {
       </Examples>
       <Examples of="Due Date">
         <DueDate dueDate={YEARS_AHEAD} category="active" />
+        {today && <DueDate dueDate={today} category="active" />}
         <DueDate dueDate={YEARS_AGO} category="active" />
+        <DueDate dueDate={YEARS_AGO} category="active" hidesWord />
         <DueDate dueDate={YEARS_AGO} category="done" />
       </Examples>
       <Examples of="People">
@@ -372,12 +397,25 @@ function Tasks() {
           task={{ priority: "urgent", dueDate: YEARS_AGO, assignee }}
           category="active"
         />
+        <TaskDetails
+          task={{ priority: "urgent", dueDate: YEARS_AGO, assignee }}
+          category="active"
+          isOnBoard
+        />
         <MoveToMenu
           taskKey="WEB-1"
           statusId={statusId}
           statuses={STATUSES}
           onMove={(_, chosen) => setStatusId(chosen)}
         />
+      </Examples>
+      <Examples of="Status Categories">
+        {statusCategories.map((category) => (
+          <span key={category} className="flex items-center gap-1.5 text-sm">
+            <StatusMark category={category} />
+            {statusCategoryNames[category]}
+          </span>
+        ))}
       </Examples>
       <Examples of="Project colors">
         {projectColors.map((color) => (
@@ -402,13 +440,30 @@ function Pages() {
     <>
       <SectionHeading>Parts of pages</SectionHeading>
       <Rows aria-label="Example rows">
-        <li>Rows have a quiet line between them</li>
+        <li>Rows are a dense panel</li>
         <li>And change under the pointer</li>
       </Rows>
+      <NoRows>What a list says when it has none.</NoRows>
+      <section aria-labelledby="example-status" className={panel}>
+        <StatusHeading
+          id="example-status"
+          status={{ id: "a", name: "In Progress", category: "active" }}
+          count={2}
+        />
+        <Rows within="panel" aria-label="Example rows in a panel">
+          <li>Rows under a Status</li>
+        </Rows>
+      </section>
+      <SectionCard title="Part of a page">
+        <p>Such as of its settings.</p>
+        <Rows within="card" aria-label="Example rows in a card">
+          <li>Rows in it line up with the rest</li>
+        </Rows>
+      </SectionCard>
       <Card className="max-w-sm">
         <CardHeader>
           <h3 className="text-lg font-semibold">Card</h3>
-          <CardDescription>For the pages before signing in.</CardDescription>
+          <CardDescription>For reading and forms.</CardDescription>
         </CardHeader>
         <CardContent>
           Its content, with a <TextLink href="/">link</TextLink>.

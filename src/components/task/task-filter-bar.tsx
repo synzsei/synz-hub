@@ -3,6 +3,7 @@
 import { ChevronDownIcon } from "lucide-react";
 import { useId } from "react";
 
+import { StatusMark } from "@/components/project/status-mark";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -59,7 +60,7 @@ export function TaskFilterBar<Name extends string>({
               <ChevronDownIcon aria-hidden />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="min-w-40">
-              {choices[name].map(({ value, label }) => (
+              {choices[name].map(({ value, label, category }) => (
                 <DropdownMenuCheckboxItem
                   key={value}
                   checked={chosen[name].includes(value)}
@@ -72,6 +73,7 @@ export function TaskFilterBar<Name extends string>({
                     )
                   }
                 >
+                  {category && <StatusMark category={category} />}
                   <span className="max-w-60 truncate">{label}</span>
                 </DropdownMenuCheckboxItem>
               ))}

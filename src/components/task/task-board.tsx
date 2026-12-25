@@ -25,11 +25,13 @@ import {
 } from "react";
 
 import { Message } from "@/components/form";
+import { StatusHeading } from "@/components/project/status-heading";
 import { useIsReadOnly } from "@/components/read-only";
 import type { ShownTasks } from "@/components/task/project-tasks";
 import { MoveToMenu } from "@/components/task/move-to-menu";
 import { TaskDetails } from "@/components/task/task-details";
 import { useMoveTask } from "@/components/task/use-move-task";
+import { panel } from "@/components/ui/card";
 import { atBottom, moveTo, type Place, placeAt } from "@/lib/board";
 import { motionTime } from "@/lib/motion";
 import { sortTasks, type TaskSort, taskSorts } from "@/lib/task-filters";
@@ -266,7 +268,7 @@ export function TaskBoard({
           aria-label="Board"
           // So that the arrow keys can scroll it, also without any Tasks.
           tabIndex={0}
-          className="-mx-(--gutter) -mb-6 flex grow divide-x overflow-x-auto border-t focus-visible:-outline-offset-2"
+          className="-mx-(--gutter) -mb-6 flex grow gap-2 overflow-x-auto px-(--gutter) pb-4 focus-visible:-outline-offset-2"
         >
           {statuses.map((status) => (
             <Column
@@ -362,14 +364,12 @@ const Column = memo(function Column({
       ref={setNodeRef}
       aria-labelledby={id}
       data-status={status.id}
-      className="flex min-h-60 min-w-53 flex-1 flex-col max-md:min-w-[78%]"
+      className={cn(
+        panel,
+        "flex min-h-60 min-w-49 flex-1 flex-col max-md:min-w-[78%]",
+      )}
     >
-      <h2 id={id} className="border-b px-3 py-2 text-sm font-semibold">
-        {status.name}{" "}
-        <span className="font-normal text-muted-foreground">
-          {tasks.length}
-        </span>
-      </h2>
+      <StatusHeading id={id} status={status} count={tasks.length} />
       <ul>
         {tasks.map((task) => (
           <Card
@@ -382,7 +382,7 @@ const Column = memo(function Column({
         ))}
       </ul>
       {tasks.length === 0 && (
-        <p className="p-3 text-muted-foreground">No Tasks</p>
+        <p className="px-2 pb-2 text-sm text-muted-foreground">No Tasks</p>
       )}
     </section>
   );
@@ -419,7 +419,7 @@ const Card = memo(function Card({
       {...listeners}
       className={cn(
         !isReadOnly && "cursor-grab",
-        "touch-manipulation border-b bg-background py-2 pr-1.5 pl-3 select-none [contain-intrinsic-size:auto_3.5rem] [content-visibility:auto] hover:bg-muted",
+        "group touch-manipulation rounded-lg bg-muted py-1.5 pr-1.5 pl-2.5 select-none [contain-intrinsic-size:auto_3.5rem] [content-visibility:auto] not-last:mb-1 hover:bg-accent",
         // With a pointer, the Task itself is under it, so a line is enough.
         heldBy === "pointer" &&
           "h-[3px] overflow-hidden bg-primary p-0 *:opacity-0 hover:bg-primary",
@@ -468,9 +468,14 @@ const CardContent = memo(function CardContent({
           />
         )}
       </div>
-      <div className="flex items-center gap-2 pr-1.5 text-sm text-muted-foreground">
-        <span>{task.key}</span>
-        <TaskDetails task={task} category={status.category} className="grow" />
+      <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+        <span className="shrink-0">{task.key}</span>
+        <TaskDetails
+          task={task}
+          category={status.category}
+          isOnBoard
+          className="grow gap-x-1.5"
+        />
       </div>
     </>
   );

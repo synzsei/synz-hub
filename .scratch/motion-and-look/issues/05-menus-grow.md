@@ -25,3 +25,4 @@ A menu grows out of the button that opened it, and shrinks back when it closes. 
 ## Notes
 
 - "Move to" and a Task's fields use the browser's own list today. For "Move to" that was on purpose, because a board has one for each Task. So the board shares one menu, which is only made when it opens. The browser tests that choose from these change along.
+- The menus for a Status, "Move to" included, show the mark of its Status Category (`StatusMark`), as the filters do since 02.

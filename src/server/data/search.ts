@@ -1,6 +1,7 @@
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 
 import { mentionedIn, toReadable } from "../../lib/mentions.ts";
+import type { StatusCategory } from "../../lib/project-rules.ts";
 import {
   excerpt,
   hasAllWords,
@@ -26,6 +27,7 @@ export type SearchResult =
       key: string;
       title: string;
       status: string;
+      category: StatusCategory;
       project: ProjectSummary;
       /** Where the match was found. "key" is only for a whole Task Key. */
       foundIn: "key" | "title" | "description" | "comment";
@@ -43,6 +45,7 @@ const found = {
   key: currentKey,
   title: task.title,
   status: status.name,
+  category: status.category,
   project: projectSummary,
 };
 
@@ -161,16 +164,28 @@ export async function search(
   // A whole Task Key is exactly what someone wants, so it goes above Projects.
   const results: SearchResult[] = once
     .slice(0, TASKS)
-    .map(({ key, title, status, project, foundIn, excerpt, commentId }) => ({
-      kind: "task",
-      key,
-      title,
-      status,
-      project,
-      foundIn,
-      excerpt,
-      commentId,
-    }));
+    .map(
+      ({
+        key,
+        title,
+        status,
+        category,
+        project,
+        foundIn,
+        excerpt,
+        commentId,
+      }) => ({
+        kind: "task",
+        key,
+        title,
+        status,
+        category,
+        project,
+        foundIn,
+        excerpt,
+        commentId,
+      }),
+    );
   return [
     ...results.slice(0, byKey.length),
     ...projects.map((project) => ({ kind: "project" as const, ...project })),

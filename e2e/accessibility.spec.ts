@@ -206,6 +206,8 @@ test("all screens of a Workspace are accessible and fit a phone", async ({
   // A Task with everything that can be wide.
   await page.goto(`/${linkName}/PLANT-2`);
   await field(page, "Assignee").selectOption({ label: "Dana Test" });
+  await field(page, "Priority").selectOption("Urgent");
+  await field(page, "Due Date").fill("2020-02-29");
   await page.getByRole("button", { name: "Edit description" }).click();
   await field(page, "Description").fill(
     `# Plan\n\n${LONG}\n\n\`\`\`\n${LONG} ${LONG}\n\`\`\`\n\n| ${LONG} | b |\n| - | - |\n| 1 | 2 |\n\n- [x] done\n\n[${LONG}](https://example.com)`,
@@ -214,9 +216,24 @@ test("all screens of a Workspace are accessible and fit a phone", async ({
   await expect(page.getByRole("heading", { name: "Plan" })).toBeVisible();
   await field(page, "New Comment").fill(LONG);
   await page.getByRole("button", { name: "Comment", exact: true }).click();
-  // After the Assignee and the description, because changes are saved in order.
+  // After the fields and the description, because changes are saved in order.
   await expect(field(page, "New Comment")).toHaveValue("", { timeout: 30_000 });
   await checkWithKeyboard(page, "Task");
+
+  // And one that's due today, to see with it on the board and in lists.
+  await page.goto(`/${linkName}/PLANT-1`);
+  const saved = page.waitForResponse((answer) =>
+    (answer.request().postData() ?? "").includes("dueDate"),
+  );
+  await field(page, "Assignee").selectOption({ label: "Dana Test" });
+  await field(page, "Due Date").fill(
+    await page.evaluate(() => new Date().toLocaleDateString("sv")),
+  );
+  await saved;
+  await page.goto(`/${linkName}/projects/PLANT`);
+  await check(page, "list with Due Dates");
+  await page.getByRole("button", { name: "Board" }).click();
+  await check(page, "board with Due Dates");
 
   await page.goto(`/${linkName}/PLANT-3`);
   await page.getByRole("button", { name: "Move to Trash" }).click();

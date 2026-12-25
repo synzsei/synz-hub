@@ -12,7 +12,12 @@ import {
 // same view.
 
 /** What someone can choose for one filter. */
-export type Choice = { value: string; label: string };
+export type Choice = {
+  value: string;
+  label: string;
+  /** Of a Status, to show its mark. */
+  category?: StatusCategory;
+};
 export type Choices<Name extends string> = Record<Name, Choice[]>;
 /** What someone chose. An empty filter lets everything through. */
 export type Filters<Name extends string> = Record<Name, string[]>;

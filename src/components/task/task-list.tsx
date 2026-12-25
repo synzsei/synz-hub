@@ -4,12 +4,14 @@ import Link from "next/link";
 import { useId } from "react";
 
 import { Message } from "@/components/form";
+import { StatusHeading } from "@/components/project/status-heading";
 import { useIsReadOnly } from "@/components/read-only";
 import { Rows } from "@/components/rows";
 import { MoveToMenu } from "@/components/task/move-to-menu";
 import type { ShownTasks } from "@/components/task/project-tasks";
 import { TaskDetails } from "@/components/task/task-details";
 import { useMoveTask } from "@/components/task/use-move-task";
+import { panel } from "@/components/ui/card";
 import { atBottom } from "@/lib/board";
 import { sortTasks } from "@/lib/task-filters";
 
@@ -29,24 +31,24 @@ export function TaskList({
   return (
     <>
       {outcome && <Message {...outcome} />}
-      <div>
+      <div className="flex flex-col gap-2">
         {statuses.map((status) => {
           const inStatus = sortTasks(
             tasks.filter(({ statusId }) => statusId === status.id),
             sort,
           );
           return (
-            <section key={status.id} aria-labelledby={`${id}-${status.id}`}>
-              <h2
+            <section
+              key={status.id}
+              aria-labelledby={`${id}-${status.id}`}
+              className={panel}
+            >
+              <StatusHeading
                 id={`${id}-${status.id}`}
-                className="-mx-(--gutter) border-t bg-muted px-(--gutter) py-1.5 text-sm font-semibold"
-              >
-                {status.name}{" "}
-                <span className="font-normal text-muted-foreground">
-                  {inStatus.length}
-                </span>
-              </h2>
-              <Rows>
+                status={status}
+                count={inStatus.length}
+              />
+              <Rows within="panel" className="*:py-1.5">
                 {inStatus.map((task) => (
                   <li key={task.key} className="flex items-center gap-2">
                     <Link

@@ -73,6 +73,7 @@ test.concurrent("search finds titles, descriptions and Projects", async () => {
       key: "WEB-1",
       title: "Fix the contact form",
       status: "Todo",
+      category: "not started",
       project: {
         name: "Website",
         prefix: "WEB",

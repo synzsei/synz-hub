@@ -14,6 +14,7 @@ import {
 } from "react";
 
 import { ProjectDot } from "@/components/project/project-color";
+import { StatusMark } from "@/components/project/status-mark";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { backdrop, popup } from "@/components/ui/popup";
@@ -217,15 +218,18 @@ function Result({ result }: { result: SearchResult }) {
       </span>
     );
   }
-  const { key, title, status, project, foundIn, excerpt } = result;
+  const { key, title, status, category, project, foundIn, excerpt } = result;
   return (
     <>
       <span className="flex items-center gap-2">
         <ProjectDot color={project.color} />
         <span className="shrink-0 text-sm text-muted-foreground">{key}</span>
         <span className="min-w-0 truncate font-medium">{title}</span>
-        <span className="ml-auto shrink-0 text-muted-foreground">
-          {project.isArchived ? "Archived" : status}
+        <span className="ml-auto flex max-w-2/5 shrink-0 items-center gap-1.5 text-muted-foreground">
+          {!project.isArchived && <StatusMark category={category} />}
+          <span className="truncate">
+            {project.isArchived ? "Archived" : status}
+          </span>
         </span>
       </span>
       {excerpt && (

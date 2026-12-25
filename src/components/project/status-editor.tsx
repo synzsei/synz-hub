@@ -4,6 +4,7 @@ import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 import { useState } from "react";
 
 import { Form, Message, SelectField, TextField } from "@/components/form";
+import { StatusMark } from "@/components/project/status-mark";
 import { Rows } from "@/components/rows";
 import { Button } from "@/components/ui/button";
 import { apiPaths } from "@/lib/api-paths";
@@ -76,7 +77,7 @@ export function StatusEditor({ linkName, prefix }: Props) {
   return (
     <>
       {outcome && <Message {...outcome} />}
-      <Rows isOrdered aria-label="Statuses">
+      <Rows isOrdered within="card" aria-label="Statuses">
         {statuses.map((status, i) => (
           <StatusRow
             key={status.id}
@@ -143,6 +144,10 @@ function StatusRow({
         <div className="min-w-0 flex-1">
           <p className="font-medium break-words">{name}</p>
           <p className="text-sm text-muted-foreground">
+            <StatusMark
+              category={category}
+              className="mr-1.5 inline-block align-[-1px]"
+            />
             {statusCategoryNames[category]}, {taskCount}{" "}
             {taskCount === 1 ? "Task" : "Tasks"}
           </p>

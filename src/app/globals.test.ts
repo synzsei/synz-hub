@@ -66,7 +66,12 @@ describe.each(["light", "dark"] as const)("in %s mode", (mode) => {
     ["input", "card-lit"],
     ["input", "popover"],
     ["input", "muted"],
+    // What's drawn on a mark, such as Done's check.
+    ["card", "primary"],
+    ["card", "done"],
+    ["card", "destructive"],
     ...SURFACES.flatMap((surface) => [
+      ["gray", surface],
       ["primary", surface],
       ["done", surface],
     ]),
