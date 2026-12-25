@@ -1,3 +1,5 @@
+import type { Transition } from "motion/react";
+
 /**
  * How long a change takes to show, in milliseconds, for motion that isn't in
  * CSS. It's decided in globals.css, where less motion makes it 0.
@@ -8,4 +10,16 @@ export function motionTime(): number {
     .trim();
   const number = parseFloat(time) || 0;
   return time.endsWith("ms") ? number : number * 1000;
+}
+
+/**
+ * The same time for Motion, as a spring that doesn't overshoot. Motion's own
+ * setting for less motion would still let things fade, but without any time
+ * nothing does.
+ */
+export function motionSpring(): Transition {
+  const time = motionTime();
+  return time === 0
+    ? { duration: 0 }
+    : { type: "spring", visualDuration: time / 1000, bounce: 0 };
 }

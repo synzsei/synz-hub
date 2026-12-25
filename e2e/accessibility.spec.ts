@@ -111,6 +111,34 @@ async function keyboardGaps(page: Page): Promise<string[]> {
   return [...gaps, ...missed.map((html) => `not reached: ${html}`)];
 }
 
+/** Notes at every frame which backgrounds are between two links, or half faded. */
+const watchSidebar = (page: Page) =>
+  page.evaluate(() => {
+    const moved: string[] = [];
+    Object.assign(window, { moved });
+    const place = (element: Element) => {
+      const { x, y, width, height } = element.getBoundingClientRect();
+      return [x, y, width, height].map(Math.round).join();
+    };
+    const look = () => {
+      const links = [...document.querySelectorAll("nav a")].map(place);
+      for (const background of document.querySelectorAll(
+        '[data-slot^="glide-"]',
+      )) {
+        const opacity = Number(getComputedStyle(background).opacity);
+        // One that can't be seen yet, or any more.
+        if (opacity < 0.01) continue;
+        if (opacity < 1 || !links.includes(place(background))) {
+          moved.push(`${place(background)} at ${opacity}`);
+        }
+      }
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+const movedInSidebar = (page: Page) =>
+  page.evaluate(() => (window as unknown as { moved: string[] }).moved);
+
 /** Keeps a picture of the page, to look at after a run on GitHub. */
 const keepPicture = (page: Page, screen: string, how: string) =>
   page.screenshot({
@@ -125,22 +153,29 @@ async function check(page: Page, screen: string) {
   await checkLooks(page, screen);
 }
 
+/**
+ * Waits until colors are what they become, and menus have appeared. A change
+ * that is cut short is over too.
+ */
+const settle = (page: Page) =>
+  page.evaluate(() =>
+    Promise.allSettled(
+      document.getAnimations().map(({ finished }) => finished),
+    ),
+  );
+
 async function checkLooks(page: Page, screen: string) {
   await page.setViewportSize(PHONE);
   expect
     .soft(await tooWide(page), `${screen}: too wide for a phone`)
     .toEqual([]);
+  await settle(page);
   expect.soft(await problems(page), `${screen}: on a phone`).toEqual([]);
   await keepPicture(page, screen, "phone");
   await page.setViewportSize(COMPUTER);
   for (const colorScheme of ["dark", "light"] as const) {
     await page.emulateMedia({ colorScheme });
-    // The colors change gradually. A change that is cut short is over too.
-    await page.evaluate(() =>
-      Promise.allSettled(
-        document.getAnimations().map(({ finished }) => finished),
-      ),
-    );
+    await settle(page);
     expect
       .soft(await problems(page), `${screen}: on a computer, ${colorScheme}`)
       .toEqual([]);
@@ -318,9 +353,33 @@ test("nothing moves for those who asked their device for less", async ({
       .getByRole("button", { name: "Sign in" })
       .evaluate((button) => getComputedStyle(button).transitionDuration);
   await page.goto("/sign-in");
-  expect(await speed()).toBe("0.09s");
+  expect(await speed()).toBe("0.25s");
   await page.emulateMedia({ reducedMotion: "reduce" });
   expect(await speed()).toBe("0s");
+
+  // The sidebar's backgrounds are only ever behind a link, and never half faded.
+  const linkName = await newWorkspace(page);
+  await page.goto(`/${linkName}/inbox`);
+  await expect(page.locator('[data-slot="glide-chosen"]')).toBeVisible();
+  await watchSidebar(page);
+  for (const name of ["Members", "My Tasks", "Trash"]) {
+    await page
+      .getByRole("navigation")
+      .getByRole("link", { name, exact: true })
+      .click();
+    await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
+  }
+  await page.getByRole("heading", { name: "Trash", level: 1 }).hover();
+  await expect(page.locator('[data-slot="glide-pointed"]')).toHaveCount(0);
+  expect(await movedInSidebar(page)).toEqual([]);
+
+  // The same does show something when motion is welcome.
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page
+    .getByRole("navigation")
+    .getByRole("link", { name: "Inbox", exact: true })
+    .click();
+  await expect.poll(() => movedInSidebar(page)).not.toEqual([]);
 });
 
 test("plan and finish a Task with only the keyboard", async ({ page }) => {

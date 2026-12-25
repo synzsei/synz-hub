@@ -4,7 +4,10 @@ import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-/** Leads to a page of the Workspace, and shows when it's the one that's open. */
+import { GlideItem } from "@/components/glide";
+import { parseTaskKey } from "@/lib/task-rules";
+
+/** Leads to a page of the Workspace, and shows when that or a Task in it is open. */
 export function SidebarLink({
   href,
   icon: Icon,
@@ -14,14 +17,25 @@ export function SidebarLink({
   icon?: LucideIcon;
   children: React.ReactNode;
 }) {
+  const path = usePathname();
+
   return (
-    <Link
-      href={href}
-      aria-current={usePathname() === href ? "page" : undefined}
-      className="flex min-h-control-sm min-w-0 items-center gap-2 rounded-md px-2 py-1 text-muted-foreground hover:bg-accent hover:text-foreground aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-foreground"
+    <GlideItem
+      isChosen={pageInSidebar(path) === href}
+      render={
+        <Link href={href} aria-current={path === href ? "page" : undefined} />
+      }
+      className="flex min-h-control-sm min-w-0 items-center gap-2 px-2 py-1 text-muted-foreground transition-colors hover:text-foreground data-chosen:font-semibold data-chosen:text-foreground"
     >
       {Icon && <Icon aria-hidden className="size-4 shrink-0" />}
       {children}
-    </Link>
+    </GlideItem>
   );
+}
+
+/** The page to show as open: for a Task that's its Project. */
+function pageInSidebar(path: string) {
+  const [, linkName, page, ...rest] = path.split("/");
+  const task = rest.length === 0 && page ? parseTaskKey(page) : null;
+  return task ? `/${linkName}/projects/${task.prefix}` : path;
 }

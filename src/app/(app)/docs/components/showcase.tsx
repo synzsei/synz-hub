@@ -12,6 +12,7 @@ import {
   TextAreaField,
   TextField,
 } from "@/components/form";
+import { Glide, GlideItem } from "@/components/glide";
 import { PageHeading, SectionHeading } from "@/components/headings";
 import { Loading } from "@/components/loading";
 import { Markdown } from "@/components/markdown";
@@ -189,6 +190,8 @@ function Basics() {
 }
 
 function Buttons() {
+  const [place, setPlace] = useState("Garden");
+
   return (
     <>
       <SectionHeading>Buttons</SectionHeading>
@@ -219,6 +222,31 @@ function Buttons() {
         <Button variant="ghost" aria-pressed>
           Ghost
         </Button>
+      </Examples>
+      <Examples of="Chosen, gliding">
+        <Glide className="flex flex-wrap items-center">
+          {["Garden", "Greenhouse", "Shed"].map((name) => (
+            <GlideItem
+              key={name}
+              isChosen={name === place}
+              render={
+                <button
+                  type="button"
+                  aria-pressed={name === place}
+                  onClick={() => setPlace(name)}
+                />
+              }
+              className="min-h-control px-3 py-1 text-muted-foreground transition-colors hover:text-foreground data-chosen:font-semibold data-chosen:text-foreground"
+            >
+              {name}
+            </GlideItem>
+          ))}
+        </Glide>
+        <Glide>
+          <GlideItem isChosen={false} data-shown="hover" className="px-3 py-1">
+            Hovered
+          </GlideItem>
+        </Glide>
       </Examples>
     </>
   );
