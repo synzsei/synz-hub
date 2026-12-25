@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-/** A page's name on a line of its own, with what can be done there beside it. */
+/** A page's name, with what can be done there beside it. */
 export function PageHeading({
   children,
   actions,
@@ -9,8 +9,8 @@ export function PageHeading({
   actions?: React.ReactNode;
 }) {
   return (
-    <div className="-mx-(--gutter) flex min-h-12 items-center gap-3 border-b px-(--gutter) py-2">
-      <h1 className="min-w-0 flex-1 text-lg font-semibold">{children}</h1>
+    <div className="flex min-h-12 items-center gap-3 pt-2">
+      <h1 className="min-w-0 flex-1 text-xl font-semibold">{children}</h1>
       {actions}
     </div>
   );

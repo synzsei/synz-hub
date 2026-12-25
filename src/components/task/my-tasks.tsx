@@ -5,7 +5,8 @@ import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 
 import { ProjectDot } from "@/components/project/project-color";
-import { Rows } from "@/components/rows";
+import { StatusMark } from "@/components/project/status-mark";
+import { NoRows, Rows } from "@/components/rows";
 import { TaskDetails } from "@/components/task/task-details";
 import { TaskFields } from "@/components/task/task-fields";
 import { TaskFilterBar } from "@/components/task/task-filter-bar";
@@ -86,11 +87,11 @@ export function MyTasks({ linkName }: { linkName: string }) {
         </Button>
       )}
       {shown.length === 0 && (
-        <p className="text-muted-foreground">
+        <NoRows>
           {filters.isFiltered
             ? "No Tasks fit these filters."
             : "Nothing to do. Tasks assigned to you show up here."}
-        </p>
+        </NoRows>
       )}
       <Rows aria-label="My Tasks">
         {shown.map((task) => {
@@ -115,7 +116,10 @@ export function MyTasks({ linkName }: { linkName: string }) {
                     className="ml-auto"
                   />
                 </Link>
-                <span className="shrink-0 text-sm">{task.status.name}</span>
+                <span className="flex max-w-1/3 items-center gap-1.5 text-sm">
+                  <StatusMark category={task.status.category} />
+                  <span className="min-w-0">{task.status.name}</span>
+                </span>
                 <Button
                   variant="outline"
                   size="sm"

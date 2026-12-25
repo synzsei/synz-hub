@@ -88,3 +88,64 @@ test("create, edit and move a Task", async ({ page }) => {
     page.getByRole("heading", { name: "Page not found" }),
   ).toBeVisible();
 });
+
+test("what's pressing has its color, and a word or icon with it", async ({
+  page,
+}) => {
+  const linkName = await newWorkspace(page);
+  await createProject(page, linkName, "Planting", "PLANT");
+  for (const title of ["Order seeds", "Dig the beds"]) {
+    await field(page, "New Task").fill(title);
+    await page.getByRole("button", { name: "Add Task" }).click();
+    await expect(field(page, "New Task")).toHaveValue("");
+  }
+  /** Changes a field on a Task's page, and waits until it's saved. */
+  const save = async (change: () => Promise<unknown>) => {
+    const saved = page.waitForResponse(
+      (answer) => answer.request().method() === "PATCH",
+    );
+    await change();
+    expect((await saved).ok()).toBe(true);
+  };
+  await page.goto(`/${linkName}/PLANT-1`);
+  await save(() => field(page, "Priority").selectOption("Urgent"));
+  await save(() => field(page, "Due Date").fill("2020-02-29"));
+  await page.goto(`/${linkName}/PLANT-2`);
+  // As the device writes it, which decides when a day is over.
+  const today = await page.evaluate(() => new Date().toLocaleDateString("sv"));
+  await save(() => field(page, "Due Date").fill(today));
+
+  const ORANGE = "rgb(184, 51, 13)";
+  const YELLOW = "rgb(255, 224, 61)";
+  const GREEN = "rgb(18, 128, 90)";
+  const late = page.getByRole("listitem").filter({ hasText: "Order seeds" });
+  const now = page.getByRole("listitem").filter({ hasText: "Dig the beds" });
+  /** Whether a word can be seen, and not only heard. */
+  const isSeen = async (word: string) =>
+    (await late.getByText(word).boundingBox())!.width > 1;
+
+  // The board has icons, because its columns are narrow.
+  await page.goto(`/${linkName}/projects/PLANT`);
+  await expect(late).toContainText("UrgentOverdue: Feb 29, 2020");
+  await expect(late.getByText("Overdue")).toHaveCSS("color", ORANGE);
+  await expect(late.getByText("Urgent")).toHaveCSS("color", ORANGE);
+  expect(await isSeen("Overdue")).toBe(false);
+  expect(await isSeen("Urgent")).toBe(false);
+  await expect(now.getByText("Today")).toHaveCSS("background-color", YELLOW);
+
+  await page.getByRole("button", { name: "List" }).click();
+  await expect(late.getByText("Overdue")).toHaveCSS("color", ORANGE);
+  expect(await isSeen("Overdue")).toBe(true);
+  expect(await isSeen("Urgent")).toBe(true);
+  await expect(now.getByText("Today")).toHaveCSS("background-color", YELLOW);
+
+  await page.goto(`/${linkName}/PLANT-2`);
+  await expect(page.getByText("Due Today")).toBeVisible();
+  // What's finished isn't pressing anymore.
+  await save(() => field(page, "Status").selectOption("Done"));
+  await expect(page.getByText("Due Today")).toHaveCount(0);
+  await page.goto(`/${linkName}/projects/PLANT`);
+  await expect(
+    page.getByRole("progressbar", { name: "Progress" }).locator("span"),
+  ).toHaveCSS("background-color", GREEN);
+});

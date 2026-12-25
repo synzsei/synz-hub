@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { ProjectDot } from "@/components/project/project-color";
 import { ProjectProgress } from "@/components/project/project-progress";
-import { Rows } from "@/components/rows";
+import { NoRows, Rows } from "@/components/rows";
 import { apiPaths } from "@/lib/api-paths";
 import { useLive } from "@/lib/use-live";
 import type { ListedProject } from "@/server/data/projects";
@@ -45,10 +45,10 @@ export function ArchivedProjects({ linkName }: { linkName: string }) {
 
   if (projects.length === 0) {
     return (
-      <p className="text-muted-foreground">
+      <NoRows>
         No Project is archived. You can archive one in its settings, to keep it
         without having it in the way.
-      </p>
+      </NoRows>
     );
   }
   return <ProjectList linkName={linkName} projects={projects} />;

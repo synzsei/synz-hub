@@ -25,7 +25,7 @@ export default function WorkspaceLayout({
       >
         Skip to the page
       </a>
-      <div className="flex flex-col gap-2 border-b bg-muted p-2 md:sticky md:top-0 md:h-dvh md:overflow-y-auto md:border-r md:border-b-0">
+      <div className="flex flex-col gap-2 p-3 pb-0 md:sticky md:top-0 md:h-dvh md:overflow-y-auto md:pr-1 md:pb-3">
         <Suspense>
           <WorkspaceSidebar params={params} />
         </Suspense>

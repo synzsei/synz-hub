@@ -56,7 +56,7 @@ export function InvitationList({
       {invitations.length === 0 && (
         <p className="text-sm text-muted-foreground">No pending Invitations.</p>
       )}
-      <Rows aria-label="Pending Invitations">
+      <Rows isInCard aria-label="Pending Invitations" className="-mx-2.5">
         {invitations.map((invitation) => {
           const { id, email, role, daysLeft } = invitation;
           return (

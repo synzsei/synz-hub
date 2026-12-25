@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { Message, SelectField, TextField } from "@/components/form";
+import { StatusMark } from "@/components/project/status-mark";
 import { useIsReadOnly } from "@/components/read-only";
 import { DueDate } from "@/components/task/task-details";
 import { Button } from "@/components/ui/button";
@@ -54,10 +55,11 @@ export function TaskFields({
       className="flex min-w-0 flex-col gap-3"
     >
       {outcome && <Message {...outcome} />}
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-3">
+      <div className="flex flex-wrap gap-3 *:flex-1 *:basis-44">
         <SelectField
           label="Status"
           name="status"
+          mark={<StatusMark category={status.category} />}
           value={status.id}
           onChange={(event) => {
             const statusId = event.target.value;
@@ -133,7 +135,8 @@ function DueDateField({
   const [typed, setTyped] = useState<string>();
 
   return (
-    <div className="flex items-end gap-2">
+    // Wide enough for a whole day with the button beside it.
+    <div className="flex min-w-56 items-end gap-2">
       <TextField
         label="Due Date"
         name="dueDate"

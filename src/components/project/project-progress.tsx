@@ -9,10 +9,10 @@ export function ProjectProgress({ progress }: { progress: number | null }) {
         role="progressbar"
         aria-label="Progress"
         aria-valuenow={progress}
-        className="h-1.5 w-20 overflow-hidden rounded-full bg-accent"
+        className="h-2 w-24 overflow-hidden rounded-full bg-accent"
       >
         <span
-          className="block h-full bg-primary"
+          className="block h-full rounded-full bg-done"
           style={{ width: `${progress}%` }}
         />
       </span>

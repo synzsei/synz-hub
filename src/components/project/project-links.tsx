@@ -15,7 +15,9 @@ export function ProjectLinks({ linkName }: { linkName: string }) {
 
   return (
     <nav aria-label="Projects">
-      <h2 className="px-2 pb-1 text-sm font-semibold">Projects</h2>
+      <h2 className="px-2 pb-1 text-sm font-medium text-muted-foreground">
+        Projects
+      </h2>
       <ul>
         {active.map(({ name, prefix, color }) => (
           <li key={prefix}>

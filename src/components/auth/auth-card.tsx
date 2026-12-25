@@ -18,7 +18,7 @@ export function AuthCard({
   footer?: React.ReactNode;
 }) {
   return (
-    <Card>
+    <Card data-narrow>
       <CardHeader>
         <h1 className="text-lg font-semibold">{title}</h1>
         {description && <CardDescription>{description}</CardDescription>}

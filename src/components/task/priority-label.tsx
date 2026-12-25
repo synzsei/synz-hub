@@ -2,25 +2,31 @@ import { type Priority, priorityNames } from "@/lib/task-rules";
 
 const BARS = { low: 1, medium: 2, high: 3 };
 
-/** A Priority as rising bars. Only Urgent is loud, and says so in a word. */
+/** A Priority as rising bars. Only Urgent is loud, and says so. */
 export function PriorityLabel({
   priority,
+  isIcon,
 }: {
   priority: Exclude<Priority, "none">;
+  /** Leaves the word to screen readers, where there's little room. */
+  isIcon?: boolean;
 }) {
   const name = priorityNames[priority];
   if (priority === "urgent") {
     return (
-      <span className="inline-flex items-center gap-1 font-semibold text-destructive">
+      <span
+        title={isIcon ? name : undefined}
+        className="inline-flex items-center gap-1 font-semibold text-destructive"
+      >
         <svg viewBox="0 0 14 14" aria-hidden className="size-3.5 fill-current">
           <rect width="14" height="14" rx="3" />
           <path
             d="M7 3v5M7 10.2v.8"
             strokeWidth="1.8"
-            className="stroke-background"
+            className="stroke-card"
           />
         </svg>
-        {name}
+        <span className={isIcon ? "sr-only" : undefined}>{name}</span>
       </span>
     );
   }

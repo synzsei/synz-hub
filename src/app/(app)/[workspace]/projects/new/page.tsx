@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { PageHeading } from "@/components/headings";
 import { CreateProjectForm } from "@/components/project/create-project-form";
+import { Card, CardContent } from "@/components/ui/card";
 import { openWorkspace } from "@/server/workspace-page";
 
 type Props = PageProps<"/[workspace]/projects/new">;
@@ -17,7 +18,11 @@ export default async function NewProjectPage({ params }: Props) {
   return (
     <>
       <PageHeading>New Project</PageHeading>
-      <CreateProjectForm linkName={linkName} />
+      <Card className="max-w-4xl">
+        <CardContent>
+          <CreateProjectForm linkName={linkName} />
+        </CardContent>
+      </Card>
     </>
   );
 }

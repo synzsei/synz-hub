@@ -76,7 +76,7 @@ export function MemberList({
   return (
     <>
       {outcome && <Message {...outcome} />}
-      <Rows aria-label="Members">
+      <Rows aria-label="Members" className="max-w-4xl">
         {members.map((member) => {
           const { userId, name, email, role, openTasks } = member;
           return (

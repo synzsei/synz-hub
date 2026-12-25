@@ -1,7 +1,7 @@
 "use client";
 
 import { Form, TextField } from "@/components/form";
-import { SectionHeading } from "@/components/headings";
+import { SectionCard } from "@/components/section-card";
 import { TextLink } from "@/components/text-link";
 import { authClient } from "@/lib/auth-client";
 import { authErrorMessage } from "@/lib/auth-errors";
@@ -17,11 +17,7 @@ type Props = {
 /** Deletes the User's account, once they confirm who they are. */
 export function DeleteAccount(props: Props) {
   return (
-    <section
-      aria-labelledby="delete-account"
-      className="flex flex-col gap-4 border-t pt-6"
-    >
-      <SectionHeading id="delete-account">Delete your account</SectionHeading>
+    <SectionCard title="Delete your account">
       <p>
         This erases your name and email and takes you out of all your
         Workspaces. Your Tasks there become unassigned. Projects, Tasks and
@@ -29,7 +25,7 @@ export function DeleteAccount(props: Props) {
         undone.
       </p>
       <NextStep {...props} />
-    </section>
+    </SectionCard>
   );
 }
 

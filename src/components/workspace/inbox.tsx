@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Message } from "@/components/form";
 import { PageHeading } from "@/components/headings";
 import { Moment } from "@/components/moment";
-import { Rows } from "@/components/rows";
+import { NoRows, Rows } from "@/components/rows";
 import { Button } from "@/components/ui/button";
 import { apiPaths } from "@/lib/api-paths";
 import type { NotificationReason } from "@/lib/notification-rules";
@@ -47,10 +47,10 @@ export function Inbox({ linkName }: { linkName: string }) {
       </PageHeading>
       {outcome && <Message {...outcome} />}
       {notifications.length === 0 && (
-        <p className="text-muted-foreground">
+        <NoRows>
           Nothing yet. You&apos;ll hear when someone assigns you a Task,
           comments on one of yours, or mentions you.
-        </p>
+        </NoRows>
       )}
       <Rows aria-label="Notifications">
         {notifications.map((notification) => {
@@ -65,7 +65,9 @@ export function Inbox({ linkName }: { linkName: string }) {
                 // A middle click opens it in another tab.
                 onAuxClick={read}
               >
-                <span className={isRead ? undefined : "font-medium"}>
+                <span
+                  className={isRead ? "text-muted-foreground" : "font-medium"}
+                >
                   {!isRead && <span className="sr-only">Unread: </span>}
                   {by?.name ?? DELETED_USER} {did[reason]} {task.key}{" "}
                   <span className="group-hover:underline">{task.title}</span>

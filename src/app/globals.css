@@ -20,10 +20,10 @@
   --card-lit: light-dark(#ffffff, #222225);
   /* What floats above the page: as light as a card's corner. */
   --popover: light-dark(#ffffff, #222225);
-  /* Raised: the row under the pointer, and other quiet surfaces. */
+  /* Raised: a board card, a Comment, and the row under the pointer. */
   --muted: light-dark(#f3f3f6, #28282c);
   --muted-foreground: light-dark(#5c5c66, #a6a6ae);
-  /* What's chosen or current. */
+  /* What's chosen or current, and what stands out on a raised surface. */
   --accent: light-dark(#e3e3ea, #34343a);
   /* Violet: an action, a selection or Active work. */
   --primary: light-dark(#6246e5, #9d8aff);
@@ -51,7 +51,7 @@
   /* How high buttons and fields are. */
   --control: 2rem;
   --control-sm: 1.75rem;
-  /* The space beside a page's content, which its lines run across. */
+  /* The space beside a page's content, which the board scrolls across. */
   --gutter: 0px;
 }
 [data-theme="light"] {
@@ -94,9 +94,7 @@
   --color-done: var(--done);
   --color-destructive: var(--destructive);
   --color-destructive-surface: var(--destructive-surface);
-  --color-destructive-surface-foreground: var(
-    --destructive-surface-foreground
-  );
+  --color-destructive-surface-foreground: var(--destructive-surface-foreground);
   --color-today: var(--today);
   --color-today-foreground: var(--today-foreground);
   --color-border: var(--border);
@@ -128,17 +126,22 @@
   /* Most text. */
   --text-base: 0.9375rem;
   --text-base--line-height: 1.35;
-  /* Page headings, and fields on phones: iPhones zoom in on smaller ones. */
+  /* Headings in cards, and fields on phones: iPhones zoom in on smaller ones. */
   --text-lg: 1.0625rem;
   --text-lg--line-height: 1.3;
-  /* A Task's title on its own page. */
+  /* Page headings. */
   --text-xl: 1.375rem;
   --text-xl--line-height: 1.2;
+  /* A Task's title on its own page. */
+  --text-2xl: 1.625rem;
+  --text-2xl--line-height: 1.2;
 
   --spacing-control: var(--control);
   --spacing-control-sm: var(--control-sm);
 
   --radius-*: initial;
+  /* The mark of a Status. */
+  --radius-xs: 4px;
   /* A mark among text, such as code or a Mention. */
   --radius-sm: 6px;
   /* Buttons, fields, and the background of what's chosen. */
@@ -156,6 +159,16 @@
 
   --default-transition-duration: var(--motion);
   --default-transition-timing-function: linear;
+}
+
+/* Canceled: gray stripes, so that it isn't taken for Not started. */
+@utility bg-canceled {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--input) 0 2px,
+    transparent 2px 4px
+  );
+  box-shadow: inset 0 0 0 1px var(--input);
 }
 
 @layer base {
@@ -211,16 +224,16 @@
       @apply underline;
     }
     .mention {
-      @apply rounded-sm bg-muted px-1 font-medium;
+      @apply rounded-sm bg-accent px-1 font-medium;
     }
     blockquote {
       @apply border-l-2 pl-3 text-muted-foreground;
     }
     code {
-      @apply rounded-sm bg-muted px-1 py-0.5 font-mono text-sm;
+      @apply rounded-sm bg-accent px-1 py-0.5 font-mono text-sm;
     }
     pre {
-      @apply overflow-x-auto rounded-md bg-muted p-3;
+      @apply overflow-x-auto rounded-md bg-accent p-3;
     }
     pre code {
       @apply p-0;

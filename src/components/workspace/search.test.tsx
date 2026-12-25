@@ -18,6 +18,7 @@ const task = {
   kind: "task" as const,
   title: "Fix the form",
   status: "Todo",
+  category: "not started" as const,
   project,
   excerpt: null,
   commentId: null,

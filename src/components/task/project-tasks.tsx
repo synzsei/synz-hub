@@ -92,7 +92,11 @@ export function ProjectTasks({
         <CreateTaskForm linkName={linkName} prefix={prefix} />
       )}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <div role="group" aria-label="View" className="flex gap-1">
+        <div
+          role="group"
+          aria-label="View"
+          className="flex gap-0.5 rounded-lg border bg-card p-0.5"
+        >
           {projectViews.map((choice) => (
             <Button
               key={choice}

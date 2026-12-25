@@ -124,7 +124,7 @@ function CommentItem({
   return (
     <li
       id={`comment-${id}`}
-      className="flex scroll-mt-4 flex-col gap-2 rounded-lg border p-3 target:border-primary"
+      className="flex scroll-mt-4 flex-col gap-2 rounded-lg border border-transparent bg-muted p-3 target:border-primary"
     >
       <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
         <span className="font-medium break-words">{nameOf(by)}</span>
