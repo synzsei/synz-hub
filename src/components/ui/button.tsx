@@ -11,11 +11,11 @@ const buttonVariants = cva(
         default:
           "bg-primary text-primary-foreground hover:bg-primary-hover data-[shown=hover]:bg-primary-hover",
         outline:
-          "border-border bg-background hover:bg-muted aria-expanded:bg-accent aria-pressed:bg-accent data-[shown=hover]:bg-muted",
+          "border-border bg-card hover:bg-muted aria-expanded:bg-accent aria-pressed:bg-accent data-[shown=hover]:bg-muted",
         ghost:
           "hover:bg-muted aria-expanded:bg-accent aria-pressed:bg-accent data-[shown=hover]:bg-muted",
         destructive:
-          "border-destructive bg-background text-destructive hover:bg-destructive-muted data-[shown=hover]:bg-destructive-muted",
+          "border-destructive bg-card text-destructive hover:bg-muted data-[shown=hover]:bg-muted",
       },
       size: {
         default: "min-h-control px-3 py-1",

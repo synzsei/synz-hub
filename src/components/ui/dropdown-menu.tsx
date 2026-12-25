@@ -8,7 +8,7 @@ import { CheckIcon } from "lucide-react";
 import { popup } from "@/components/ui/popup";
 
 const item =
-  "relative flex min-h-control-sm cursor-default items-center gap-1.5 rounded-sm px-2 py-1 select-none focus:bg-accent focus-visible:-outline-offset-2 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0";
+  "relative flex min-h-control-sm cursor-default items-center gap-1.5 rounded-md px-2.5 py-1 select-none focus:bg-accent focus-visible:-outline-offset-2 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0";
 /** An item that can be chosen, with room for its check mark. */
 const choice = cn(item, "pr-8");
 const mark = "pointer-events-none absolute right-2";
@@ -37,7 +37,7 @@ function DropdownMenuContent({
           data-slot="dropdown-menu-content"
           className={cn(
             popup,
-            "max-h-(--available-height) max-w-(--available-width) min-w-(--anchor-width) overflow-x-hidden overflow-y-auto p-1 duration-(--motion) data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+            "max-h-(--available-height) max-w-(--available-width) min-w-(--anchor-width) overflow-x-hidden overflow-y-auto p-1.5 duration-(--motion) data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
             className,
           )}
           {...props}
@@ -111,7 +111,7 @@ function DropdownMenuSeparator({
   return (
     <MenuPrimitive.Separator
       data-slot="dropdown-menu-separator"
-      className={cn("-mx-1 my-1 h-px bg-border", className)}
+      className={cn("-mx-1.5 my-1.5 h-px bg-border", className)}
       {...props}
     />
   );

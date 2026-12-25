@@ -4,7 +4,7 @@ import { cn } from "cn";
 
 /** The look that fields, text areas and selects share. */
 const control =
-  "w-full min-w-0 rounded-md border border-input bg-background px-2.5 py-1 text-lg transition-colors placeholder:text-muted-foreground hover:border-foreground disabled:pointer-events-none disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 aria-invalid:border-destructive data-[shown=hover]:border-foreground md:text-base";
+  "w-full min-w-0 rounded-md border border-input bg-card px-2.5 py-1 text-lg transition-colors placeholder:text-muted-foreground hover:border-foreground disabled:pointer-events-none disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 aria-invalid:border-destructive data-[shown=hover]:border-foreground md:text-base";
 
 function Input({ className, ...props }: React.ComponentProps<"input">) {
   return (

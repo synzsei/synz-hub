@@ -90,7 +90,7 @@ async function keyboardGaps(page: Page): Promise<string[]> {
       const element = document.activeElement;
       if (!element || !before.has(element)) return;
       seen.add(element);
-      await Promise.all(
+      await Promise.allSettled(
         element.getAnimations().map(({ finished }) => finished),
       );
       if (look(element) === before.get(element)) {
@@ -135,9 +135,11 @@ async function checkLooks(page: Page, screen: string) {
   await page.setViewportSize(COMPUTER);
   for (const colorScheme of ["dark", "light"] as const) {
     await page.emulateMedia({ colorScheme });
-    // The colors change gradually.
+    // The colors change gradually. A change that is cut short is over too.
     await page.evaluate(() =>
-      Promise.all(document.getAnimations().map(({ finished }) => finished)),
+      Promise.allSettled(
+        document.getAnimations().map(({ finished }) => finished),
+      ),
     );
     expect
       .soft(await problems(page), `${screen}: on a computer, ${colorScheme}`)
@@ -266,8 +268,8 @@ test("all components are accessible in all their states", async ({ page }) => {
 test("choose dark or light, whatever the device uses", async ({ page }) => {
   const background = () =>
     page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  const LIGHT = "rgb(255, 255, 255)";
-  const DARK = "rgb(21, 23, 28)";
+  const LIGHT = "rgb(236, 236, 240)";
+  const DARK = "rgb(11, 11, 12)";
   const choose = async (theme: string) => {
     await page.getByRole("button", { name: "Light or dark" }).click();
     await page.getByRole("menuitemradio", { name: theme }).click();

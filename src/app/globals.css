@@ -3,33 +3,47 @@
 @import "shadcn/tailwind.css";
 
 /*
- * Synz Hub's look, "Workbench": dense rows, quiet lines and one color for what
- * matters. Everything is decided here once, and /docs/components shows it.
+ * Synz Hub's look: near-black or light pages, rounded and softly lit cards, and
+ * four accent colors that each mean one thing. Everything is decided here once,
+ * and /docs/components shows it.
  *
  * Each color has a light and a dark version. Which one applies follows the
  * device, unless someone chose one: see src/lib/theme.ts. A test checks that
  * the colors that go together have enough contrast.
  */
 :root {
-  --background: light-dark(#ffffff, #15171c);
-  --foreground: light-dark(#17191e, #eceef2);
-  /* The sidebar, the row under the pointer, and other quiet surfaces. */
-  --muted: light-dark(#f5f6f8, #1c1f26);
-  --muted-foreground: light-dark(#5d6470, #a0a7b4);
+  /* The page itself. */
+  --background: light-dark(#ececf0, #0b0b0c);
+  --foreground: light-dark(#17171a, #f4f4f5);
+  /* Cards, fields and buttons. A card is lit from its corner. */
+  --card: light-dark(#ffffff, #19191b);
+  --card-lit: light-dark(#ffffff, #222225);
+  /* What floats above the page: as light as a card's corner. */
+  --popover: light-dark(#ffffff, #222225);
+  /* Raised: the row under the pointer, and other quiet surfaces. */
+  --muted: light-dark(#f3f3f6, #28282c);
+  --muted-foreground: light-dark(#5c5c66, #a6a6ae);
   /* What's chosen or current. */
-  --accent: light-dark(#e2e5ea, #2b2f38);
-  --primary: light-dark(#2346e8, #8ea2ff);
-  --primary-hover: light-dark(#1c39c4, #a8b7ff);
-  --primary-foreground: light-dark(#ffffff, #15171c);
-  /* Also for what's Overdue or Urgent. */
-  --destructive: light-dark(#c2210f, #ff8d7a);
-  --destructive-muted: light-dark(#fdeeec, #35211f);
-  --popover: light-dark(#ffffff, #1c1f26);
-  --border: light-dark(#e2e5ea, #2b2f38);
+  --accent: light-dark(#e3e3ea, #34343a);
+  /* Violet: an action, a selection or Active work. */
+  --primary: light-dark(#6246e5, #9d8aff);
+  /* The same, a little closer to the text's color. */
+  --primary-hover: light-dark(#5940cd, #a797fe);
+  --primary-foreground: light-dark(#ffffff, #120c2e);
+  /* Green: Done and Progress. */
+  --done: light-dark(#12805a, #2edb8f);
+  /* Orange: Overdue, Urgent and deleting. First as text, then as a surface. */
+  --destructive: light-dark(#b8330d, #ff7f5c);
+  --destructive-surface: #ff5a2e;
+  --destructive-surface-foreground: #1a0800;
+  /* Yellow: only for what's due today. */
+  --today: #ffe03d;
+  --today-foreground: #1c1800;
+  --border: light-dark(#dcdce3, #2e2e33);
   /* The edge of a field, which has to stand out more than a line. */
-  --input: light-dark(#828996, #6f7788);
-  --shadow: light-dark(#0003, #0009);
-  --overlay: light-dark(#17191e4d, #0009);
+  --input: light-dark(#83838d, #75757f);
+  --shadow: light-dark(#1b1b2a26, #000a);
+  --overlay: light-dark(#17171a40, #000a);
 
   color-scheme: light dark;
   /* How long a change takes to show. */
@@ -68,15 +82,23 @@
   --color-current: currentColor;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-lit: var(--card-lit);
+  --color-popover: var(--popover);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
+  --color-done: var(--done);
   --color-destructive: var(--destructive);
-  --color-destructive-muted: var(--destructive-muted);
-  --color-popover: var(--popover);
+  --color-destructive-surface: var(--destructive-surface);
+  --color-destructive-surface-foreground: var(
+    --destructive-surface-foreground
+  );
+  --color-today: var(--today);
+  --color-today-foreground: var(--today-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-overlay: var(--overlay);
@@ -92,36 +114,45 @@
   --color-project-purple: #a855f7;
   --color-project-pink: #ec4899;
 
-  --font-sans:
-    var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-weight-medium: 530;
-  --font-weight-semibold: 650;
+  --font-sans: var(--font-urbanist), ui-sans-serif, system-ui, sans-serif;
+  /* Urbanist is thin and small for its size, so each step is a bit more. */
+  --font-weight-normal: 500;
+  --font-weight-medium: 600;
+  --font-weight-semibold: 700;
 
   --text-*: initial;
   --text-xs: 0.75rem;
   --text-xs--line-height: 1.35;
-  --text-sm: 0.8125rem;
-  --text-sm--line-height: 1.4;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.3;
   /* Most text. */
-  --text-base: 0.875rem;
-  --text-base--line-height: 1.45;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.35;
   /* Page headings, and fields on phones: iPhones zoom in on smaller ones. */
-  --text-lg: 1rem;
-  --text-lg--line-height: 1.4;
+  --text-lg: 1.0625rem;
+  --text-lg--line-height: 1.3;
   /* A Task's title on its own page. */
-  --text-xl: 1.25rem;
-  --text-xl--line-height: 1.3;
+  --text-xl: 1.375rem;
+  --text-xl--line-height: 1.2;
 
   --spacing-control: var(--control);
   --spacing-control-sm: var(--control-sm);
 
   --radius-*: initial;
-  --radius-sm: 4px;
-  --radius-md: 6px;
+  /* A mark among text, such as code or a Mention. */
+  --radius-sm: 6px;
+  /* Buttons, fields, and the background of what's chosen. */
+  --radius-md: 12px;
+  /* A board card or a message. */
+  --radius-lg: 14px;
+  /* Dense panels, and menus. */
+  --radius-xl: 20px;
+  /* Roomy cards, and dialogs. */
+  --radius-2xl: 28px;
 
   /* Only for what floats above the page. */
   --shadow-*: initial;
-  --shadow-float: 0 3px 10px var(--shadow);
+  --shadow-float: 0 14px 34px var(--shadow);
 
   --default-transition-duration: var(--motion);
   --default-transition-timing-function: linear;
@@ -142,7 +173,7 @@
   }
   body {
     /* Names and links can be one long word, which must not widen the page. */
-    @apply bg-background text-base wrap-break-word text-foreground;
+    @apply bg-background text-base font-normal wrap-break-word text-foreground;
   }
   html {
     @apply font-sans;

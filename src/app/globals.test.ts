@@ -4,12 +4,17 @@ import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 
 const css = readFileSync("src/app/globals.css", "utf8");
-/** Each color's light and dark version. */
+/** Each color's light and dark version. Some are the same in both. */
 const colors = new Map(
   [
-    ...css.matchAll(/--([\w-]+): light-dark\((#[\da-f]{6}), (#[\da-f]{6})\)/g),
-  ].map(([, name, light, dark]) => [name, { light, dark }]),
+    ...css.matchAll(
+      /--([\w-]+): (?:light-dark\()?(#[\da-f]{6})(?:, (#[\da-f]{6})\))?;/g,
+    ),
+  ].map(([, name, light, dark = light]) => [name, { light, dark }]),
 );
+
+/** Everything that text, edges and marks can lie on. */
+const SURFACES = ["background", "card", "popover", "muted", "accent"];
 
 /** How bright a color is, as WCAG 2 defines it. */
 function luminance(hex: string) {
@@ -35,32 +40,28 @@ describe.each(["light", "dark"] as const)("in %s mode", (mode) => {
     contrast(colors.get(a)![mode], colors.get(b)![mode]);
 
   test.each([
-    ["foreground", "background"],
-    ["foreground", "muted"],
-    ["foreground", "accent"],
-    ["foreground", "popover"],
-    ["muted-foreground", "background"],
-    ["muted-foreground", "muted"],
-    ["muted-foreground", "accent"],
-    ["muted-foreground", "popover"],
+    ...SURFACES.flatMap((surface) => [
+      ["foreground", surface],
+      ["muted-foreground", surface],
+      ["destructive", surface],
+    ]),
     ["primary-foreground", "primary"],
     ["primary-foreground", "primary-hover"],
-    ["destructive", "background"],
-    ["destructive", "muted"],
-    ["destructive", "accent"],
-    ["destructive", "destructive-muted"],
+    ["destructive-surface-foreground", "destructive-surface"],
+    ["today-foreground", "today"],
   ])("%s can be read on %s", (text, surface) => {
     expect(between(text, surface)).toBeGreaterThanOrEqual(4.5);
   });
 
   test.each([
     ["input", "background"],
+    ["input", "card"],
     ["input", "popover"],
-    ["primary", "background"],
-    ["primary", "muted"],
-    ["primary", "accent"],
-    ["primary", "popover"],
-  ])("a field's edge or focus in %s stands out on %s", (edge, surface) => {
+    ...SURFACES.flatMap((surface) => [
+      ["primary", surface],
+      ["done", surface],
+    ]),
+  ])("an edge, focus or mark in %s stands out on %s", (edge, surface) => {
     expect(between(edge, surface)).toBeGreaterThanOrEqual(3);
   });
 });
