@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import type { Transition } from "motion/react";
 
 /**
  * How long a change takes to show, in milliseconds, for motion that isn't in
@@ -12,21 +12,14 @@ export function motionTime(): number {
   return time.endsWith("ms") ? number : number * 1000;
 }
 
-/** Someone can ask their device for less motion at any moment. */
-function subscribe(onChange: () => void) {
-  const less = window.matchMedia("(prefers-reduced-motion: reduce)");
-  less.addEventListener("change", onChange);
-  return () => less.removeEventListener("change", onChange);
-}
-
 /**
- * The same for components. The server doesn't know it, so it can't decide what
- * they draw. The browser uses the real time from the start: a change right after
- * would make React draw again what the server is still sending.
+ * The same time for Motion, as a spring that doesn't overshoot. Motion's own
+ * setting for less motion would still let things fade, but without any time
+ * nothing does.
  */
-export const useMotionTime = () =>
-  useSyncExternalStore(
-    subscribe,
-    motionTime,
-    typeof window === "undefined" ? () => 0 : motionTime,
-  );
+export function motionSpring(): Transition {
+  const time = motionTime();
+  return time === 0
+    ? { duration: 0 }
+    : { type: "spring", visualDuration: time / 1000, bounce: 0 };
+}

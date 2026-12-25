@@ -236,11 +236,16 @@ function Buttons() {
                   onClick={() => setPlace(name)}
                 />
               }
-              className="min-h-control rounded-md px-3 py-1 text-muted-foreground transition-colors hover:text-foreground data-chosen:font-semibold data-chosen:text-foreground"
+              className="min-h-control px-3 py-1 text-muted-foreground transition-colors hover:text-foreground data-chosen:font-semibold data-chosen:text-foreground"
             >
               {name}
             </GlideItem>
           ))}
+        </Glide>
+        <Glide>
+          <GlideItem isChosen={false} data-shown="hover" className="px-3 py-1">
+            Hovered
+          </GlideItem>
         </Glide>
       </Examples>
     </>

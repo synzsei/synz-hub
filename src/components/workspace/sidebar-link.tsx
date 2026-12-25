@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 import { GlideItem } from "@/components/glide";
 import { parseTaskKey } from "@/lib/task-rules";
 
-/** Leads to a page of the Workspace, and shows when it's the one that's open. */
+/** Leads to a page of the Workspace, and shows when that or a Task in it is open. */
 export function SidebarLink({
   href,
   icon: Icon,
@@ -25,7 +25,7 @@ export function SidebarLink({
       render={
         <Link href={href} aria-current={path === href ? "page" : undefined} />
       }
-      className="flex min-h-control-sm min-w-0 items-center gap-2 rounded-md px-2 py-1 text-muted-foreground transition-colors hover:text-foreground data-chosen:font-semibold data-chosen:text-foreground"
+      className="flex min-h-control-sm min-w-0 items-center gap-2 px-2 py-1 text-muted-foreground transition-colors hover:text-foreground data-chosen:font-semibold data-chosen:text-foreground"
     >
       {Icon && <Icon aria-hidden className="size-4 shrink-0" />}
       {children}
