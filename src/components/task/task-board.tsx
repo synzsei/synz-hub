@@ -5,6 +5,7 @@ import {
   DndContext,
   DragOverlay,
   type DragMoveEvent,
+  getClientRect,
   MouseSensor,
   pointerWithin,
   TouchSensor,
@@ -72,6 +73,8 @@ export function TaskBoard({
   const [announcement, setAnnouncement] = useState("");
   const board = useRef<HTMLDivElement>(null);
   const lifted = useRef<HTMLDivElement>(null);
+  /** Where the card under the pointer was drawn when it was pressed. */
+  const pressed = useRef<ReturnType<typeof getClientRect>>(undefined);
   /**
    * What has focus on a card that's moving. Without a control, the mouse moves
    * it, and it only has to be in sight.
@@ -248,6 +251,16 @@ export function TaskBoard({
       activationConstraint: { delay: 200, tolerance: 8 },
     }),
   );
+  // A card that's still gliding is grabbed where it's seen, not where it belongs,
+  // and glides on until the drag starts.
+  const measuring = useMemo(
+    () => ({
+      draggable: {
+        measure: (card: HTMLElement) => pressed.current ?? getClientRect(card),
+      },
+    }),
+    [],
+  );
   const dragged =
     held?.by === "pointer" &&
     !held.isDropped &&
@@ -269,6 +282,7 @@ export function TaskBoard({
       <DndContext
         id={helpId}
         sensors={sensors}
+        measuring={measuring}
         collisionDetection={columnUnderPointer}
         onDragStart={({ active }) => pickUp(String(active.id), "pointer")}
         onDragMove={dragMove}
@@ -288,6 +302,10 @@ export function TaskBoard({
           aria-label="Board"
           // So that the arrow keys can scroll it, also without any Tasks.
           tabIndex={0}
+          onPointerDownCapture={({ target }) => {
+            const card = (target as Element).closest("[data-task]");
+            pressed.current = card ? getClientRect(card) : undefined;
+          }}
           className="isolate -mx-(--gutter) -mb-6 flex grow gap-2 overflow-x-auto overflow-y-hidden px-(--gutter) pb-4 focus-visible:-outline-offset-2"
         >
           {statuses.map((status) => (

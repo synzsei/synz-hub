@@ -262,6 +262,46 @@ test("Tasks glide however they're moved, but not with less motion", async ({
   }
 });
 
+test("a Task that's still gliding can be opened, and grabbed where it is", async ({
+  page,
+}) => {
+  const linkName = await newWorkspace(page);
+  await createProject(page, linkName, "Planting", "PLANT");
+  await addTasks(page, "One", "Two");
+  await page.addStyleTag({ content: ":root { --motion: 20s !important }" });
+  const link = page.getByRole("link", { name: "One" });
+
+  /** Has it glide somewhere, and says where it is on its way, a moment later. */
+  async function glide(status: string) {
+    const start = (await link.boundingBox())!;
+    await page.getByRole("button", { name: "Move PLANT-1 to" }).click();
+    await page.getByRole("menuitemradio", { name: status }).click();
+    await expect
+      .poll(async () => Math.abs((await link.boundingBox())!.x - start.x))
+      .toBeGreaterThan(100);
+    return (await link.boundingBox())!;
+  }
+
+  const { x, y } = await glide("Done");
+  await page.mouse.move(x + 15, y + 8);
+  await page.mouse.down();
+  // Meanwhile the card glides on.
+  await page.waitForTimeout(500);
+  await page.mouse.move(x + 40, y + 20, { steps: 3 });
+  const copy = page.locator("p", { hasText: /^One$/ });
+  const seen = (await copy.boundingBox())!;
+  expect(Math.abs(seen.x - (x + 25))).toBeLessThan(15);
+  expect(Math.abs(seen.y - (y + 12))).toBeLessThan(15);
+  const goal = (await column(page, "In Review").boundingBox())!;
+  await page.mouse.move(goal.x + 40, goal.y + 60, { steps: 5 });
+  await page.mouse.up();
+  await expect(cards(page, "In Review")).toHaveText(["One"]);
+
+  const later = await glide("Todo");
+  await page.mouse.click(later.x + 15, later.y + 8);
+  await expect(page).toHaveURL(`/${linkName}/PLANT-1`);
+});
+
 test("a Task that's moved stays in sight on a board longer than the screen", async ({
   page,
 }) => {
