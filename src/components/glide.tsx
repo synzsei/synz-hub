@@ -208,6 +208,10 @@ function Background({
       letGo: () => gone.current?.(),
     };
 
+    // Next.js may have kept this page since it left in the middle of a glide.
+    for (const side of ["top", "left", "right", "bottom"]) {
+      element.style.removeProperty(side);
+    }
     const from = group.take(kind, background);
     if (kind === "pointed") element.style.opacity = from?.opacity ?? "0";
     const spring = group.spring(followsKeys);
