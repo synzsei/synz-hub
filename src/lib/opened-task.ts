@@ -3,9 +3,7 @@
  * can grow into the Task's page and that can shrink into it again.
  */
 
-import { dayAt } from "@/lib/days";
-import { staysInPlace } from "@/lib/task-filters";
-import type { Task, TaskSummary } from "@/server/data/tasks";
+import type { TaskSummary } from "@/server/data/tasks";
 
 /** A card or a page's card, as it was when someone pressed a link on it. */
 export type Seen = {
@@ -112,8 +110,15 @@ export function openedFrom(): string | undefined {
   return history.state?.openedFrom;
 }
 
-/** Call this when someone follows the link from a Task's page to its Project. */
-export function returnFrom(link: HTMLAnchorElement, task: Task) {
+/**
+ * Call this when someone follows the link from a Task's page to its Project.
+ * `staysInPlace` says whether the Task is still where it was seen. Every page
+ * loads this file, so the rules for that aren't in it.
+ */
+export function returnFrom(
+  link: HTMLAnchorElement,
+  staysInPlace: (shown: TaskSummary, params: URLSearchParams) => boolean,
+) {
   if (
     lastOpened?.task !== location.pathname ||
     lastOpened.from !== link.pathname + link.search
@@ -125,13 +130,7 @@ export function returnFrom(link: HTMLAnchorElement, task: Task) {
     opened: lastOpened,
     isInPlace:
       lastOpened.width === innerWidth &&
-      staysInPlace(
-        lastOpened.shown,
-        task,
-        new URLSearchParams(link.search),
-        dayAt(new Date()),
-        task.project.isArchived,
-      ),
+      staysInPlace(lastOpened.shown, new URLSearchParams(link.search)),
     page: see(link.closest<HTMLElement>('[data-slot="card"]')!),
   };
 }

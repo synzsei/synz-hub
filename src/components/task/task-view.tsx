@@ -18,7 +18,9 @@ import { Button } from "@/components/ui/button";
 import { PageCard } from "@/components/section-card";
 import { TextLink } from "@/components/text-link";
 import { apiPaths } from "@/lib/api-paths";
+import { dayAt } from "@/lib/days";
 import { returnFrom } from "@/lib/opened-task";
+import { staysInPlace } from "@/lib/task-filters";
 import {
   TASK_DESCRIPTION_MAX_LENGTH,
   TASK_TITLE_MAX_LENGTH,
@@ -55,7 +57,17 @@ export function TaskView({ linkName, taskKey, viewer }: Props) {
               className="min-w-0 truncate"
               href={wayBack}
               ref={projectLink}
-              onNavigate={() => returnFrom(projectLink.current!, task)}
+              onNavigate={() =>
+                returnFrom(projectLink.current!, (shown, params) =>
+                  staysInPlace(
+                    shown,
+                    task,
+                    params,
+                    dayAt(new Date()),
+                    isArchived,
+                  ),
+                )
+              }
             >
               {task.project.name}
             </TextLink>
