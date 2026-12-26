@@ -20,7 +20,7 @@ import { TextLink } from "@/components/text-link";
 import { apiPaths } from "@/lib/api-paths";
 import { dayAt } from "@/lib/days";
 import { returnFrom } from "@/lib/opened-task";
-import { staysInPlace } from "@/lib/task-filters";
+import { placeSince } from "@/lib/task-filters";
 import {
   TASK_DESCRIPTION_MAX_LENGTH,
   TASK_TITLE_MAX_LENGTH,
@@ -59,7 +59,7 @@ export function TaskView({ linkName, taskKey, viewer }: Props) {
               ref={projectLink}
               onNavigate={() =>
                 returnFrom(projectLink.current!, (shown, params) =>
-                  staysInPlace(
+                  placeSince(
                     shown,
                     task,
                     params,

@@ -183,7 +183,7 @@ test("a page shrinks into its card among filtered Tasks, if it's still there", a
   page,
 }) => {
   await page.setViewportSize({ width: 1000, height: 500 });
-  const linkName = await withTask(page, 24);
+  await withTask(page, 24);
   // Those of nobody go, so the Task is first.
   await page.getByRole("button", { name: "Assignee" }).click();
   await page.getByRole("menuitemcheckbox", { name: "Dana Test" }).click();
@@ -212,17 +212,90 @@ test("a page shrinks into its card among filtered Tasks, if it's still there", a
   await expect(shapes(page)).toBeVisible();
   await expect(growing(page)).toHaveCount(0);
   await expect(page.getByText("0 of 25 Tasks fit")).toBeVisible();
+});
 
-  // Still among them, but the sort has it elsewhere.
-  await page.goto(`/${linkName}/projects/PLANT?priority=none&sort=due`);
+/** Ends everything that moves, and leaves it where it was going. */
+const finish = (page: Page) =>
+  page.evaluate(() => {
+    for (const animation of document.getAnimations()) {
+      const { endTime } = animation.effect!.getComputedTiming();
+      if (endTime !== Infinity) animation.finish();
+    }
+  });
+
+for (const [view, minutes] of [
+  ["Board", 0],
+  // By then the browser has forgotten the Tasks that it had.
+  ["Board", 6],
+  ["List", 0],
+] as const) {
+  test(`a page shrinks into its card where that is now: ${view}, after ${minutes} minutes`, async ({
+    page,
+  }) => {
+    if (minutes) await page.clock.install();
+    // So narrow that the board can be scrolled sideways.
+    await page.setViewportSize({ width: 800, height: 500 });
+    await withTask(page, 24);
+    await page.getByRole("button", { name: view, exact: true }).click();
+    const scrolled = await scrollDown(page);
+    await settle(page);
+    const board = page.getByRole("group", { name: "Board" });
+    if (view === "Board") await board.evaluate((it) => (it.scrollLeft = 30));
+    await slowDown(page, 1000);
+    const start = await boxOf(card(page));
+
+    await taskLink(page).click();
+    await expect(title(page)).toBeVisible();
+    const saved = page.waitForResponse(
+      (response) => response.request().method() === "PATCH",
+    );
+    await choose(page, "Status", "Done");
+    // Or the clock would run out for the change on its way.
+    expect((await saved).ok()).toBe(true);
+    if (minutes) await page.clock.fastForward(minutes * 60_000);
+    await setMotion(page, "50ms");
+    await back(page).click();
+    await expect(growing(page)).toBeVisible();
+    await setMotion(page, STILL);
+    // It shrinks to where the card was, which goes on from there.
+    const done = page.getByRole("region", { name: /^Done / });
+    await expect(done.getByRole("link", { name: TITLE })).toBeVisible();
+    expectSame(await boxOf(card(page)), start, 20);
+    await finish(page);
+    expect(await page.evaluate(() => scrollY)).toBe(scrolled);
+    if (view === "Board") {
+      expect(await board.evaluate(({ scrollLeft }) => scrollLeft)).toBe(30);
+    }
+    const [column, end] = [await boxOf(done), await boxOf(card(page))];
+    expect(end.x).toBeGreaterThanOrEqual(column.x);
+    expect(end.y).toBeGreaterThanOrEqual(column.y);
+  });
+}
+
+test("a page also shrinks into its card if the sort has it elsewhere", async ({
+  page,
+}) => {
+  const linkName = await withTask(page, 4);
+  await page.goto(`/${linkName}/projects/PLANT?sort=priority`);
+  const cards = page
+    .getByRole("region", { name: /^Todo / })
+    .getByRole("listitem");
+  await expect(cards.nth(2)).toContainText(TITLE);
+  await settle(page);
+  const start = await boxOf(card(page));
+  await slowDown(page, 1000);
   await taskLink(page).click();
   await expect(title(page)).toBeVisible();
-  await field(page, "Due Date").fill("2027-05-01");
-  await expect(field(page, "Due Date")).toBeEnabled();
+  await choose(page, "Priority", "Urgent");
+  await setMotion(page, "50ms");
   await back(page).click();
-  await expect(shapes(page)).toBeVisible();
-  await expect(growing(page)).toHaveCount(0);
+  await expect(growing(page)).toBeVisible();
+  await setMotion(page, STILL);
   await expect(taskLink(page)).toBeVisible();
+  expect(Math.abs((await boxOf(card(page))).y - start.y)).toBeLessThan(20);
+  await finish(page);
+  await expect(cards.first()).toContainText(TITLE);
+  expect((await boxOf(card(page))).y).toBeLessThan(start.y - 40);
 });
 
 test("a page doesn't shrink into a card that isn't there", async ({ page }) => {
@@ -242,11 +315,6 @@ test("a page doesn't shrink into a card that isn't there", async ({ page }) => {
     page.getByRole("heading", { name: "My Tasks", level: 1 }),
   ).toBeVisible();
   await taskLink(page).click();
-  await goBack();
-  // With another Status, it's in another column by now.
-  await taskLink(page).click();
-  await expect(title(page)).toBeVisible();
-  await choose(page, "Status", "Done");
   await goBack();
   // Going elsewhere forgets the card.
   await taskLink(page).click();

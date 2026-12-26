@@ -2,7 +2,6 @@
 
 import {
   type RefObject,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -14,6 +13,7 @@ import { InPlace } from "@/components/in-place";
 import { ArchiveNotice } from "@/components/project/archive-notice";
 import { ProjectProgress } from "@/components/project/project-progress";
 import { ReadOnly } from "@/components/read-only";
+import { useReturnToPlace } from "@/components/task/growing-task";
 import { CreateTaskForm } from "@/components/task/create-task-form";
 import { TaskBoard } from "@/components/task/task-board";
 import { TaskFilterBar } from "@/components/task/task-filter-bar";
@@ -33,7 +33,6 @@ import {
   priorityChoices,
   type TaskSort,
 } from "@/lib/task-filters";
-import { returnToPlace } from "@/lib/opened-task";
 import { useLive } from "@/lib/use-live";
 import { useProject } from "@/lib/use-project";
 import { useTaskFilters } from "@/lib/use-task-filters";
@@ -67,7 +66,6 @@ export function ProjectTasks({
   prefix: string;
   initialView: ProjectView;
 }) {
-  useLayoutEffect(returnToPlace, []);
   const [view, setView] = useState(initialView);
   const View = view === "board" ? TaskBoard : TaskList;
   const { isArchived } = useProject(linkName, prefix);
@@ -75,6 +73,7 @@ export function ProjectTasks({
   const filters = useTaskFilters(useChoices(list));
   const today = useToday();
   const holder = useRef<HTMLDivElement>(null);
+  useReturnToPlace(holder);
   const shown = useMemo(() => {
     const { chosen } = filters;
     const statusOf = new Map(

@@ -152,11 +152,11 @@ const orders: Record<TaskSort, (a: SortedTask, b: SortedTask) => number> = {
 };
 
 /**
- * Whether a Task that was seen with these filters and this sort is still there,
- * now that it may have changed. What the address asks for isn't checked first:
- * a filter that's ignored only makes this say no.
+ * Where a Task is now, that was seen with these filters and this sort and may
+ * have changed since. What the address asks for isn't checked first: a filter
+ * that's ignored only makes this say it's hidden.
  */
-export function staysInPlace(
+export function placeSince(
   before: Omit<SortedTask, "createdAt"> & { statusId: string },
   now: FilteredTask & {
     status: { id: string; name: string; category: StatusCategory };
@@ -165,22 +165,24 @@ export function staysInPlace(
   params: URLSearchParams,
   today: string,
   isArchived = false,
-): boolean {
+): "same" | "other" | "hidden" {
   const filters = {
     status: params.getAll("status"),
     assignee: params.getAll("assignee"),
     priority: params.getAll("priority"),
     due: params.getAll("due"),
   };
+  if (!fitsFilters(now, now.status, filters, today, isArchived)) {
+    return "hidden";
+  }
   const sort = readSort(params);
   // Nothing changes when a Task was created.
   const createdAt = "";
-  return (
+  const isSame =
     now.status.id === before.statusId &&
-    fitsFilters(now, now.status, filters, today, isArchived) &&
     (!sort ||
-      orders[sort]({ ...before, createdAt }, { ...now, createdAt }) === 0)
-  );
+      orders[sort]({ ...before, createdAt }, { ...now, createdAt }) === 0);
+  return isSame ? "same" : "other";
 }
 
 /** Sorts Tasks. Where they're equal, or without a sort, their order stays. */

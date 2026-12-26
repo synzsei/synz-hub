@@ -3,14 +3,17 @@
 import Link from "next/link";
 import { useLayoutEffect, useRef, useState } from "react";
 
+import { glideFrom } from "@/components/glide-to-place";
 import { Card, CardContent } from "@/components/ui/card";
 import { glideTiming, motionTime } from "@/lib/motion";
 import {
+  cardOf,
   isOneLine,
   openedCard,
   openedFrom,
   openFrom,
   returnedFrom,
+  returnToPlace,
   type Seen,
   titleIn,
 } from "@/lib/opened-task";
@@ -65,7 +68,7 @@ export function useWayBack(project: string) {
 /** The Task's page that someone left, and the card it shrinks into. */
 function leftPage() {
   const from = returnedFrom();
-  if (!from?.page || !from.isInPlace || motionTime() === 0) return;
+  if (!from?.page || from.place === "hidden" || motionTime() === 0) return;
   return { page: from.page, card: from.opened.card };
 }
 
@@ -129,6 +132,39 @@ export function ShrinkingCard() {
       />
     </div>
   );
+}
+
+/**
+ * Brings a Project's page back to where it was, once it's there. If the Task has
+ * another place by now, its card goes on there from where the page shrank to.
+ */
+export function useReturnToPlace(holder: React.RefObject<HTMLElement | null>) {
+  const moving = useRef<ReturnType<typeof returnToPlace>>(undefined);
+  useLayoutEffect(() => {
+    moving.current = returnToPlace(holder.current!);
+  }, [holder]);
+
+  // The page may first show what the browser still had, with the card in its old
+  // place, and the newest a moment later.
+  useLayoutEffect(() => {
+    if (!moving.current) return;
+    const { task, from } = moving.current;
+    const card = cardOf(task);
+    const copy = document.querySelector(
+      '[data-slot="leaving-shapes"] [data-slot="growing-card"]',
+    )?.parentElement;
+    if (!card || !copy) {
+      moving.current = undefined;
+      return;
+    }
+    const to = card.getBoundingClientRect();
+    const [x, y] = [to.x - from.x, to.y - from.y];
+    if (Math.hypot(x, y) < 1) return;
+    moving.current = undefined;
+    glideFrom(holder, card.dataset.glides!, from);
+    // The copy among the shapes goes along, or it would seem to stay behind.
+    copy.animate({ translate: ["0px", `${x}px ${y}px`] }, glideTiming());
+  });
 }
 
 function grow(holder: HTMLElement, from: Seen) {
