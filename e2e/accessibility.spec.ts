@@ -122,7 +122,7 @@ async function keyboardGaps(page: Page): Promise<string[]> {
 /**
  * Notes at every frame which backgrounds are between items, which menus are
  * smaller than they become, and what is half faded, also of pages and of the
- * shapes of those that load.
+ * shapes of those that load. And whatever else the browser moves by itself.
  */
 const watchMotion = (page: Page) =>
   page.evaluate(() => {
@@ -153,6 +153,16 @@ const watchMotion = (page: Page) =>
         if (opacity < 1) {
           moved.push(`${part.getAttribute("data-slot")}: at ${opacity}`);
         }
+      }
+      for (const { effect, playState } of document.getAnimations()) {
+        const { endTime } = effect!.getComputedTiming();
+        if (playState !== "running" || !endTime) continue;
+        const part = (effect as KeyframeEffect).target!;
+        const name = part.closest("[data-entrance]")
+          ? "entrance"
+          : (part.getAttribute("data-glides") ??
+            part.getAttribute("data-slot"));
+        moved.push(`${name} is moving`);
       }
       requestAnimationFrame(look);
     };
@@ -400,7 +410,11 @@ test("nothing moves for those who asked their device for less", async ({
   await page.getByRole("button", { name: "Add Task" }).click();
   await expect(page.getByRole("link", { name: "Plant beds" })).toBeVisible();
   await watchMotion(page);
-  /** Has backgrounds glide in the page, a menu, search and the sidebar. */
+  const task = page.locator("#page").getByRole("link", { name: "Plant beds" });
+  /**
+   * Has backgrounds glide in the page, a menu, search and the sidebar, moves a
+   * Task on the board, opens it, and goes to other pages, of which Home is new.
+   */
   const glideAround = async () => {
     for (const name of ["List", "Board", "List"]) {
       await page.getByRole("button", { name, exact: true }).click();
@@ -415,11 +429,32 @@ test("nothing moves for those who asked their device for less", async ({
     await expect(page.getByRole("menu")).toHaveCount(0);
     await page.getByRole("button", { name: "Search" }).click();
     await field(page, "Search").fill("plant");
-    await expect(page.getByRole("listbox").getByRole("option")).toHaveCount(2);
+    const results = page.getByRole("listbox").getByRole("option");
+    await expect(results).toHaveCount(2);
+    // The first one's background has to be there to glide from it.
+    await expect(pointed(results.first())).toHaveCSS("opacity", "1");
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    for (const name of ["Members", "My Tasks", "Planting"]) {
+    await page.getByRole("button", { name: "Board", exact: true }).click();
+    for (const status of ["Done", "Todo"]) {
+      await page.getByRole("button", { name: "Move PLANT-1 to" }).click();
+      await page.getByRole("menuitemradio", { name: status }).click();
+      await expect(
+        page.getByRole("region", { name: `${status} 1` }).getByRole("listitem"),
+      ).toBeVisible();
+      await expect(page.getByRole("menu")).toHaveCount(0);
+    }
+    await task.click();
+    await expect(
+      page.getByRole("heading", { name: "Plant beds", level: 1 }),
+    ).toBeVisible();
+    await page
+      .locator("#page")
+      .getByRole("link", { name: "Planting", exact: true })
+      .click();
+    await expect(task).toBeVisible();
+    for (const name of ["Home", "Members", "My Tasks", "Planting"]) {
       await page
         .getByRole("navigation")
         .getByRole("link", { name, exact: true })
@@ -434,6 +469,9 @@ test("nothing moves for those who asked their device for less", async ({
 
   // The same does show something when motion is welcome.
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  // Home makes its entrance only once.
+  await page.reload();
+  await watchMotion(page);
   await glideAround();
   const moved = (await whatMoved(page)).join("\n");
   for (const item of [
@@ -446,6 +484,9 @@ test("nothing moves for those who asked their device for less", async ({
     "dialog:",
     "page:",
     "shape:",
+    "PLANT-1 is",
+    "growing-card is",
+    "entrance is",
   ]) {
     expect(moved).toContain(item);
   }

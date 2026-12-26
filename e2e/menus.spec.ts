@@ -133,6 +133,8 @@ test("the Tasks of a board share a menu that moves them", async ({ page }) => {
   ).toHaveText("");
   await page.mouse.up();
   await page.keyboard.press("Escape");
+  // Until it's closed it's still at the other Task, off a phone's screen.
+  await expect(page.getByRole("menu")).toHaveCount(0);
 
   // At the edge of a phone too.
   await page.setViewportSize(PHONE);
