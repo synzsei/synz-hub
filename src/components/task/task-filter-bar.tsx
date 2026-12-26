@@ -64,14 +64,7 @@ export function TaskFilterBar<Name extends string>({
                 <DropdownMenuCheckboxItem
                   key={value}
                   checked={chosen[name].includes(value)}
-                  onCheckedChange={(isChosen) =>
-                    choose(
-                      name,
-                      isChosen
-                        ? [...chosen[name], value]
-                        : chosen[name].filter((other) => other !== value),
-                    )
-                  }
+                  onCheckedChange={(isChosen) => choose(name, value, isChosen)}
                 >
                   {category && <StatusMark category={category} />}
                   <span className="max-w-60 truncate">{label}</span>

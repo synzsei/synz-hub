@@ -72,9 +72,11 @@ test.concurrent(
       status: { name: "Todo" },
       project: { name: "Website", prefix: "WEB" },
     });
+    const listed = (await listTasks(owner, linkName, prefix)).tasks[1];
     expect(await getTask(owner, linkName, "web-2")).toMatchObject({
       key: "WEB-2",
       description: "Some *text*.\n",
+      updatedAt: listed.updatedAt,
     });
   },
 );

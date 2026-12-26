@@ -151,6 +151,38 @@ const orders: Record<TaskSort, (a: SortedTask, b: SortedTask) => number> = {
   updated: (a, b) => compare(b.updatedAt, a.updatedAt),
 };
 
+/**
+ * Whether a Task that was seen with these filters and this sort is still there,
+ * now that it may have changed. What the address asks for isn't checked first:
+ * a filter that's ignored only makes this say no.
+ */
+export function staysInPlace(
+  before: Omit<SortedTask, "createdAt"> & { statusId: string },
+  now: FilteredTask & {
+    status: { id: string; name: string; category: StatusCategory };
+    updatedAt: string;
+  },
+  params: URLSearchParams,
+  today: string,
+  isArchived = false,
+): boolean {
+  const filters = {
+    status: params.getAll("status"),
+    assignee: params.getAll("assignee"),
+    priority: params.getAll("priority"),
+    due: params.getAll("due"),
+  };
+  const sort = readSort(params);
+  // Nothing changes when a Task was created.
+  const createdAt = "";
+  return (
+    now.status.id === before.statusId &&
+    fitsFilters(now, now.status, filters, today, isArchived) &&
+    (!sort ||
+      orders[sort]({ ...before, createdAt }, { ...now, createdAt }) === 0)
+  );
+}
+
 /** Sorts Tasks. Where they're equal, or without a sort, their order stays. */
 export const sortTasks = <Task extends SortedTask>(
   tasks: Task[],

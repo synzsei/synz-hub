@@ -21,6 +21,7 @@ const task: Task = {
   members: [],
   priority: "none",
   dueDate: null,
+  updatedAt: "2027-01-05T10:00:00.000Z",
   project: { name: "Website", prefix: "WEB", color: "blue", isArchived: false },
 };
 

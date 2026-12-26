@@ -27,6 +27,7 @@ import { backdrop } from "@/components/ui/popup";
 import { apiPaths } from "@/lib/api-paths";
 import { motionSpring } from "@/lib/motion";
 import { type Opener, openerOf } from "@/lib/opener";
+import { isSearchShortcut, wasSearchAsked } from "@/lib/search-shortcut";
 import { searchWords } from "@/lib/search-words";
 import { useDebounced } from "@/lib/use-debounced";
 import { read } from "@/lib/use-live";
@@ -34,6 +35,13 @@ import { cn } from "@/lib/utils";
 import type { SearchResult } from "@/server/data/search";
 
 const never = () => () => {};
+/** Whether React doesn't run yet, so nothing listens. */
+const useIsStarting = () =>
+  useSyncExternalStore(
+    never,
+    () => false,
+    () => true,
+  );
 /** Whether this device's shortcuts use ⌘. Not known on the server. */
 const useIsApple = () =>
   useSyncExternalStore(
@@ -48,24 +56,26 @@ export function Search({ linkName }: { linkName: string }) {
   const [opener, setOpener] = useState<Opener>();
   const button = useRef<HTMLButtonElement>(null);
   const isApple = useIsApple();
+  const isStarting = useIsStarting();
 
   useEffect(() => {
     if (isOpen) return;
-    const open = (event: globalThis.KeyboardEvent) => {
-      if (event.key.toLowerCase() !== "k" || event.shiftKey || event.altKey) {
-        return;
-      }
-      if (event.metaKey === event.ctrlKey) return;
-      // Browsers use it for their own search.
-      event.preventDefault();
+    const open = () => {
       const had = document.activeElement;
       setOpener(
         openerOf(button.current, had === document.body ? undefined : had),
       );
       setIsOpen(true);
     };
-    window.addEventListener("keydown", open);
-    return () => window.removeEventListener("keydown", open);
+    const listen = (event: globalThis.KeyboardEvent) => {
+      if (!isSearchShortcut(event)) return;
+      // Browsers use it for their own search.
+      event.preventDefault();
+      open();
+    };
+    if (wasSearchAsked(button.current!)) open();
+    window.addEventListener("keydown", listen);
+    return () => window.removeEventListener("keydown", listen);
   }, [isOpen]);
 
   return (
@@ -78,6 +88,7 @@ export function Search({ linkName }: { linkName: string }) {
     >
       <Dialog.Trigger
         ref={button}
+        data-starting={isStarting || undefined}
         render={
           <Button
             variant="outline"

@@ -3,6 +3,8 @@
  * can grow into the Task's page and that can shrink into it again.
  */
 
+import type { TaskSummary } from "@/server/data/tasks";
+
 /** A card or a page's card, as it was when someone pressed a link on it. */
 export type Seen = {
   box: DOMRect;
@@ -16,7 +18,7 @@ type Opened = {
   /** The address of the Task, and of the page that it was opened from, with filters. */
   task: string;
   from: string;
-  statusId?: string;
+  shown: TaskSummary;
   card: Seen;
   /** How far the page was scrolled, and how wide it was. */
   scrolled: number;
@@ -79,13 +81,13 @@ function see(card: HTMLElement): Seen | undefined {
 }
 
 /** Call this when someone follows a link to a Task on a card. */
-export function openFrom(link: HTMLAnchorElement, statusId?: string) {
+export function openFrom(link: HTMLAnchorElement, shown: TaskSummary) {
   const card = see(link.closest("li")!);
   if (!card) return;
   lastOpened = {
     task: link.pathname,
     from: location.pathname + location.search,
-    statusId,
+    shown,
     card,
     scrolled: scrollY,
     width: innerWidth,
@@ -94,13 +96,32 @@ export function openFrom(link: HTMLAnchorElement, statusId?: string) {
 }
 
 /**
- * Call this when someone follows the link from a Task's page to its Project. It
- * leads to all Tasks, which is another place than the filtered ones.
+ * The address of the page that the Task which shows was opened from, unless that
+ * wasn't from a card. Its entry in the browser's history keeps it, so it's still
+ * known after loading the page again, or going back to it.
  */
-export function returnFrom(link: HTMLAnchorElement, statusId: string) {
+export function openedFrom(): string | undefined {
+  if (openedCard()) {
+    history.replaceState(
+      { ...history.state, openedFrom: lastOpened!.from },
+      "",
+    );
+  }
+  return history.state?.openedFrom;
+}
+
+/**
+ * Call this when someone follows the link from a Task's page to its Project.
+ * `staysInPlace` says whether the Task is still where it was seen. Every page
+ * loads this file, so the rules for that aren't in it.
+ */
+export function returnFrom(
+  link: HTMLAnchorElement,
+  staysInPlace: (shown: TaskSummary, params: URLSearchParams) => boolean,
+) {
   if (
     lastOpened?.task !== location.pathname ||
-    lastOpened.from !== link.pathname
+    lastOpened.from !== link.pathname + link.search
   ) {
     return;
   }
@@ -108,7 +129,8 @@ export function returnFrom(link: HTMLAnchorElement, statusId: string) {
     to: link.pathname,
     opened: lastOpened,
     isInPlace:
-      lastOpened.statusId === statusId && lastOpened.width === innerWidth,
+      lastOpened.width === innerWidth &&
+      staysInPlace(lastOpened.shown, new URLSearchParams(link.search)),
     page: see(link.closest<HTMLElement>('[data-slot="card"]')!),
   };
 }

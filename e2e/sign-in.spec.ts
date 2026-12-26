@@ -4,6 +4,7 @@ import {
   expect,
   field,
   googleAnswers,
+  holdStart,
   linkFromEmail,
   newEmail,
   signIn,
@@ -56,6 +57,24 @@ test("an unverified User stays on the check-email page and can ask again", async
   ).toBeVisible();
 });
 
+test("a form that's sent while the app still starts isn't lost", async ({
+  page,
+}) => {
+  const email = newEmail();
+  await page.goto("/sign-up");
+  await signUp(page, email, "correct-horse");
+  await page.goto(await linkFromEmail(email));
+  await page.getByRole("link", { name: "Your account" }).click();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL("/sign-in");
+
+  const start = await holdStart(page);
+  await page.goto("/sign-in?next=%2Faccount", { waitUntil: "commit" });
+  await signIn(page, email, "correct-horse");
+  start();
+  await expect(page).toHaveURL("/account");
+});
+
 test("reset a forgotten password", async ({ page }) => {
   const email = newEmail();
   await page.goto("/sign-up");
@@ -105,6 +124,19 @@ test("a broken verification link offers a new one", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Send another email" }),
   ).toBeVisible();
+});
+
+test("a verification link that's opened again leads straight to sign in", async ({
+  page,
+}) => {
+  const answer = await page.request.get("/verify-email?next=%2Facme", {
+    maxRedirects: 0,
+  });
+  // An answer of its own. As part of a page, it would show an empty one first.
+  expect(answer.status()).toBe(307);
+  await page.goto("/verify-email?next=%2Facme");
+  await expect(page.getByText("Your email is verified.")).toBeVisible();
+  await expect(page).toHaveURL("/sign-in?message=email-verified&next=%2Facme");
 });
 
 test("sign up with Google and return to the page you wanted", async ({

@@ -1,12 +1,13 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { InPlace } from "@/components/in-place";
+import { sendIfHeldBack } from "@/lib/early-submit";
 import { NO_CONNECTION } from "@/lib/use-change";
 import { cn } from "@/lib/utils";
 
@@ -108,6 +109,9 @@ export function Form({
 }) {
   const [error, setError] = useState<string>();
   const [pending, setPending] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+
+  useEffect(() => sendIfHeldBack(form.current!), []);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -151,6 +155,7 @@ export function Form({
   return (
     // Without JavaScript this must not put a password in the address bar.
     <form
+      ref={form}
       method="post"
       onSubmit={submit}
       className={cn(

@@ -9,6 +9,7 @@ import { MarkdownField } from "@/components/markdown-field";
 import { ArchiveNotice } from "@/components/project/archive-notice";
 import { ProjectDot } from "@/components/project/project-color";
 import { ReadOnly, useIsReadOnly } from "@/components/read-only";
+import { useWayBack } from "@/components/task/growing-task";
 import { MoveTaskForm } from "@/components/task/move-task-form";
 import { TaskFields } from "@/components/task/task-fields";
 import { TaskTimeline } from "@/components/task/task-timeline";
@@ -17,7 +18,9 @@ import { Button } from "@/components/ui/button";
 import { PageCard } from "@/components/section-card";
 import { TextLink } from "@/components/text-link";
 import { apiPaths } from "@/lib/api-paths";
+import { dayAt } from "@/lib/days";
 import { returnFrom } from "@/lib/opened-task";
+import { staysInPlace } from "@/lib/task-filters";
 import {
   TASK_DESCRIPTION_MAX_LENGTH,
   TASK_TITLE_MAX_LENGTH,
@@ -42,6 +45,7 @@ export function TaskView({ linkName, taskKey, viewer }: Props) {
 
   const { isArchived } = task.project;
   const projectLink = useRef<HTMLAnchorElement>(null);
+  const wayBack = useWayBack(`/${linkName}/projects/${task.project.prefix}`);
 
   return (
     <ReadOnly isReadOnly={isArchived}>
@@ -51,10 +55,18 @@ export function TaskView({ linkName, taskKey, viewer }: Props) {
             <ProjectDot color={task.project.color} />
             <TextLink
               className="min-w-0 truncate"
-              href={`/${linkName}/projects/${task.project.prefix}`}
+              href={wayBack}
               ref={projectLink}
               onNavigate={() =>
-                returnFrom(projectLink.current!, task.status.id)
+                returnFrom(projectLink.current!, (shown, params) =>
+                  staysInPlace(
+                    shown,
+                    task,
+                    params,
+                    dayAt(new Date()),
+                    isArchived,
+                  ),
+                )
               }
             >
               {task.project.name}
@@ -82,6 +94,7 @@ export function TaskView({ linkName, taskKey, viewer }: Props) {
                 linkName={linkName}
                 taskKey={taskKey}
                 prefix={task.project.prefix}
+                wayBack={wayBack}
               />
             </>
           )}

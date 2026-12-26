@@ -239,6 +239,7 @@ function OpenTasksCard({
             <Row key={task.key}>
               <TaskLink
                 href={`/${linkName}/${task.key}`}
+                task={task}
                 className="flex min-h-10 items-center gap-3 hover:underline"
               >
                 <ProjectDot color={task.project.color} />
