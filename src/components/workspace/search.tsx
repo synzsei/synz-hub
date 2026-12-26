@@ -13,6 +13,7 @@ import {
   useSyncExternalStore,
 } from "react";
 
+import { Glide, GlideItem } from "@/components/glide";
 import { ProjectDot } from "@/components/project/project-color";
 import { StatusMark } from "@/components/project/status-mark";
 import { Button } from "@/components/ui/button";
@@ -170,31 +171,35 @@ function SearchField({
           Nothing found for “{query}”.
         </p>
       )}
-      <div
+      <Glide
         id={`${id}-results`}
         role="listbox"
         aria-label="Results"
         className="overflow-y-auto"
       >
         {results.map((result, i) => (
-          <Link
+          <GlideItem
             key={result.kind === "project" ? result.prefix : result.key}
-            id={`${id}-${i}`}
-            role="option"
-            aria-selected={i === active}
-            tabIndex={-1}
-            prefetch={false}
-            href={hrefOf(linkName, result)}
-            onClick={onClose}
-            className={cn(
-              "mt-1 flex flex-col gap-0.5 rounded-md px-2.5 py-1.5 hover:bg-accent",
-              i === active && "bg-accent",
-            )}
+            isPointed={i === active}
+            render={
+              <Link
+                id={`${id}-${i}`}
+                role="option"
+                aria-selected={i === active}
+                tabIndex={-1}
+                prefetch={false}
+                href={hrefOf(linkName, result)}
+                onClick={onClose}
+                // Not when it comes under the mouse because the list scrolls.
+                onPointerMove={() => setChosen(i)}
+              />
+            }
+            className="mt-1 flex flex-col gap-0.5 px-2.5 py-1.5"
           >
             <Result result={result} />
-          </Link>
+          </GlideItem>
         ))}
-      </div>
+      </Glide>
     </>
   );
 }

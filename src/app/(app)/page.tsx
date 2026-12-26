@@ -3,7 +3,7 @@ import { Suspense } from "react";
 
 import { PageHeading } from "@/components/headings";
 import { Loading } from "@/components/loading";
-import { Rows } from "@/components/rows";
+import { Row, Rows } from "@/components/rows";
 import { TextLink } from "@/components/text-link";
 import { requireUser } from "@/server/auth/session";
 import { listOwnInvitations } from "@/server/data/invitations";
@@ -36,20 +36,20 @@ async function Home() {
       {invitations.length > 0 && (
         <Rows>
           {invitations.map(({ id, workspaceName }) => (
-            <li key={id}>
+            <Row key={id}>
               <TextLink href={`/invitation/${id}`}>
                 Join {workspaceName}
               </TextLink>
-            </li>
+            </Row>
           ))}
         </Rows>
       )}
       {workspaces.length > 0 && (
         <Rows>
           {workspaces.map(({ name, linkName }) => (
-            <li key={linkName}>
+            <Row key={linkName}>
               <TextLink href={`/${linkName}`}>{name}</TextLink>
-            </li>
+            </Row>
           ))}
         </Rows>
       )}

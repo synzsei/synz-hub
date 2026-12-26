@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 
+import { Glide, GlideItem } from "@/components/glide";
 import { ArchiveNotice } from "@/components/project/archive-notice";
 import { ProjectProgress } from "@/components/project/project-progress";
 import { ReadOnly } from "@/components/read-only";
@@ -9,7 +10,6 @@ import { CreateTaskForm } from "@/components/task/create-task-form";
 import { TaskBoard } from "@/components/task/task-board";
 import { TaskFilterBar } from "@/components/task/task-filter-bar";
 import { TaskList } from "@/components/task/task-list";
-import { Button } from "@/components/ui/button";
 import { apiPaths } from "@/lib/api-paths";
 import { progress } from "@/lib/progress";
 import type { StatusCategory } from "@/lib/project-rules";
@@ -92,24 +92,28 @@ export function ProjectTasks({
         <CreateTaskForm linkName={linkName} prefix={prefix} />
       )}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <div
+        <Glide
           role="group"
           aria-label="View"
           className="flex gap-0.5 rounded-lg border bg-card p-0.5"
         >
           {projectViews.map((choice) => (
-            <Button
+            <GlideItem
               key={choice}
-              variant="ghost"
-              size="sm"
-              className="aria-pressed:font-semibold"
-              aria-pressed={choice === view}
-              onClick={() => choose(choice)}
+              isChosen={choice === view}
+              render={
+                <button
+                  type="button"
+                  aria-pressed={choice === view}
+                  onClick={() => choose(choice)}
+                />
+              }
+              className="min-h-control-sm px-2.5 py-0.5 text-sm font-medium data-chosen:font-semibold"
             >
               {NAMES[choice]}
-            </Button>
+            </GlideItem>
           ))}
-        </div>
+        </Glide>
         <TaskFilterBar
           filters={filters}
           labels={{

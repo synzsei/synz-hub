@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { ProjectDot } from "@/components/project/project-color";
 import { ProjectProgress } from "@/components/project/project-progress";
-import { NoRows, Rows } from "@/components/rows";
+import { NoRows, Row, Rows } from "@/components/rows";
 import { apiPaths } from "@/lib/api-paths";
 import { useLive } from "@/lib/use-live";
 import type { ListedProject } from "@/server/data/projects";
@@ -20,7 +20,7 @@ export function ProjectList({
   return (
     <Rows>
       {projects.map(({ prefix, name, color, progress }) => (
-        <li key={prefix}>
+        <Row key={prefix}>
           <Link
             className="flex items-center gap-3 hover:underline"
             href={`/${linkName}/projects/${prefix}`}
@@ -31,7 +31,7 @@ export function ProjectList({
               <ProjectProgress progress={progress} />
             </span>
           </Link>
-        </li>
+        </Row>
       ))}
     </Rows>
   );

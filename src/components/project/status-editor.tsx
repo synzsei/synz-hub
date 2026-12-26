@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { Form, Message, SelectField, TextField } from "@/components/form";
 import { StatusMark } from "@/components/project/status-mark";
-import { Rows } from "@/components/rows";
+import { Row, Rows } from "@/components/rows";
 import { Button } from "@/components/ui/button";
 import { apiPaths } from "@/lib/api-paths";
 import {
@@ -139,7 +139,7 @@ function StatusRow({
   const [isDeleting, setIsDeleting] = useState(false);
 
   return (
-    <li className="flex flex-col gap-3">
+    <Row className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <div className="min-w-0 flex-1">
           <p className="font-medium break-words">{name}</p>
@@ -208,7 +208,7 @@ function StatusRow({
           onCancel={() => setIsDeleting(false)}
         />
       )}
-    </li>
+    </Row>
   );
 }
 

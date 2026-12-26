@@ -1,7 +1,8 @@
+import { Glide, GlideItem } from "@/components/glide";
 import { panel } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
-/** A dense list, as a panel of its own. Its items react to the pointer. */
+/** A dense list of `Row`s, as a panel of its own. */
 export function Rows({
   isOrdered,
   within,
@@ -19,16 +20,24 @@ export function Rows({
   const List = isOrdered ? "ol" : "ul";
 
   return (
-    <List
+    <Glide
+      render={<List {...props} />}
       className={cn(
-        "*:rounded-md *:px-2.5 *:py-2 *:hover:bg-muted empty:hidden",
+        "*:px-2.5 *:py-2 empty:hidden",
         !within && panel,
         within === "card" && "-mx-2.5",
         className,
       )}
-      {...props}
     />
   );
+}
+
+/** One item of `Rows`. A fainter background follows the mouse over them. */
+export function Row({
+  children,
+  ...props
+}: React.ComponentPropsWithoutRef<"li">) {
+  return <GlideItem render={<li {...props} />}>{children}</GlideItem>;
 }
 
 /** Says in place of a list that there's nothing in it. */

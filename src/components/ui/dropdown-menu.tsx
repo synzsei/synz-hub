@@ -5,13 +5,23 @@ import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { cn } from "cn";
 import { CheckIcon } from "lucide-react";
 
+import { Glide, GlideItem } from "@/components/glide";
 import { popup } from "@/components/ui/popup";
 
 const item =
-  "relative flex min-h-control-sm cursor-default items-center gap-1.5 rounded-md px-2.5 py-1 select-none focus:bg-accent focus-visible:-outline-offset-2 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0";
+  "flex min-h-control-sm cursor-default items-center gap-1.5 px-2.5 py-1 select-none focus-visible:-outline-offset-2 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0";
 /** An item that can be chosen, with room for its check mark. */
 const choice = cn(item, "pr-8");
 const mark = "pointer-events-none absolute right-2";
+
+/** Draws an item as one that the background of its menu glides to. */
+const gliding = (render?: React.ReactElement) =>
+  function draw(
+    props: React.ComponentProps<"div">,
+    { highlighted }: { highlighted: boolean },
+  ) {
+    return <GlideItem isPointed={highlighted} render={render} {...props} />;
+  };
 
 function DropdownMenu(props: MenuPrimitive.Root.Props) {
   return <MenuPrimitive.Root data-slot="dropdown-menu" {...props} />;
@@ -35,6 +45,7 @@ function DropdownMenuContent({
       >
         <MenuPrimitive.Popup
           data-slot="dropdown-menu-content"
+          render={<Glide />}
           className={cn(
             popup,
             "max-h-(--available-height) max-w-(--available-width) min-w-(--anchor-width) overflow-x-hidden overflow-y-auto p-1.5 duration-(--motion) data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
@@ -47,10 +58,17 @@ function DropdownMenuContent({
   );
 }
 
-function DropdownMenuItem({ className, ...props }: MenuPrimitive.Item.Props) {
+function DropdownMenuItem({
+  className,
+  render,
+  ...props
+}: Omit<MenuPrimitive.Item.Props, "render"> & {
+  render?: React.ReactElement;
+}) {
   return (
     <MenuPrimitive.Item
       data-slot="dropdown-menu-item"
+      render={gliding(render)}
       className={cn(item, className)}
       {...props}
     />
@@ -65,6 +83,7 @@ function DropdownMenuCheckboxItem({
   return (
     <MenuPrimitive.CheckboxItem
       data-slot="dropdown-menu-checkbox-item"
+      render={gliding()}
       className={cn(choice, className)}
       {...props}
     >
@@ -93,6 +112,7 @@ function DropdownMenuRadioItem({
   return (
     <MenuPrimitive.RadioItem
       data-slot="dropdown-menu-radio-item"
+      render={gliding()}
       className={cn(choice, className)}
       {...props}
     >

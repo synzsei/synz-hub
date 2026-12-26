@@ -4,6 +4,7 @@ import { type KeyboardEvent, useId, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
 import { TextAreaField } from "@/components/form";
+import { Glide, GlideItem } from "@/components/glide";
 import { Markdown } from "@/components/markdown";
 import { Button } from "@/components/ui/button";
 import { popup } from "@/components/ui/popup";
@@ -184,35 +185,38 @@ function useSuggestions(
           `${matches.length} ${matches.length === 1 ? "Member" : "Members"} to mention. Use the arrow keys and Enter.`}
       </p>
       {matches.length > 0 && (
-        <ul
-          id={listId}
-          role="listbox"
-          aria-label="Members to mention"
+        <Glide
+          render={
+            <ul id={listId} role="listbox" aria-label="Members to mention" />
+          }
           className={cn(
             popup,
             "absolute top-full left-0 z-40 mt-1 w-full max-w-72 p-1.5",
           )}
         >
           {matches.map((label, i) => (
-            <li
+            <GlideItem
               key={label}
-              id={`${listId}-${i}`}
-              role="option"
-              aria-selected={i === active}
-              className={cn(
-                "cursor-pointer truncate rounded-md px-2.5 py-1.5",
-                i === active && "bg-accent",
-              )}
-              // Before the text area loses focus, which would close the list.
-              onMouseDown={(event) => {
-                event.preventDefault();
-                insert(label);
-              }}
+              isPointed={i === active}
+              render={
+                <li
+                  id={`${listId}-${i}`}
+                  role="option"
+                  aria-selected={i === active}
+                  onPointerMove={() => setChosen(i)}
+                  // Before the text area loses focus, which would close the list.
+                  onMouseDown={(event) => {
+                    event.preventDefault();
+                    insert(label);
+                  }}
+                />
+              }
+              className="cursor-pointer px-2.5 py-1.5"
             >
-              {label}
-            </li>
+              <span className="block truncate">{label}</span>
+            </GlideItem>
           ))}
-        </ul>
+        </Glide>
       )}
     </>
   );

@@ -1,27 +1,20 @@
-import type { Locator, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
-import { createProject, expect, field, newWorkspace, test } from "./fixtures";
+import {
+  chosen as chosenIn,
+  createProject,
+  expect,
+  expectBehind,
+  field,
+  newWorkspace,
+  pointed as pointedIn,
+  test,
+} from "./fixtures";
 
 const link = (page: Page, name: string) =>
   page.getByRole("navigation").getByRole("link", { name, exact: true });
-
-/** The backgrounds of the open page's link, and of the one under the mouse. */
-const chosen = (page: Page) => page.locator('[data-slot="glide-chosen"]');
-const pointed = (page: Page) => page.locator('[data-slot="glide-pointed"]');
-
-/** Waits until a background lies exactly behind this, and nowhere else. */
-async function expectBehind(background: Locator, item: Locator) {
-  await expect(background).toHaveCount(1);
-  await expect(async () => {
-    const [actual, wanted] = [
-      await background.boundingBox(),
-      await item.boundingBox(),
-    ];
-    for (const side of ["x", "y", "width", "height"] as const) {
-      expect(actual![side]).toBeCloseTo(wanted![side], 0);
-    }
-  }).toPass();
-}
+const chosen = (page: Page) => chosenIn(page.getByRole("navigation"));
+const pointed = (page: Page) => pointedIn(page.getByRole("navigation"));
 
 test("the sidebar shows which page is open", async ({ page }) => {
   const linkName = await newWorkspace(page);
