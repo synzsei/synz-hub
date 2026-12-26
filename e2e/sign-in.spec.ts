@@ -83,9 +83,9 @@ test("what's typed while the app still starts is sent as it shows", async ({
   const linkName = await newWorkspace(page);
   await createProject(page, linkName, "Planting", "PLANT");
   const title = field(page, "New Task");
-  const open = async () => {
+  const open = async (path = "projects/PLANT") => {
     const start = await holdStart(page);
-    await page.goto(`/${linkName}/projects/PLANT`, { waitUntil: "commit" });
+    await page.goto(`/${linkName}/${path}`, { waitUntil: "commit" });
     return start;
   };
   const expectAdded = async (name: string) => {
@@ -108,6 +108,18 @@ test("what's typed while the app still starts is sent as it shows", async ({
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "Add Task" }).click();
   await expectAdded("Order seeds");
+  await page.unrouteAll();
+
+  // A Comment is kept in another way.
+  start = await open("PLANT-1");
+  await field(page, "New Comment").fill("Is it dry?");
+  start();
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Comment", exact: true }).click();
+  await expect(field(page, "New Comment")).toHaveValue("");
+  await expect(
+    page.getByRole("region", { name: "Timeline" }).getByText("Is it dry?"),
+  ).toBeVisible();
 });
 
 test("reset a forgotten password", async ({ page }) => {

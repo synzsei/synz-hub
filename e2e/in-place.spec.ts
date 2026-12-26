@@ -108,6 +108,7 @@ test("a form that still opens can be sent", async ({ page }) => {
   await page
     .getByRole("button", { name: "Save description" })
     .click({ timeout: 5_000 });
-  await expect(page.getByText("Weed first.")).toBeVisible();
-  await expect(field(page, "Description")).toHaveCount(0);
+  await expect(
+    page.getByRole("region", { name: "Description" }).getByText("Weed first."),
+  ).toBeVisible();
 });

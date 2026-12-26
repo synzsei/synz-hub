@@ -14,6 +14,9 @@ type RoomProps = {
   children: React.ReactNode;
 };
 
+/** How much shows around what glides, in pixels. */
+const AROUND = 4;
+
 /**
  * Lets what's below it glide when its content is replaced by something higher
  * or lower. The content has its full size at once, so that it can be used right
@@ -29,8 +32,7 @@ export class MakeRoom extends Component<RoomProps> {
 
   getSnapshotBeforeUpdate(before: RoomProps): number | null {
     if (before.of === this.props.of) return null;
-    const { height } = this.element!.getBoundingClientRect();
-    return height + (this.extra ?? (before.isEmpty ? -this.gap() : 0));
+    return this.height() + (this.extra ?? (before.isEmpty ? -this.gap() : 0));
   }
 
   componentDidUpdate(_: RoomProps, __: unknown, room: number | null) {
@@ -43,7 +45,7 @@ export class MakeRoom extends Component<RoomProps> {
     const spring = motionSpring();
     if (spring.duration === 0) return this.finish(end);
 
-    const start = room - element.getBoundingClientRect().height;
+    const start = room - this.height();
     // At once, because Motion only starts with the next frame.
     this.take(start);
     const glide = animate(start, end, {
@@ -59,6 +61,12 @@ export class MakeRoom extends Component<RoomProps> {
     if (this.stop) this.finish(this.props.isEmpty ? -this.gap() : 0);
   }
 
+  private height() {
+    const { offsetHeight, clientHeight } = this.element!;
+    const border = offsetHeight - clientHeight;
+    return this.element!.getBoundingClientRect().height - border;
+  }
+
   /** The space that its parent leaves before it. */
   private gap() {
     const parent = this.element?.parentElement;
@@ -67,11 +75,22 @@ export class MakeRoom extends Component<RoomProps> {
 
   private take(extra: number) {
     this.extra = extra;
-    const { style } = this.element!;
-    style.marginBottom = `${extra}px`;
-    // What there's no room for yet would cover what's below. A little more than
-    // that shows, and everything at the sides, for the outline of the focus.
-    style.clipPath = `inset(-4px -100vw ${-extra - 4}px)`;
+    Object.assign(this.element!.style, {
+      // A little around it shows too, for the outline of the focus.
+      border: `${AROUND}px solid transparent`,
+      margin: `-${AROUND}px`,
+      width: `calc(100% + ${2 * AROUND}px)`,
+      marginBottom: `${extra - AROUND}px`,
+      // What there's no room for would cover what's below. What opens gets a mask,
+      // because what's clipped in another way can't be pressed. But a mask can't
+      // show more than the box, which is too low for something larger that leaves.
+      ...(extra > 0
+        ? { clipPath: `inset(0 0 ${-extra}px)`, mask: "" }
+        : {
+            clipPath: "",
+            mask: `linear-gradient(#000 0 0) 0 0 / 100% calc(100% + ${extra}px) no-repeat border-box`,
+          }),
+    });
   }
 
   private finish(extra: number) {
@@ -79,8 +98,8 @@ export class MakeRoom extends Component<RoomProps> {
     this.stop = undefined;
     this.extra = extra || undefined;
     const { style } = this.element!;
-    style.marginBottom = extra ? `${extra}px` : "";
-    style.clipPath = "";
+    style.border = style.width = style.clipPath = style.mask = "";
+    style.margin = extra ? `0 0 ${extra}px` : "";
   }
 
   render() {

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { InPlace } from "@/components/in-place";
-import { sendIfHeldBack } from "@/lib/early-submit";
+import { catchUp } from "@/lib/early-submit";
 import { NO_CONNECTION } from "@/lib/use-change";
 import { cn } from "@/lib/utils";
 
@@ -111,7 +111,7 @@ export function Form({
   const [pending, setPending] = useState(false);
   const form = useRef<HTMLFormElement>(null);
 
-  useEffect(() => sendIfHeldBack(form.current!), []);
+  useEffect(() => catchUp(form.current!), []);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
