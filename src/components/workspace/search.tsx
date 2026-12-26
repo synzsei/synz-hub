@@ -249,8 +249,9 @@ type Found = { results: SearchResult[]; nothingFor?: string };
 function useSmoothHeight(found: Found) {
   const place = useRef<HTMLDivElement>(null);
   const last = useRef<{ found: Found; height: number }>(undefined);
-  /** What's left of the height to go, and what stops that. */
-  const glide = useRef<{ rest: number; stop: () => void }>(undefined);
+  /** What's left of the height to go. */
+  const rest = useRef(0);
+  const glide = useRef<{ stop: () => void }>(undefined);
   const [leaving, setLeaving] = useState<{
     found: Found;
     top: number;
@@ -264,22 +265,20 @@ function useSmoothHeight(found: Found) {
     last.current = { found, height };
     if (!before || before.height === height) return;
 
-    const drawn = before.height - (glide.current?.rest ?? 0);
+    const drawn = before.height - rest.current;
+    const show = (left: number) => {
+      rest.current = left;
+      popup.style.setProperty("--rest", `${left}px`);
+    };
     glide.current?.stop();
     const spring = motionSpring();
-    if (spring.duration === 0) return;
-    const show = (rest: number) => {
-      glide.current!.rest = rest;
-      popup.style.setProperty("--rest", `${rest}px`);
-    };
-    glide.current = { rest: 0, stop: () => {} };
+    if (spring.duration === 0) return show(0);
     show(height - drawn);
-    const { stop } = animate(height - drawn, 0, {
+    glide.current = animate(height - drawn, 0, {
       ...spring,
       onUpdate: show,
       onComplete: () => setLeaving(undefined),
     });
-    glide.current.stop = stop;
 
     const top = place.current!.offsetTop;
     const below = place.current!.offsetParent!.clientHeight;

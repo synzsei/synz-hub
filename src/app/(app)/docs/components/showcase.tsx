@@ -303,7 +303,6 @@ function Fields() {
           {options}
         </SelectField>
         <MenuField label="Choice saved at once" {...menu} />
-        <MenuField label="Focused menu" data-shown="focus" {...menu} />
         <MenuField label="Disabled menu" disabled {...menu} />
         <TextAreaField label="Long text" defaultValue="Weed first." />
         <TextAreaField label="Disabled long text" disabled />

@@ -23,7 +23,7 @@ export function MenuField<Value extends string>({
   value,
   choices,
   onChoose,
-  ...props
+  disabled,
 }: {
   label: string;
   value: Value;
@@ -31,7 +31,6 @@ export function MenuField<Value extends string>({
   choices: { value: Value; name: string; mark?: React.ReactNode }[];
   onChoose: (value: Value) => void;
   disabled?: boolean;
-  "data-shown"?: "focus";
 }) {
   const id = useId();
   const chosen = choices.find((choice) => choice.value === value);
@@ -44,12 +43,12 @@ export function MenuField<Value extends string>({
       <DropdownMenu>
         <DropdownMenuTrigger
           id={id}
+          disabled={disabled}
           aria-labelledby={`${id}-label ${id}-chosen`}
           className={cn(
             control,
             "flex min-h-control items-center gap-1.5 text-left",
           )}
-          {...props}
         >
           {chosen?.mark}
           <span id={`${id}-chosen`} className="min-w-0 truncate">
