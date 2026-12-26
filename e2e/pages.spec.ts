@@ -58,17 +58,17 @@ test("a page that has to load shows shapes like itself, and says so once", async
   await slowDown(page, 700);
   // Everything that a screen reader would say.
   await page.evaluate(() => {
+    const live = "[role=status], [aria-live]";
     const said: string[] = [];
     Object.assign(window, { said });
     new MutationObserver((changes) => {
       const regions = new Set(
         changes.flatMap(({ target, addedNodes }) => [
           (target instanceof Element ? target : target.parentElement)?.closest(
-            "[role=status]",
+            live,
           ),
           ...[...addedNodes].map(
-            (node) =>
-              node instanceof Element && node.querySelector("[role=status]"),
+            (node) => node instanceof Element && node.querySelector(live),
           ),
         ]),
       );

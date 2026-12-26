@@ -26,7 +26,7 @@ export function LoadingStatus() {
     () => false,
   );
   return (
-    <p role="status" aria-label="Page" className="sr-only">
+    <p aria-live="polite" data-slot="loading-status" className="sr-only">
       {isLoading && "Loading…"}
     </p>
   );
