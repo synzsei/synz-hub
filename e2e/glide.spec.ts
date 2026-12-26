@@ -187,3 +187,22 @@ test("one background follows the mouse and the keys in suggestions for a Mention
   await expect(options.nth(1)).toHaveAttribute("aria-selected", "true");
   await holdArrowDown(suggestions, "[aria-selected=true]");
 });
+
+test("a page that was left during a glide has its background in place later", async ({
+  page,
+}) => {
+  const linkName = await newWorkspace(page);
+  await createProject(page, linkName, "Planting", "PLANT");
+  const open = (name: string) =>
+    page.getByRole("navigation").getByRole("link", { name }).click();
+  await page.evaluate(() =>
+    document.documentElement.style.setProperty("--motion", "3s"),
+  );
+  await page.getByRole("button", { name: "List" }).click();
+  await open("Home");
+  await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
+  await open("Planting");
+  await expect(page.getByRole("heading", { name: "Planting" })).toBeVisible();
+  const view = page.getByRole("group", { name: "View" });
+  await expectBehind(chosen(view), view.getByRole("button", { name: "List" }));
+});

@@ -1,1 +1,1 @@
-export { Loading as default } from "@/components/loading";
+export { MyTasksShapes as default } from "@/components/page-shapes";

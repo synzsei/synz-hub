@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { PageHeading } from "@/components/headings";
+import { Page } from "@/components/page";
 import { PageCard } from "@/components/section-card";
 import { CreateWorkspaceForm } from "@/components/workspace/create-workspace-form";
 import { TextLink } from "@/components/text-link";
@@ -14,7 +15,7 @@ export default async function NewWorkspacePage() {
   const isFirst = workspaces.length === 0;
 
   return (
-    <>
+    <Page>
       <PageHeading>
         {isFirst ? "Name your first Workspace" : "Create a Workspace"}
       </PageHeading>
@@ -27,6 +28,6 @@ export default async function NewWorkspacePage() {
       </PageCard>
       {!isFirst && <TextLink href="/">Your Workspaces</TextLink>}
       <TextLink href="/account">Your account</TextLink>
-    </>
+    </Page>
   );
 }
