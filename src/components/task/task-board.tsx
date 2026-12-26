@@ -24,6 +24,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { flushSync } from "react-dom";
 
 import { Message } from "@/components/form";
 import { countAbove, GlideToPlace } from "@/components/glide-to-place";
@@ -112,6 +113,8 @@ export function TaskBoard({
   useLayoutEffect(() => {
     if (!refocus.current) return;
     const { key, statusId, control } = refocus.current;
+    // It went to where a filter hides it. Whenever it's back, that's old news.
+    if (!tasks.some((task) => task.key === key)) refocus.current = undefined;
     const card = board.current?.querySelector<HTMLElement>(
       `[data-status="${statusId}"] [data-glides="${key}"]`,
     );
@@ -146,7 +149,7 @@ export function TaskBoard({
     return placeIn(key, statusId, at);
   }
 
-  const keepFocus = ({ key, by }: Held, { statusId }: Place) => {
+  const keepFocus = ({ key, by }: Pick<Held, "key" | "by">, { statusId }: Place) => {
     const control = by === "keyboard" ? "a" : undefined;
     refocus.current = { key, statusId, control };
   };
@@ -171,20 +174,38 @@ export function TaskBoard({
     if (isLost(held, { tasks, statuses })) return setHeld(undefined);
     const { key, place } = held;
     const start = startPlace(key);
-    if (!samePlace(place, start)) move(key, place, start.statusId);
-    say("Dropped", key, place);
-    if (held.by === "pointer") keepFocus(held, place);
-    setHeld({ ...held, isDropped: true });
+    if (samePlace(place, start)) return putBack("Dropped");
+    move(key, place, start.statusId);
+    flushSync(() => setHeld({ ...held, isDropped: true }));
+    latest.current.leaveAt("Dropped", held, place);
     setTimeout(() => setHeld(undefined));
   }
 
-  function cancel(keepsFocus = true) {
+  /** Leaves what's held where it is without it, which others may have changed. */
+  function putBack(verb: string, keepsFocus = true) {
     if (!held) return;
-    if (isLost(held, { tasks, statuses })) return setHeld(undefined);
-    const place = startPlace(held.key);
-    setHeld(undefined);
-    say("Put back", held.key, place);
-    if (keepsFocus) keepFocus(held, place);
+    // Now, so that what others did meanwhile shows before it's said.
+    flushSync(() => setHeld(undefined));
+    latest.current.leaveAt(verb, held, undefined, keepsFocus);
+  }
+
+  const cancel = (keepsFocus?: boolean) => putBack("Put back", keepsFocus);
+
+  /**
+   * Says where a Task is that was just let go, and gives it back its focus.
+   * Unless it's gone, or a filter hides it now.
+   */
+  function leaveAt(
+    verb: string,
+    { key, by }: Held,
+    place: Place | undefined,
+    keepsFocus = true,
+  ) {
+    if (!tasks.some((task) => task.key === key)) return;
+    const at = place ?? startPlace(key);
+    if (!statuses.some(({ id }) => id === at.statusId)) return;
+    say(verb, key, at);
+    if (keepsFocus) keepFocus({ key, by }, at);
   }
 
   function dragMove({ active, collisions }: DragMoveEvent) {
@@ -238,12 +259,12 @@ export function TaskBoard({
 
   // The latest version, behind a function that never changes, so that moving
   // one Task doesn't draw all the others again.
-  const latest = useRef(keyDown);
+  const latest = useRef({ keyDown, leaveAt });
   useLayoutEffect(() => {
-    latest.current = keyDown;
+    latest.current = { keyDown, leaveAt };
   });
   const onKeyDown = useCallback(
-    (event: KeyboardEvent, key: string) => latest.current(event, key),
+    (event: KeyboardEvent, key: string) => latest.current.keyDown(event, key),
     [],
   );
   const moveFromMenu = (key: string, statusId: string) => {
