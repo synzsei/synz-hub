@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowUpIcon, ChevronDownIcon } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { Avatar } from "@/components/avatar";
 import { ConfirmButton } from "@/components/confirm-button";
@@ -14,6 +14,7 @@ import {
 } from "@/components/form";
 import { Count } from "@/components/count";
 import { Glide, GlideItem } from "@/components/glide";
+import { GlideToPlace } from "@/components/glide-to-place";
 import { PageHeading, SectionHeading } from "@/components/headings";
 import { InPlace } from "@/components/in-place";
 import { Loading } from "@/components/loading";
@@ -261,7 +262,39 @@ function Buttons() {
           </GlideItem>
         </Glide>
       </Examples>
+      <Places />
     </>
+  );
+}
+
+/** Items that glide to where a change puts them, as on the board. */
+function Places() {
+  const [names, setNames] = useState(["Dig", "Plant", "Water"]);
+  const holder = useRef<HTMLDivElement>(null);
+
+  return (
+    <Examples of="Gliding to a place">
+      <div ref={holder}>
+        <ul className="relative flex gap-1 max-sm:flex-col">
+          {names.map((name) => (
+            <li
+              key={name}
+              data-glides={name}
+              className="rounded-lg bg-muted px-3 py-1"
+            >
+              {name}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <GlideToPlace holder={holder} moved={names[0]} />
+      <Button
+        variant="outline"
+        onClick={() => setNames([names.at(-1)!, ...names.slice(0, -1)])}
+      >
+        Put the last one first
+      </Button>
+    </Examples>
   );
 }
 
