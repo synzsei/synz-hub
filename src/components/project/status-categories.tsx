@@ -1,3 +1,4 @@
+import { EntranceNumber } from "@/components/entrance";
 import { categoryFills, StatusMark } from "@/components/project/status-mark";
 import {
   statusCategories,
@@ -15,7 +16,7 @@ export function StatusCategories({ counts }: { counts: TaskCounts }) {
       <div
         aria-hidden
         className={cn(
-          "flex h-3 gap-0.5 overflow-hidden rounded-full",
+          "entrance-bar flex h-3 gap-0.5 overflow-hidden rounded-full",
           some.length === 0 && "bg-accent",
         )}
       >
@@ -36,7 +37,9 @@ export function StatusCategories({ counts }: { counts: TaskCounts }) {
           <li key={category} className="flex items-center gap-2">
             <StatusMark category={category} />
             {statusCategoryNames[category]}
-            <span className="ml-auto font-semibold">{counts[category]}</span>
+            <span className="ml-auto font-semibold">
+              <EntranceNumber align="end">{counts[category]}</EntranceNumber>
+            </span>
           </li>
         ))}
       </ul>
