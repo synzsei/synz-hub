@@ -11,6 +11,7 @@ import { TaskDetails } from "@/components/task/task-details";
 import { TaskFields } from "@/components/task/task-fields";
 import { TaskFilterBar } from "@/components/task/task-filter-bar";
 import { Button } from "@/components/ui/button";
+import { InPlace } from "@/components/in-place";
 import {
   dueChoices,
   fitsFilters,
@@ -122,12 +123,12 @@ export function MyTasks({ linkName }: { linkName: string }) {
                   <span className="sr-only"> {task.key}</span>
                 </Button>
               </div>
-              {isEditing && (
+              <InPlace isOpen={isEditing}>
                 <TaskFields
                   linkName={linkName}
                   task={{ ...task, statuses: task.project.statuses, members }}
                 />
-              )}
+              </InPlace>
             </Row>
           );
         })}
