@@ -33,7 +33,7 @@ export default function WorkspaceLayout({
       <div
         id="page"
         tabIndex={-1}
-        className="flex min-w-0 grow flex-col gap-4 px-(--gutter) pb-6 outline-none [--gutter:1rem]"
+        className="relative flex min-w-0 grow flex-col gap-4 px-(--gutter) pb-6 outline-none [--gutter:1rem]"
       >
         {children}
       </div>

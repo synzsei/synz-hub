@@ -4,6 +4,7 @@ import { PageHeading } from "@/components/headings";
 import { DeleteAccount } from "@/components/auth/delete-account";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { Message } from "@/components/form";
+import { Page } from "@/components/page";
 import { SectionCard } from "@/components/section-card";
 import { TextLink } from "@/components/text-link";
 import { googleErrorMessage } from "@/lib/auth-errors";
@@ -23,7 +24,7 @@ export default async function AccountPage({
   ]);
 
   return (
-    <>
+    <Page>
       <PageHeading>Your account</PageHeading>
       {/* From Google, when they went there to confirm who they are. */}
       {typeof error === "string" && (
@@ -44,6 +45,6 @@ export default async function AccountPage({
         {...account}
       />
       <TextLink href="/">Your Workspaces</TextLink>
-    </>
+    </Page>
   );
 }

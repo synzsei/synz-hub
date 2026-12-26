@@ -10,7 +10,8 @@ import {
   SettingsIcon,
   UsersIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 
 import { Glide } from "@/components/glide";
 import { LiveStatus } from "@/components/live-status";
@@ -36,6 +37,11 @@ export function Sidebar({
   linkName: string;
   workspaces: WorkspaceChoice[];
 }) {
+  // Links to Tasks load nothing ahead, because there can be hundreds. All of
+  // them have the same shapes, so those are loaded once.
+  const router = useRouter();
+  useEffect(() => router.prefetch(`/${linkName}/ANY-1`), [router, linkName]);
+
   return (
     <>
       <div className="flex gap-2 md:flex-col">

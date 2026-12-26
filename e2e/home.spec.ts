@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { createProject, expect, newWorkspace, test } from "./fixtures";
+import { createProject, expect, newWorkspace, settle, test } from "./fixtures";
 
 const SOON = { timeout: 20_000 };
 
@@ -204,6 +204,7 @@ test("Overdue follows the viewer's day, and nothing jumps once it's known", asyn
       const boxes = async () => {
         await expect(there.locator("#page").getByRole("region")).toHaveCount(4);
         await there.evaluate(() => document.fonts.ready);
+        await settle(there);
         return Promise.all(
           ["Overdue", "Open Tasks", "Tasks by Status Category", "Projects"].map(
             (name) => card(there, name).boundingBox(),
@@ -227,5 +228,164 @@ test("Overdue follows the viewer's day, and nothing jumps once it's known", asyn
       expect(await boxes()).toEqual(before);
       await context.close();
     }
+  }
+});
+
+const CARDS = [
+  "Overdue",
+  "Open Tasks",
+  "Tasks by Status Category",
+  "Projects",
+];
+
+/** Notes at every frame, from the first, which of Home's cards are half there. */
+const watchCards = (page: Page) =>
+  page.addInitScript(() => {
+    const entered = new Set<string>();
+    Object.assign(window, { entered });
+    const look = () => {
+      for (const card of document.querySelectorAll("#page section")) {
+        if (!card.checkVisibility()) continue;
+        if (Number(getComputedStyle(card).opacity) < 1) {
+          entered.add(card.querySelector("h2")!.textContent);
+        }
+      }
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+/** Which cards made an entrance since this was last asked. */
+const entered = async (page: Page) => {
+  await expect(card(page, "Projects")).toBeVisible();
+  await settle(page);
+  return page.evaluate(() => {
+    const { entered } = window as unknown as { entered: Set<string> };
+    const names = [...entered];
+    entered.clear();
+    return names;
+  });
+};
+
+test("Home makes an entrance once, the first time it opens", async ({
+  page,
+  context,
+}) => {
+  const linkName = await newWorkspace(page);
+  await createProject(page, linkName, "Planting", "PLANT");
+  await addTasks(page, linkName, "PLANT", [
+    { title: "Dig", dueDate: "2020-02-29" },
+    { title: "Water" },
+  ]);
+  const goTo = async (name: string) => {
+    await page
+      .getByRole("navigation")
+      .getByRole("link", { name, exact: true })
+      .click();
+    await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
+  };
+
+  await watchCards(page);
+  await page.goto(`/${linkName}`);
+  expect(await entered(page)).toEqual(CARDS);
+
+  // Not when something changes, nor on coming back.
+  const other = await context.newPage();
+  await addTasks(other, linkName, "PLANT", [
+    { title: "Sow", dueDate: "2020-01-31" },
+  ]);
+  await expect(card(page, "Overdue")).toContainText("Since Jan 31, 2020", SOON);
+  expect(await entered(page)).toEqual([]);
+  await goTo("My Tasks");
+  await goTo("Home");
+  expect(await entered(page)).toEqual([]);
+  // More pages than are kept, so that Home is made anew.
+  for (const name of ["Inbox", "My Tasks", "Members", "Planting", "Home"]) {
+    await goTo(name);
+  }
+  expect(await entered(page)).toEqual([]);
+
+  // Leaving in the middle of it counts as well.
+  await page.reload();
+  await expect(card(page, "Projects")).toBeVisible();
+  await page.evaluate(() => {
+    for (const animation of document.getAnimations()) {
+      animation.playbackRate = 0.05;
+    }
+  });
+  await goTo("Inbox");
+  await page.evaluate(() =>
+    (window as unknown as { entered: Set<string> }).entered.clear(),
+  );
+  await goTo("Home");
+  expect(await entered(page)).toEqual([]);
+
+  // When another page is the first, it's still to come.
+  await page.goto(`/${linkName}/my-tasks`);
+  await goTo("Home");
+  expect(await entered(page)).toEqual(CARDS);
+
+  // It simply appears for those who asked their device for less motion.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  expect(await entered(page)).toEqual([]);
+});
+
+test("Home can be read and used while it makes its entrance", async ({
+  page,
+}) => {
+  const linkName = await newWorkspace(page);
+  await createProject(page, linkName, "Planting", "PLANT");
+  await addTasks(page, linkName, "PLANT", [
+    ...Array.from({ length: 11 }, (_, nth) => ({
+      title: `Late ${nth}`,
+      dueDate: "2020-02-29",
+    })),
+    { title: "Dug", status: "Done" },
+  ]);
+  // Everything stays as it is 100 ms after it began.
+  await page.addInitScript(() => {
+    const hold = () => {
+      for (const animation of document.getAnimations()) {
+        const { target } = animation.effect as KeyframeEffect;
+        if (!target?.closest("#page")) continue;
+        animation.pause();
+        animation.currentTime = 100;
+      }
+      requestAnimationFrame(hold);
+    };
+    hold();
+  });
+
+  for (const [name, link, address] of [
+    ["Overdue", "Overdue", "my-tasks?due=overdue"],
+    ["Open Tasks", "Open Tasks", "my-tasks"],
+    ["Projects", /Planting/, "projects/PLANT"],
+  ] as const) {
+    await page.goto(`/${linkName}`);
+    await expect(card(page, "Overdue")).toMatchAriaSnapshot(`
+      - region "Overdue":
+        - heading "Overdue" [level=2]
+        - paragraph: "11"
+    `);
+    await expect(
+      card(page, "Tasks by Status Category").getByRole("list"),
+    ).toMatchAriaSnapshot(`
+      - list:
+        - listitem: Not started 11
+        - listitem: Active 0
+        - listitem: Done 1
+        - listitem: Canceled 0
+    `);
+    await expect(card(page, "Projects").getByRole("progressbar")).toHaveAttribute(
+      "aria-valuenow",
+      "8",
+    );
+    expect(
+      await card(page, "Projects").evaluate((card) =>
+        Number(getComputedStyle(card).opacity),
+      ),
+    ).toBeLessThan(1);
+    await card(page, name).getByRole("link", { name: link }).click();
+    await expect(page).toHaveURL(`/${linkName}/${address}`);
   }
 });

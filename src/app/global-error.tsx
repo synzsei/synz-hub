@@ -1,8 +1,8 @@
 "use client";
 
 import { font } from "@/app/font";
+import { EarlyScript } from "@/components/early-script";
 import { PageError } from "@/components/page-error";
-import { ThemeScript } from "@/components/theme";
 
 import "./globals.css";
 
@@ -13,7 +13,7 @@ export default function GlobalError(
   return (
     <html lang="en" className={font.variable} suppressHydrationWarning>
       <head>
-        <ThemeScript />
+        <EarlyScript />
       </head>
       <body>
         <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-6">

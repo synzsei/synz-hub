@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { PageHeading } from "@/components/headings";
 import { LiveData } from "@/components/live-data";
+import { Page } from "@/components/page";
 import { MembersView } from "@/components/workspace/members-view";
 import { apiPaths } from "@/lib/api-paths";
 import { can } from "@/lib/permissions";
@@ -27,7 +28,7 @@ export default async function MembersPage({ params }: Props) {
   ]);
 
   return (
-    <>
+    <Page>
       <PageHeading>Members</PageHeading>
       <LiveData
         data={{
@@ -38,6 +39,6 @@ export default async function MembersPage({ params }: Props) {
       >
         <MembersView linkName={linkName} ownId={user.id} />
       </LiveData>
-    </>
+    </Page>
   );
 }
