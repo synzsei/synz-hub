@@ -1,6 +1,13 @@
 import type { Locator, Page } from "@playwright/test";
 
-import { createProject, expect, field, newWorkspace, test } from "./fixtures";
+import {
+  createProject,
+  expect,
+  field,
+  newWorkspace,
+  settle,
+  test,
+} from "./fixtures";
 
 const link = (page: Page, name: string) =>
   page.getByRole("navigation").getByRole("link", { name, exact: true });
@@ -104,6 +111,8 @@ test("a page that has to load shows shapes like itself, and says so once", async
     const before = await firstCard(shapes(page));
     await expect(heading(page, name)).toBeVisible();
     await expect(shapes(page)).toHaveCount(0);
+    // Home's cards rise in.
+    await settle(page);
     const after = await firstCard(
       page.locator('[data-slot="page"]').filter({ visible: true }),
     );
