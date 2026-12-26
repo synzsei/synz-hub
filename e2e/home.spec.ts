@@ -215,6 +215,9 @@ test("Overdue follows the viewer's day, and nothing jumps once it's known", asyn
       await there.route("**/*.js", (route) => route.abort());
       await there.goto(`/${linkName}`);
       const before = await boxes();
+      await expect(card(there, "Open Tasks").getByRole("listitem")).toHaveCount(
+        0,
+      );
       await there.unroute("**/*.js");
       await there.goto(`/${linkName}`);
       await expect(card(there, "Overdue")).toContainText(overdue);
