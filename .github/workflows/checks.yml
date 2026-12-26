@@ -32,13 +32,18 @@ jobs:
       - run: pnpm ${{ matrix.check }}
 
   test:
-    name: ${{ matrix.suite }}
+    name: ${{ matrix.suite }}${{ matrix.part && format(' {0}/3', matrix.part) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        suite: [test, "test:e2e"]
+        # The browser tests take too long for one job, so three share them.
+        include:
+          - { suite: test }
+          - { suite: "test:e2e", part: 1 }
+          - { suite: "test:e2e", part: 2 }
+          - { suite: "test:e2e", part: 3 }
     env:
       NEON_PROJECT_ID: gentle-bonus-68577728
     steps:
@@ -85,7 +90,15 @@ jobs:
           branch_name: test-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index }}
           expires_at: ${{ steps.expiry.outputs.at }}
 
-      - run: ${{ matrix.suite == 'test' && 'pnpm test' || 'pnpm exec playwright test' }}
+      - run: ${{ matrix.suite == 'test' && 'pnpm test' || format('pnpm exec playwright test --project=chromium --no-deps --shard={0}/3', matrix.part) }}
+        env:
+          DATABASE_URL: ${{ steps.branch.outputs.db_url }}
+
+      # Playwright doesn't share out tests that others wait for, so what has to
+      # run alone gets a step of its own.
+      - name: Test how fast it is, with nothing beside it
+        if: matrix.part == 1
+        run: pnpm exec playwright test --project=alone --no-deps
         env:
           DATABASE_URL: ${{ steps.branch.outputs.db_url }}
 
@@ -93,7 +106,7 @@ jobs:
         if: failure() && matrix.suite == 'test:e2e'
         uses: actions/upload-artifact@v7
         with:
-          name: browser-test-report
+          name: browser-test-report-${{ matrix.part }}
           path: test-results/runs
           retention-days: 7
 
@@ -101,7 +114,7 @@ jobs:
         if: always() && matrix.suite == 'test:e2e'
         uses: actions/upload-artifact@v7
         with:
-          name: pictures
+          name: pictures-${{ matrix.part }}
           path: test-results/pictures
           retention-days: 7
 
