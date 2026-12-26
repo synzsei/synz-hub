@@ -103,24 +103,45 @@ export function Inbox({ linkName }: { linkName: string }) {
                   <Moment at={at} />
                 </span>
               </Link>
-              <Button
-                variant="outline"
-                size="sm"
+              <ReadButton
+                isRead={isRead}
                 onClick={read}
-                // It fades before it's hidden, but can't be pressed any more.
-                hidden={isRead}
-                inert={isRead}
-                className="transition-[color,background-color,opacity,display] transition-discrete [&[hidden]]:opacity-0"
                 style={{ transitionDelay }}
               >
                 Mark as read
                 <span className="sr-only">: {task.title}</span>
-              </Button>
+              </ReadButton>
             </Row>
           );
         })}
       </Rows>
       <GlideToPlace holder={list} />
     </>
+  );
+}
+
+/**
+ * Fades once it's pressed, and can't be pressed again. It keeps its place until
+ * the page is opened anew. Otherwise the title beside it would get more room and
+ * could lose a line, while someone looks at it.
+ */
+function ReadButton({
+  isRead,
+  ...props
+}: React.ComponentProps<typeof Button> & { isRead: boolean }) {
+  const [wasRead] = useState(isRead);
+  if (isRead && wasRead) return null;
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      aria-hidden={isRead}
+      inert={isRead}
+      className={cn(
+        "transition-[color,background-color,opacity,visibility]",
+        isRead && "invisible opacity-0",
+      )}
+      {...props}
+    />
   );
 }
