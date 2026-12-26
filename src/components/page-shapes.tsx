@@ -7,7 +7,13 @@ import {
   GrowingTitle,
   ShrinkingCard,
 } from "@/components/task/growing-task";
-import { Card, CardContent, panel } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  panel,
+} from "@/components/ui/card";
 import { defaultStatuses, projectColors } from "@/lib/project-rules";
 import { cn } from "@/lib/utils";
 
@@ -449,5 +455,45 @@ export const FormShapes = () => (
       <Field />
       <Control className="w-32" />
     </PageCard>
+  </Shapes>
+);
+
+/** The start page, which lists the User's Workspaces. */
+export const StartShapes = () => (
+  <ListShapes rowClassName="">
+    {(width) => <Line className={width} />}
+  </ListShapes>
+);
+
+/** A page before signing in: one card, as in `AuthCard`. */
+export const AuthShapes = ({
+  fields = 0,
+  hasDescription = false,
+}: {
+  fields?: number;
+  hasDescription?: boolean;
+}) => (
+  // In the middle of the screen, so it doesn't take all of it.
+  <Shapes className="grow-0">
+    <Card>
+      <CardHeader>
+        <Line className="w-32 text-lg" />
+        {hasDescription && (
+          <div>
+            <Line />
+            <Line className="w-2/3" />
+          </div>
+        )}
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        {some(fields, [""], () => (
+          <Field />
+        ))}
+        <Control className="w-full" />
+      </CardContent>
+      <CardFooter>
+        <Line className="w-48" />
+      </CardFooter>
+    </Card>
   </Shapes>
 );

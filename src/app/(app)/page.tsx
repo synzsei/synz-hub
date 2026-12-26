@@ -2,7 +2,8 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { PageHeading } from "@/components/headings";
-import { Loading } from "@/components/loading";
+import { Page } from "@/components/page";
+import { StartShapes } from "@/components/page-shapes";
 import { Row, Rows } from "@/components/rows";
 import { TextLink } from "@/components/text-link";
 import { requireUser } from "@/server/auth/session";
@@ -15,7 +16,7 @@ import { listWorkspaces } from "@/server/data/workspaces";
  */
 export default function HomePage() {
   return (
-    <Suspense fallback={<Loading />}>
+    <Suspense fallback={<StartShapes />}>
       <Home />
     </Suspense>
   );
@@ -29,7 +30,7 @@ async function Home() {
   if (workspaces.length + invitations.length === 0) redirect("/new-workspace");
 
   return (
-    <>
+    <Page>
       <PageHeading>
         {workspaces.length > 0 ? "Your Workspaces" : "You're invited"}
       </PageHeading>
@@ -55,6 +56,6 @@ async function Home() {
       )}
       <TextLink href="/new-workspace">Create a Workspace</TextLink>
       <TextLink href="/account">Your account</TextLink>
-    </>
+    </Page>
   );
 }

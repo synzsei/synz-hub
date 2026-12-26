@@ -10,6 +10,7 @@ import {
 import { AnnounceLoading } from "@/components/loading";
 import { motionTime } from "@/lib/motion";
 import { arrive } from "@/lib/opened-task";
+import { cn } from "@/lib/utils";
 
 const never = () => () => {};
 
@@ -55,7 +56,13 @@ export function Page({ children }: { children: React.ReactNode }) {
 }
 
 /** The shapes of a page that loads. Screen readers only hear that it does. */
-export function Shapes({ children }: { children: React.ReactNode }) {
+export function Shapes({
+  className,
+  children,
+}: {
+  className?: string;
+  children: React.ReactNode;
+}) {
   const shapes = useRef<HTMLDivElement>(null);
   // Before it fades in, because cleaning that up ends it.
   useLayoutEffect(() => {
@@ -69,7 +76,12 @@ export function Shapes({ children }: { children: React.ReactNode }) {
   return (
     <>
       <AnnounceLoading />
-      <div ref={shapes} aria-hidden data-slot="shapes" className={layout}>
+      <div
+        ref={shapes}
+        aria-hidden
+        data-slot="shapes"
+        className={cn(layout, className)}
+      >
         {children}
       </div>
     </>

@@ -18,7 +18,6 @@ import { Glide, GlideItem } from "@/components/glide";
 import { GlideToPlace } from "@/components/glide-to-place";
 import { PageHeading, SectionHeading } from "@/components/headings";
 import { InPlace } from "@/components/in-place";
-import { Loading } from "@/components/loading";
 import { Markdown } from "@/components/markdown";
 import { MenuField } from "@/components/menu-field";
 import { Control, Line } from "@/components/page-shapes";
@@ -669,7 +668,6 @@ function Pages() {
         </CardContent>
         <CardFooter>And what else there is to do.</CardFooter>
       </Card>
-      <Loading />
       <div aria-hidden className={`${panel} flex flex-wrap items-center gap-3`}>
         <Line className="w-32 text-xl" />
         <Line className="w-48" />
