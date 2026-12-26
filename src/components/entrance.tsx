@@ -17,21 +17,11 @@ let hasEntered = false;
 export function Entrance(props: React.ComponentProps<"div">) {
   const [isEntering, setIsEntering] = useState(() => !hasEntered);
   const holder = useRef<HTMLDivElement>(null);
-  const isShown = useRef(false);
 
   useEffect(() => {
     if (!isEntering) return;
     hasEntered = true;
-    isShown.current = true;
     void whenStill(holder.current!).then(() => setIsEntering(false));
-    return () => {
-      isShown.current = false;
-      // Next.js keeps a page that someone leaves, and it would start over when
-      // they come back. In development, React only seems to leave.
-      queueMicrotask(() => {
-        if (!isShown.current) setIsEntering(false);
-      });
-    };
   }, [isEntering]);
 
   return (
@@ -43,7 +33,10 @@ export function Entrance(props: React.ComponentProps<"div">) {
   );
 }
 
-/** Waits until nothing in this moves any more. */
+/**
+ * Waits until nothing in this moves any more. That's also so once someone goes to
+ * another page: Next.js keeps this one, but hidden.
+ */
 async function whenStill(element: HTMLElement) {
   // By then the browser's day is known, and so is what's Overdue.
   await new Promise(requestAnimationFrame);
