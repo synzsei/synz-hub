@@ -13,12 +13,14 @@ import type { ListedProject } from "@/server/data/projects";
 export function ProjectList({
   linkName,
   projects,
+  within,
 }: {
   linkName: string;
   projects: ListedProject[];
+  within?: "card";
 }) {
   return (
-    <Rows>
+    <Rows within={within}>
       {projects.map(({ prefix, name, color, progress }) => (
         <Row key={prefix}>
           <Link

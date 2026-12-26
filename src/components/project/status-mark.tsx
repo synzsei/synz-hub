@@ -1,7 +1,8 @@
 import type { StatusCategory } from "@/lib/project-rules";
 import { cn } from "@/lib/utils";
 
-const LOOKS: Record<StatusCategory, string> = {
+/** What fills the mark, and the part of a bar. */
+export const categoryFills: Record<StatusCategory, string> = {
   "not started": "bg-gray",
   active: "bg-primary",
   done: "bg-done",
@@ -31,7 +32,7 @@ export function StatusMark({
       aria-hidden
       className={cn(
         "size-3 shrink-0 rounded-xs fill-none stroke-card stroke-[1.8]",
-        LOOKS[category],
+        categoryFills[category],
         className,
       )}
     >

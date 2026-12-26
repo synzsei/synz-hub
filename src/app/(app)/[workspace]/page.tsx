@@ -1,39 +1,35 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
 import { LiveData } from "@/components/live-data";
-import { buttonVariants } from "@/components/ui/button";
-import { WorkspaceHome } from "@/components/workspace/workspace-home";
+import { Home } from "@/components/workspace/home";
 import { apiPaths } from "@/lib/api-paths";
+import { dayAt } from "@/lib/days";
+import { requireUser } from "@/server/auth/session";
+import { listMyTasks } from "@/server/data/tasks";
 import { openWorkspace, projectsOf } from "@/server/workspace-page";
 
 type Props = PageProps<"/[workspace]">;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { name } = await openWorkspace((await params).workspace);
-  return { title: name };
+  return { title: `Home · ${name}` };
 }
 
-export default async function WorkspacePage({ params }: Props) {
-  const workspace = await openWorkspace((await params).workspace);
-  const { linkName } = workspace;
+export default async function HomePage({ params }: Props) {
+  const { linkName } = await openWorkspace((await params).workspace);
+  const [projects, tasks] = await Promise.all([
+    projectsOf(linkName),
+    listMyTasks(await requireUser(), linkName),
+  ]);
 
   return (
-    <>
-      <LiveData
-        data={{
-          [apiPaths.workspace(linkName)]: workspace,
-          [apiPaths.projects(linkName)]: await projectsOf(linkName),
-        }}
-      >
-        <WorkspaceHome linkName={linkName} />
-      </LiveData>
-      <Link
-        className={buttonVariants({ className: "self-start" })}
-        href={`/${linkName}/projects/new`}
-      >
-        New Project
-      </Link>
-    </>
+    <LiveData
+      data={{
+        [apiPaths.projects(linkName)]: projects,
+        [apiPaths.myTasks(linkName)]: tasks,
+      }}
+    >
+      <Home linkName={linkName} earliestDay={dayAt(new Date(), "Etc/GMT+12")} />
+    </LiveData>
   );
 }

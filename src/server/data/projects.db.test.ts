@@ -1,11 +1,13 @@
 import { beforeAll, expect, inject, test, vi } from "vitest";
 
+import { NO_TASKS } from "@/lib/project-rules";
 import {
   createProject,
   editProject,
   listProjects,
 } from "@/server/data/projects";
 import { createTask, editTask, listTasks } from "@/server/data/tasks";
+import { trashTask } from "@/server/data/trash";
 
 import {
   expectNoAccess,
@@ -79,6 +81,7 @@ test.concurrent("Projects are listed by name", async () => {
       color: "red",
       isArchived: false,
       progress: null,
+      taskCounts: NO_TASKS,
     },
     {
       name: "zoo",
@@ -87,6 +90,7 @@ test.concurrent("Projects are listed by name", async () => {
       color: "blue",
       isArchived: false,
       progress: null,
+      taskCounts: NO_TASKS,
     },
   ]);
 });
@@ -113,6 +117,54 @@ test.concurrent("each Project is listed with its own Progress", async () => {
     ["Website", 33],
   ]);
 });
+
+test.concurrent(
+  "each Project is listed with how many Tasks each Status Category has",
+  async () => {
+    const { owner, linkName, prefix } = await newProject();
+    const elsewhere = await newProject();
+    await createProject(owner, linkName, {
+      name: "Attic",
+      prefix: "ATTIC",
+      color: "red",
+    });
+    const { statuses } = await listTasks(owner, linkName, prefix);
+    const add = async (name: string) => {
+      const { key } = await createTask(owner, linkName, prefix, {
+        title: name,
+      });
+      const statusId = statuses.find((status) => status.name === name)!.id;
+      await editTask(owner, linkName, key, { statusId });
+      return key;
+    };
+    // Two Statuses are Active.
+    await add("In Progress");
+    await add("In Review");
+    await add("Done");
+    await trashTask(owner, linkName, await add("Done"));
+    await trashTask(owner, linkName, await add("Canceled"));
+    await createTask(owner, linkName, "ATTIC", { title: "Sort" });
+    await editProject(owner, linkName, "ATTIC", { isArchived: true });
+    // Another Workspace has a Project with the same prefix.
+    await createTask(elsewhere.owner, elsewhere.linkName, prefix, {
+      title: "Not here",
+    });
+
+    expect(await listProjects(owner, linkName)).toMatchObject([
+      {
+        name: "Attic",
+        isArchived: true,
+        taskCounts: { ...NO_TASKS, "not started": 1 },
+      },
+      { name: "Website", taskCounts: { ...NO_TASKS, active: 2, done: 1 } },
+    ]);
+    expect(
+      await listProjects(elsewhere.owner, elsewhere.linkName),
+    ).toMatchObject([
+      { name: "Website", taskCounts: { ...NO_TASKS, "not started": 1 } },
+    ]);
+  },
+);
 
 test.concurrent.each([
   { name: " " },

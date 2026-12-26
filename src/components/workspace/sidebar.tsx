@@ -2,6 +2,7 @@
 
 import {
   CircleUserIcon,
+  HouseIcon,
   InboxIcon,
   ListChecksIcon,
   MenuIcon,
@@ -62,6 +63,9 @@ export function Sidebar({
         }}
       >
         <nav aria-label="Workspace">
+          <SidebarLink href={home} icon={HouseIcon}>
+            Home
+          </SidebarLink>
           <SidebarLink href={`${home}/inbox`} icon={InboxIcon}>
             Inbox
             <UnreadCount linkName={linkName} />
