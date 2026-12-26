@@ -59,6 +59,20 @@ test("filter and sort Tasks, and open the same view from its link", async ({
   await expect(tasks).toHaveCount(3);
 });
 
+test("filters chosen right after each other are all kept", async ({ page }) => {
+  const linkName = await newWorkspace(page);
+  await createProject(page, linkName, "Planting", "PLANT");
+  await page.getByRole("button", { name: "Priority" }).click();
+  // Faster than Next.js notices that the address is another.
+  await page
+    .getByRole("menuitemcheckbox")
+    .filter({ hasText: /High|Low/ })
+    .evaluateAll((choices: HTMLElement[]) =>
+      choices.forEach((choice) => choice.click()),
+    );
+  await expect(page).toHaveURL(/\?priority=high&priority=low$/);
+});
+
 test("going back from a Task keeps its Project as it was left", async ({
   page,
 }) => {
