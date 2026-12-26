@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { LiveData } from "@/components/live-data";
+import { Page } from "@/components/page";
 import { Home } from "@/components/workspace/home";
 import { apiPaths } from "@/lib/api-paths";
 import { dayAt } from "@/lib/days";
@@ -23,13 +24,18 @@ export default async function HomePage({ params }: Props) {
   ]);
 
   return (
-    <LiveData
-      data={{
-        [apiPaths.projects(linkName)]: projects,
-        [apiPaths.myTasks(linkName)]: tasks,
-      }}
-    >
-      <Home linkName={linkName} earliestDay={dayAt(new Date(), "Etc/GMT+12")} />
-    </LiveData>
+    <Page>
+      <LiveData
+        data={{
+          [apiPaths.projects(linkName)]: projects,
+          [apiPaths.myTasks(linkName)]: tasks,
+        }}
+      >
+        <Home
+          linkName={linkName}
+          earliestDay={dayAt(new Date(), "Etc/GMT+12")}
+        />
+      </LiveData>
+    </Page>
   );
 }

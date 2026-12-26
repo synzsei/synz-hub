@@ -1,1 +1,1 @@
-export { Loading as default } from "@/components/loading";
+export { MembersShapes as default } from "@/components/page-shapes";

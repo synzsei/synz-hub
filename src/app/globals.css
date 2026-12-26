@@ -44,6 +44,8 @@
   --border: light-dark(#dcdce3, #2e2e33);
   /* The edge of a field, which has to stand out more than a line. */
   --input: light-dark(#83838d, #75757f);
+  /* The shapes of a page that's still loading, on any surface. */
+  --shape: light-dark(#17171a1a, #f4f4f51a);
   --shadow: light-dark(#1b1b2a26, #000a);
   --overlay: light-dark(#17171a40, #000a);
 
@@ -103,6 +105,7 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-overlay: var(--overlay);
+  --color-shape: var(--shape);
 
   /* A Project's color: a small dot beside its name. */
   --color-project-gray: #737373;
@@ -165,6 +168,15 @@
 
   --default-transition-duration: var(--motion);
   --default-transition-timing-function: ease-out;
+
+  /* The shapes of a page that's still loading. With less motion they're still. */
+  --animate-breathe: breathe calc(var(--motion) * 10) ease-in-out
+    var(--breathed, 0ms) infinite;
+  @keyframes breathe {
+    50% {
+      opacity: 0.5;
+    }
+  }
 }
 
 /* Canceled: gray stripes, so that it isn't taken for Not started. */

@@ -1,1 +1,1 @@
-export { Loading as default } from "@/components/loading";
+export { TrashShapes as default } from "@/components/page-shapes";

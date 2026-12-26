@@ -121,7 +121,8 @@ async function keyboardGaps(page: Page): Promise<string[]> {
 
 /**
  * Notes at every frame which backgrounds are between items, which menus are
- * smaller than they become, and which of either are half faded.
+ * smaller than they become, and what is half faded, also of pages and of the
+ * shapes of those that load.
  */
 const watchMotion = (page: Page) =>
   page.evaluate(() => {
@@ -143,6 +144,14 @@ const watchMotion = (page: Page) =>
         if (opacity < 1 || place(part) !== place(whole)) {
           const name = isMenu ? whole.role : whole.textContent;
           moved.push(`${name}: ${place(part)} at ${opacity}`);
+        }
+      }
+      for (const part of document.querySelectorAll(
+        '[data-slot="page"], [data-slot="shape"]',
+      )) {
+        const opacity = Number(getComputedStyle(part).opacity);
+        if (opacity < 1) {
+          moved.push(`${part.getAttribute("data-slot")}: at ${opacity}`);
         }
       }
       requestAnimationFrame(look);
@@ -168,12 +177,17 @@ async function check(page: Page, screen: string) {
 
 /**
  * Waits until colors are what they become, and menus have appeared. A change
- * that is cut short is over too.
+ * that is cut short is over too. The shapes of a page never stop.
  */
 const settle = (page: Page) =>
   page.evaluate(() =>
     Promise.allSettled(
-      document.getAnimations().map(({ finished }) => finished),
+      document
+        .getAnimations()
+        .filter(
+          ({ effect }) => effect?.getComputedTiming().iterations !== Infinity,
+        )
+        .map(({ finished }) => finished),
     ),
   );
 
@@ -430,6 +444,8 @@ test("nothing moves for those who asked their device for less", async ({
     "Members",
     "menu:",
     "dialog:",
+    "page:",
+    "shape:",
   ]) {
     expect(moved).toContain(item);
   }

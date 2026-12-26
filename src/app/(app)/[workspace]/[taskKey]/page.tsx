@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { LiveData } from "@/components/live-data";
+import { Page } from "@/components/page";
 import { TaskView } from "@/components/task/task-view";
 import { apiPaths } from "@/lib/api-paths";
 import { requireUser } from "@/server/auth/session";
@@ -30,20 +31,22 @@ export default async function TaskPage({ params }: Props) {
   ]);
 
   return (
-    <LiveData
-      data={{
-        [apiPaths.workspace(workspace)]: open,
-        [apiPaths.timeline(workspace, taskKey)]: timeline,
-        [apiPaths.task(workspace, taskKey)]: task,
-        [apiPaths.projects(workspace)]: projects,
-      }}
-    >
-      <TaskView
-        key={taskKey}
-        linkName={workspace}
-        taskKey={taskKey}
-        viewer={{ userId: user.id, name: user.name }}
-      />
-    </LiveData>
+    <Page>
+      <LiveData
+        data={{
+          [apiPaths.workspace(workspace)]: open,
+          [apiPaths.timeline(workspace, taskKey)]: timeline,
+          [apiPaths.task(workspace, taskKey)]: task,
+          [apiPaths.projects(workspace)]: projects,
+        }}
+      >
+        <TaskView
+          key={taskKey}
+          linkName={workspace}
+          taskKey={taskKey}
+          viewer={{ userId: user.id, name: user.name }}
+        />
+      </LiveData>
+    </Page>
   );
 }

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { PageHeading } from "@/components/headings";
 import { LiveData } from "@/components/live-data";
+import { Page } from "@/components/page";
 import { WorkspaceSettings } from "@/components/workspace/workspace-settings";
 import { apiPaths } from "@/lib/api-paths";
 import { openWorkspace } from "@/server/workspace-page";
@@ -18,11 +19,11 @@ export default async function WorkspaceSettingsPage({ params }: Props) {
   const { linkName } = workspace;
 
   return (
-    <>
+    <Page>
       <PageHeading>Workspace settings</PageHeading>
       <LiveData data={{ [apiPaths.workspace(linkName)]: workspace }}>
         <WorkspaceSettings linkName={linkName} />
       </LiveData>
-    </>
+    </Page>
   );
 }

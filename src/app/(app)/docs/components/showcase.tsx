@@ -19,6 +19,7 @@ import { InPlace } from "@/components/in-place";
 import { Loading } from "@/components/loading";
 import { Markdown } from "@/components/markdown";
 import { MenuField } from "@/components/menu-field";
+import { Control, Line } from "@/components/page-shapes";
 import { ColorField } from "@/components/project/color-field";
 import { ProjectDot } from "@/components/project/project-color";
 import { ProjectProgress } from "@/components/project/project-progress";
@@ -586,6 +587,11 @@ function Pages() {
         <CardFooter>And what else there is to do.</CardFooter>
       </Card>
       <Loading />
+      <div aria-hidden className={`${panel} flex flex-wrap items-center gap-3`}>
+        <Line className="w-32 text-xl" />
+        <Line className="w-48" />
+        <Control className="ml-auto w-24" />
+      </div>
       <Markdown people={[]}>
         {
           "### Written by Members\n\nWith **bold** words, `code`, [links](https://example.com) and\n\n- lists\n- of things\n\n> and what others said."
