@@ -130,6 +130,18 @@ export async function createWorkspace(
   ).toContainText(name);
 }
 
+/** Waits until nothing glides any more. One glide may take over from another. */
+export const settle = (page: Page) =>
+  page.evaluate(async () => {
+    for (;;) {
+      const moving = document
+        .getAnimations()
+        .filter(({ playState }) => playState !== "finished");
+      if (moving.length === 0) return;
+      await Promise.allSettled(moving.map(({ finished }) => finished));
+    }
+  });
+
 /** The backgrounds of what's chosen in a group, and of what's under the mouse. */
 export const chosen = (group: Page | Locator) =>
   group.locator('[data-slot="glide-chosen"]');
