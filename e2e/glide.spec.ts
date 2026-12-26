@@ -79,6 +79,15 @@ test("a fainter background follows the mouse over the rows of lists", async ({
     await expect(pointed(main)).toHaveCount(0);
   };
   await expectToFollow("Dig the beds", "Buy seeds");
+  // Next.js keeps the page someone leaves, but the mouse isn't there any more.
+  await page.getByRole("link", { name: "Dig the beds" }).click();
+  await expect(page).toHaveURL(`/${linkName}/PLANT-1`);
+  await page
+    .getByRole("navigation")
+    .getByRole("link", { name: "Planting" })
+    .click();
+  await expect(row("Dig the beds")).toBeVisible();
+  await expect(pointed(row("Dig the beds"))).toHaveCount(0);
 
   await page.goto(`/${linkName}/PLANT-1`);
   const saved = page.waitForResponse((answer) =>

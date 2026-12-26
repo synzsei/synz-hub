@@ -1,7 +1,14 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 
-import { createProject, expect, field, newWorkspace, test } from "./fixtures";
+import {
+  createProject,
+  expect,
+  field,
+  newWorkspace,
+  pointed,
+  test,
+} from "./fixtures";
 
 const COMPUTER = { width: 1280, height: 800 };
 const PHONE = { width: 375, height: 812 };
@@ -391,7 +398,7 @@ test("nothing moves for those who asked their device for less", async ({
       await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
     }
     await page.getByRole("heading", { level: 1 }).hover();
-    await expect(page.locator('[data-slot="glide-pointed"]')).toHaveCount(0);
+    await expect(pointed(page)).toHaveCount(0);
   };
   await glideAround();
   expect(await movedBackgrounds(page)).toEqual([]);

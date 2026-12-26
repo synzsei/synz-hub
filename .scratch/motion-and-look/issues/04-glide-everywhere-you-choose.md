@@ -26,5 +26,6 @@ The same gliding background appears wherever people choose between items: board 
 - Keys take half the time. While a key is held, the background doesn't glide but is where the keys are at once, because keys repeat faster than anything can glide.
 - Lists are made of `Row`s in `Rows`, so all of them have the fainter background: also Projects, Statuses, Invitations and the list of Workspaces. In the list of a Project, each Status has its own, because a background can't be seen between two panels.
 - An item listens to the browser for the mouse and not to React, which counts a dialog that a row opens as a part of the row. The row would have stayed gray after the dialog closes.
+- Next.js keeps a page that someone leaves, with its state. A row forgets the mouse then, or it would still be gray on the way back.
 - For 05: the background of a menu measures itself within the menu. A menu that grows by `scale` would make it measure wrongly while it grows.
 - Colors in the form of a Project keep their own look. They weren't in this ticket.

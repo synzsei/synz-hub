@@ -59,10 +59,11 @@ function createGroup() {
       };
     },
     /**
-     * The share of the time that motion takes. Keys are faster than the mouse,
-     * and one that's held is too fast for any motion.
+     * How a background moves. One that follows the keys is twice as fast for
+     * them, and doesn't glide while one is held: that's too fast for any motion.
      */
-    share: () => (key ? (key.repeat ? 0 : 0.5) : 1),
+    spring: (followsKeys: boolean) =>
+      motionSpring(followsKeys && key ? (key.repeat ? 0 : 0.5) : 1),
   };
 }
 const GroupContext = createContext<ReturnType<typeof createGroup> | null>(null);
@@ -116,12 +117,13 @@ export function GlideItem({
     setWasPointed(isPointed);
     setPointer(isPointed ? "here" : "leaving");
   }
-  const isInMenu = isPointed !== undefined;
+  const followsKeys = isPointed !== undefined;
+  const isExample = props["data-shown"] !== undefined;
 
   const item = useRef<HTMLElement>(null);
   // React would also count a dialog that the item opens as a part of it.
   useEffect(() => {
-    if (isInMenu) return;
+    if (followsKeys || isExample) return;
     const element = item.current!;
     const enter = ({ pointerType }: PointerEvent) => {
       if (pointerType === "mouse") setPointer("here");
@@ -132,8 +134,10 @@ export function GlideItem({
     return () => {
       element.removeEventListener("pointerenter", enter);
       element.removeEventListener("pointerleave", leave);
+      // Next.js keeps a page that someone leaves, and may show it again.
+      setPointer(undefined);
     };
-  }, [isInMenu]);
+  }, [followsKeys, isExample]);
 
   return useRender({
     render,
@@ -148,8 +152,8 @@ export function GlideItem({
             {pointer && (
               <Background
                 kind="pointed"
-                className={cn("-z-2", isInMenu ? "bg-accent" : "bg-muted")}
-                isInMenu={isInMenu}
+                className={cn("-z-2", followsKeys ? "bg-accent" : "bg-muted")}
+                followsKeys={followsKeys}
                 isLeaving={pointer === "leaving"}
                 onGone={() => setPointer(undefined)}
               />
@@ -170,13 +174,13 @@ export function GlideItem({
 function Background({
   kind,
   className,
-  isInMenu = false,
+  followsKeys = false,
   isLeaving = false,
   onGone,
 }: {
   kind: Kind;
   className: string;
-  isInMenu?: boolean;
+  followsKeys?: boolean;
   isLeaving?: boolean;
   onGone?: () => void;
 }) {
@@ -192,9 +196,9 @@ function Background({
     const holder = element.closest("[data-glide]")!;
     // Within the group, because that may stay in place while the page scrolls.
     const box = () => {
-      const { x, y } = holder.getBoundingClientRect();
-      const box = element.getBoundingClientRect();
-      return new DOMRect(box.x - x, box.y - y, box.width, box.height);
+      const from = holder.getBoundingClientRect();
+      const { x, y, width, height } = element.getBoundingClientRect();
+      return new DOMRect(x - from.x, y - from.y, width, height);
     };
     const background = {
       place: () => ({
@@ -206,13 +210,13 @@ function Background({
 
     const from = group.take(kind, background);
     if (kind === "pointed") element.style.opacity = from?.opacity ?? "0";
-    const spring = motionSpring(isInMenu ? group.share() : 1);
+    const spring = group.spring(followsKeys);
     const glide = from && glideFrom(from.box, box(), element, spring);
     return () => {
       group.leave(kind, background);
       glide?.stop();
     };
-  }, [group, kind, isInMenu]);
+  }, [group, kind, followsKeys]);
 
   useEffect(() => {
     if (kind !== "pointed") return;
@@ -220,7 +224,7 @@ function Background({
     const fade = animate(
       span.current!,
       { opacity: isLeaving ? 0 : 1 },
-      motionSpring(isInMenu ? group.share() : 1),
+      group.spring(followsKeys),
     );
     void fade.then(() => {
       if (isLeaving && !isCutShort) gone.current?.();
@@ -229,7 +233,7 @@ function Background({
       isCutShort = true;
       fade.stop();
     };
-  }, [group, kind, isInMenu, isLeaving]);
+  }, [group, kind, followsKeys, isLeaving]);
 
   return (
     <span
