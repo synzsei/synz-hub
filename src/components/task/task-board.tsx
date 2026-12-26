@@ -25,6 +25,7 @@ import {
 } from "react";
 
 import { Message } from "@/components/form";
+import { InPlace } from "@/components/in-place";
 import { StatusHeading } from "@/components/project/status-heading";
 import { useIsReadOnly } from "@/components/read-only";
 import type { ShownTasks } from "@/components/task/project-tasks";
@@ -235,7 +236,7 @@ export function TaskBoard({
 
   return (
     <>
-      {outcome && <Message {...outcome} />}
+      <InPlace>{outcome && <Message {...outcome} />}</InPlace>
       {sort && !isReadOnly && (
         <p className="text-sm text-muted-foreground">{sortedHint(sort)}</p>
       )}

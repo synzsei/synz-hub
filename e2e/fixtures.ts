@@ -42,9 +42,15 @@ export async function linkFromEmail(to: string, nth = 1): Promise<string> {
   return link!;
 }
 
-/** A field on the page you see. Next.js keeps earlier pages, but hidden. */
+/**
+ * A field on the page you see. Next.js keeps earlier pages, but hidden. What is
+ * still fading away can't be used any more, which `inert` says.
+ */
 export const field = (page: Page, label: string) =>
-  page.getByLabel(label, { exact: true }).filter({ visible: true });
+  page
+    .getByLabel(label, { exact: true })
+    .and(page.locator(":not([inert], [inert] *)"))
+    .filter({ visible: true });
 
 export async function signUp(page: Page, email: string, password: string) {
   await field(page, "Name").fill("Dana Test");

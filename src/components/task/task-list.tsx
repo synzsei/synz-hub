@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useId } from "react";
 
 import { Message } from "@/components/form";
+import { InPlace } from "@/components/in-place";
 import { StatusHeading } from "@/components/project/status-heading";
 import { useIsReadOnly } from "@/components/read-only";
 import { Row, Rows } from "@/components/rows";
@@ -30,7 +31,7 @@ export function TaskList({
 
   return (
     <>
-      {outcome && <Message {...outcome} />}
+      <InPlace>{outcome && <Message {...outcome} />}</InPlace>
       <div className="flex flex-col gap-2">
         {statuses.map((status) => {
           const inStatus = sortTasks(

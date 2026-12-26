@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { Message, SelectField, TextField } from "@/components/form";
+import { InPlace } from "@/components/in-place";
 import { StatusMark } from "@/components/project/status-mark";
 import { useIsReadOnly } from "@/components/read-only";
 import { UrgentMark } from "@/components/task/priority-label";
@@ -55,7 +56,7 @@ export function TaskFields({
       aria-label="Fields"
       className="flex min-w-0 flex-col gap-3"
     >
-      {outcome && <Message {...outcome} />}
+      <InPlace>{outcome && <Message {...outcome} />}</InPlace>
       <div className="flex flex-wrap gap-3 *:flex-1 *:basis-44">
         <SelectField
           label="Status"
@@ -117,11 +118,13 @@ export function TaskFields({
           onSave={(dueDate) => save({ dueDate }, { dueDate })}
         />
       </div>
-      {dueDate && (
-        <p className="text-sm text-muted-foreground">
-          Due <DueDate dueDate={dueDate} category={status.category} />
-        </p>
-      )}
+      <InPlace>
+        {dueDate && (
+          <p className="text-sm text-muted-foreground">
+            Due <DueDate dueDate={dueDate} category={status.category} />
+          </p>
+        )}
+      </InPlace>
     </fieldset>
   );
 }
