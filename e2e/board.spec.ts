@@ -1,6 +1,13 @@
 import type { Locator, Page } from "@playwright/test";
 
-import { createProject, expect, field, newWorkspace, test } from "./fixtures";
+import {
+  createProject,
+  expect,
+  field,
+  newWorkspace,
+  settle,
+  test,
+} from "./fixtures";
 
 const column = (page: Page, name: string) =>
   page.getByRole("region", { name: new RegExp(`^${name} `) });
@@ -14,18 +21,6 @@ async function addTasks(page: Page, ...titles: string[]) {
     await expect(field(page, "New Task")).toHaveValue("");
   }
 }
-
-/** Waits until nothing glides any more. One glide may take over from another. */
-const settle = (page: Page) =>
-  page.evaluate(async () => {
-    for (;;) {
-      const moving = document
-        .getAnimations()
-        .filter(({ playState }) => playState !== "finished");
-      if (moving.length === 0) return;
-      await Promise.allSettled(moving.map(({ finished }) => finished));
-    }
-  });
 
 /** Drags with the mouse, in steps, like a person would. */
 async function drag(page: Page, from: Locator, to: Locator, below = 0) {

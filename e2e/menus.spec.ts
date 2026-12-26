@@ -6,6 +6,7 @@ import {
   expect,
   field,
   newWorkspace,
+  settle,
   test,
 } from "./fixtures";
 
@@ -122,6 +123,7 @@ test("the Tasks of a board share a menu that moves them", async ({ page }) => {
   await expect(page.getByRole("menu")).toHaveCount(0);
 
   // Pressing the button and moving the mouse doesn't drag the card.
+  await settle(page);
   const { x, y } = (await button("PLANT-1").boundingBox())!;
   await page.mouse.move(x + 5, y + 5);
   await page.mouse.down();
