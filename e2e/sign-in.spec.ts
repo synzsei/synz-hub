@@ -107,6 +107,19 @@ test("a broken verification link offers a new one", async ({ page }) => {
   ).toBeVisible();
 });
 
+test("a verification link that's opened again leads straight to sign in", async ({
+  page,
+}) => {
+  const answer = await page.request.get("/verify-email?next=%2Facme", {
+    maxRedirects: 0,
+  });
+  // An answer of its own. As part of a page, it would show an empty one first.
+  expect(answer.status()).toBe(307);
+  await page.goto("/verify-email?next=%2Facme");
+  await expect(page.getByText("Your email is verified.")).toBeVisible();
+  await expect(page).toHaveURL("/sign-in?message=email-verified&next=%2Facme");
+});
+
 test("sign up with Google and return to the page you wanted", async ({
   page,
 }) => {
