@@ -4,19 +4,20 @@ import Link from "next/link";
 import { useLayoutEffect, useRef, useState } from "react";
 
 import { glideFrom } from "@/components/glide-to-place";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, cardLook } from "@/components/ui/card";
 import { glideTiming, motionTime } from "@/lib/motion";
 import {
   cardOf,
+  cardToGrow,
   isOneLine,
-  openedCard,
-  openedFrom,
-  openFrom,
-  returnedFrom,
-  returnToPlace,
+  keepWayBack,
+  noteCard,
+  restorePlace,
+  returnToHere,
   type Seen,
   titleIn,
 } from "@/lib/opened-task";
+import { sidesWithin } from "@/lib/sides";
 import { cn } from "@/lib/utils";
 import type { TaskSummary } from "@/server/data/tasks";
 
@@ -39,7 +40,7 @@ export function TaskLink({
       ref={link}
       // There can be hundreds. The sidebar loads what they share.
       prefetch={false}
-      onNavigate={() => openFrom(link.current!, task)}
+      onNavigate={() => noteCard(link.current!, task)}
       {...props}
     />
   );
@@ -61,7 +62,7 @@ function useOnArrival<T>(read: () => T | undefined) {
  * was opened from.
  */
 export function useWayBack(project: string) {
-  const from = useOnArrival(openedFrom);
+  const from = useOnArrival(keepWayBack);
   return from?.split("?")[0] === project ? from : project;
 }
 
@@ -69,14 +70,13 @@ type Left = { page: Seen; card: Seen };
 
 /** The Task's page that someone left, and the card it shrinks into. */
 function leftPage(): Left | undefined {
-  const from = returnedFrom();
+  const from = returnToHere();
   if (!from?.page || from.place === "hidden" || motionTime() === 0) return;
   return { page: from.page, card: from.opened.card };
 }
 
 /** What changes size: a card without anything on it. */
-const surface = "absolute inset-0 overflow-hidden rounded-2xl border";
-const lit = "bg-linear-155 from-card-lit to-card to-55%";
+const surface = cn("absolute inset-0 overflow-hidden", cardLook);
 
 /*
  * These three find out themselves where someone comes from. Only the page of all
@@ -92,7 +92,7 @@ export function GrowingCard({
   children: React.ReactNode;
 }) {
   const holder = useRef<HTMLDivElement>(null);
-  const opened = useOnArrival(openedCard);
+  const opened = useOnArrival(cardToGrow);
   const from = example ?? opened;
   useLayoutEffect(() => {
     if (from) grow(holder.current!, from);
@@ -100,7 +100,7 @@ export function GrowingCard({
 
   return (
     <div ref={holder} className="relative max-w-4xl">
-      <div data-slot="growing-card" className={cn(surface, lit)} />
+      <div data-slot="growing-card" className={surface} />
       <Card className="relative border-transparent bg-none">
         <CardContent className="flex flex-col gap-4">{children}</CardContent>
       </Card>
@@ -116,7 +116,7 @@ export function GrowingTitle({
   example?: Seen;
   children?: React.ReactNode;
 }) {
-  const opened = useOnArrival(openedCard);
+  const opened = useOnArrival(cardToGrow);
   const card = example ?? opened;
   if (!card) return children;
   return (
@@ -149,7 +149,7 @@ export function ShrinkingCard({ example }: { example?: Left }) {
     >
       <div
         data-slot="growing-card"
-        className={cn(surface, lit, "border-transparent")}
+        className={cn(surface, "border-transparent")}
         style={{ borderRadius: seen.card.radius }}
       />
     </div>
@@ -161,9 +161,9 @@ export function ShrinkingCard({ example }: { example?: Left }) {
  * another place by now, its card goes on there from where the page shrank to.
  */
 export function useReturnToPlace(holder: React.RefObject<HTMLElement | null>) {
-  const moving = useRef<ReturnType<typeof returnToPlace>>(undefined);
+  const moving = useRef<ReturnType<typeof restorePlace>>(undefined);
   useLayoutEffect(() => {
-    moving.current = returnToPlace(holder.current!);
+    moving.current = restorePlace(holder.current!);
   }, [holder]);
 
   // The page may first show what the browser still had, with the card in its old
@@ -197,7 +197,7 @@ function grow(holder: HTMLElement, from: Seen) {
   const to = surface.getBoundingClientRect();
   const radius = getComputedStyle(surface).borderRadius;
 
-  const inset = sidesFrom(from.box, to);
+  const inset = insetOf(from.box, to);
   surface.animate(
     [{ offset: 0, inset, borderRadius: from.radius, borderColor: "#0000" }],
     timing,
@@ -224,7 +224,7 @@ function shrink(holder: HTMLElement, page: Seen, card: Seen) {
     [
       {
         offset: 0,
-        inset: sidesFrom(page.box, card.box),
+        inset: insetOf(page.box, card.box),
         borderRadius: page.radius,
         borderColor: getComputedStyle(document.body).borderColor,
       },
@@ -307,13 +307,8 @@ function keepShapesFrom(part: Element, timing: KeyframeAnimationOptions) {
   fadeInAround(part, shapes, timing);
 }
 
-/** How far each side of a box is within that of another, as CSS has it. */
-const sidesFrom = (from: DOMRect, to: DOMRect) =>
-  [
-    from.top - to.top,
-    to.right - from.right,
-    to.bottom - from.bottom,
-    from.left - to.left,
-  ]
-    .map((distance) => `${distance}px`)
-    .join(" ");
+/** The sides of a box within another, as CSS has them. */
+const insetOf = (box: DOMRect, other: DOMRect) => {
+  const { top, right, bottom, left } = sidesWithin(box, other);
+  return `${top}px ${right}px ${bottom}px ${left}px`;
+};

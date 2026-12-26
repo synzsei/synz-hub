@@ -13,6 +13,7 @@ import {
 } from "react";
 
 import { motionSpring } from "@/lib/motion";
+import { sidesWithin } from "@/lib/sides";
 import { cn } from "@/lib/utils";
 
 type Kind = "chosen" | "pointed";
@@ -258,14 +259,8 @@ function glideFrom(
 ) {
   // On phones, the menu may be closed.
   if (spring.duration === 0 || !from.width || !to.width) return;
-  const start = {
-    top: from.top - to.top,
-    left: from.left - to.left,
-    right: to.right - from.right,
-    bottom: to.bottom - from.bottom,
-  };
   // At once, because Motion only starts with the next frame.
-  for (const [side, distance] of Object.entries(start)) {
+  for (const [side, distance] of Object.entries(sidesWithin(from, to))) {
     element.style.setProperty(side, `${distance}px`);
   }
   return animate(element, { top: 0, left: 0, right: 0, bottom: 0 }, spring);

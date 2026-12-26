@@ -14,7 +14,6 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react";
 
 import { Glide, GlideItem } from "@/components/glide";
@@ -30,25 +29,14 @@ import { type Opener, openerOf } from "@/lib/opener";
 import { isSearchShortcut, wasSearchAsked } from "@/lib/search-shortcut";
 import { searchWords } from "@/lib/search-words";
 import { useDebounced } from "@/lib/use-debounced";
+import { useIsStarting } from "@/lib/use-is-starting";
 import { read } from "@/lib/use-live";
 import { cn } from "@/lib/utils";
 import type { SearchResult } from "@/server/data/search";
 
-const never = () => () => {};
-/** Whether React doesn't run yet, so nothing listens. */
-const useIsStarting = () =>
-  useSyncExternalStore(
-    never,
-    () => false,
-    () => true,
-  );
 /** Whether this device's shortcuts use ⌘. Not known on the server. */
 const useIsApple = () =>
-  useSyncExternalStore(
-    never,
-    () => /Mac|iPhone|iPad/.test(navigator.platform),
-    () => false,
-  );
+  !useIsStarting() && /Mac|iPhone|iPad/.test(navigator.platform);
 
 /** A button that opens search, which ⌘K or Ctrl+K does from anywhere. */
 export function Search({ linkName }: { linkName: string }) {

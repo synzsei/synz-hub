@@ -3,7 +3,7 @@
 import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 import { useState } from "react";
 
-import { Form, Message, SelectField, TextField } from "@/components/form";
+import { Form, Outcome, SelectField, TextField } from "@/components/form";
 import { InPlace } from "@/components/in-place";
 import { StatusMark } from "@/components/project/status-mark";
 import { Row, Rows } from "@/components/rows";
@@ -77,7 +77,7 @@ export function StatusEditor({ linkName, prefix }: Props) {
 
   return (
     <>
-      <InPlace>{outcome && <Message {...outcome} />}</InPlace>
+      <Outcome of={outcome} />
       <Rows isOrdered within="card" aria-label="Statuses">
         {statuses.map((status, i) => (
           <StatusRow

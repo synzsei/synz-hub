@@ -2,9 +2,8 @@
 
 import { useId, useState } from "react";
 
-import { Message } from "@/components/form";
+import { Outcome } from "@/components/form";
 import { GlideToPlace } from "@/components/glide-to-place";
-import { InPlace } from "@/components/in-place";
 import { StatusHeading } from "@/components/project/status-heading";
 import { useIsReadOnly } from "@/components/read-only";
 import { Row, Rows } from "@/components/rows";
@@ -41,7 +40,7 @@ export function TaskList({
         setMoved(key);
       }}
     >
-      <InPlace>{outcome && <Message {...outcome} />}</InPlace>
+      <Outcome of={outcome} />
       <div
         ref={holder}
         // A Task that comes from the board starts further to the right.

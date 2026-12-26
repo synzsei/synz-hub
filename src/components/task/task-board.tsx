@@ -26,9 +26,8 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 
-import { Message } from "@/components/form";
+import { Outcome } from "@/components/form";
 import { countAbove, GlideToPlace } from "@/components/glide-to-place";
-import { InPlace } from "@/components/in-place";
 import { StatusHeading } from "@/components/project/status-heading";
 import { useIsReadOnly } from "@/components/read-only";
 import type { ShownTasks } from "@/components/task/project-tasks";
@@ -149,7 +148,10 @@ export function TaskBoard({
     return placeIn(key, statusId, at);
   }
 
-  const keepFocus = ({ key, by }: Pick<Held, "key" | "by">, { statusId }: Place) => {
+  const keepFocus = (
+    { key, by }: Pick<Held, "key" | "by">,
+    { statusId }: Place,
+  ) => {
     const control = by === "keyboard" ? "a" : undefined;
     refocus.current = { key, statusId, control };
   };
@@ -298,7 +300,7 @@ export function TaskBoard({
 
   return (
     <MoveToMenu statuses={allStatuses} onMove={moveFromMenu}>
-      <InPlace>{outcome && <Message {...outcome} />}</InPlace>
+      <Outcome of={outcome} />
       {sort && !isReadOnly && (
         <p className="text-sm text-muted-foreground">{sortedHint(sort)}</p>
       )}

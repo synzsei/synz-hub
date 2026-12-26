@@ -6,6 +6,7 @@ import { useLayoutEffect, useRef } from "react";
 
 import { popup } from "@/components/ui/popup";
 import type { Opener } from "@/lib/opener";
+import { sidesWithin } from "@/lib/sides";
 import { cn } from "@/lib/utils";
 
 /**
@@ -34,12 +35,7 @@ export function Growing({
       const from = opener?.getBoundingClientRect();
       if (!from?.width) return;
       const to = growing.getBoundingClientRect();
-      const sides = {
-        top: from.top - to.top,
-        left: from.left - to.left,
-        right: to.right - from.right,
-        bottom: to.bottom - from.bottom,
-      };
+      const sides = sidesWithin(from, to);
       for (const [side, distance] of Object.entries(sides)) {
         growing.style.setProperty(`--from-${side}`, `${distance}px`);
       }

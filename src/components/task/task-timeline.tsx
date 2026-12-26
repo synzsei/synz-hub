@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { SectionHeading } from "@/components/headings";
 import { ConfirmButton } from "@/components/confirm-button";
-import { Form, Message } from "@/components/form";
+import { Form, Outcome } from "@/components/form";
 import { InPlace } from "@/components/in-place";
 import { Markdown } from "@/components/markdown";
 import { MarkdownField } from "@/components/markdown-field";
@@ -63,7 +63,7 @@ export function TaskTimeline({ linkName, taskKey, viewer }: Props) {
       className="flex flex-col gap-4 border-t pt-4"
     >
       <SectionHeading>Timeline</SectionHeading>
-      <InPlace>{outcome && <Message {...outcome} />}</InPlace>
+      <Outcome of={outcome} />
       <ol className="flex flex-col gap-3">
         {items.map((item) => {
           if (item.kind === "comment") {

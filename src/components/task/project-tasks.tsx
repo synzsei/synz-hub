@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  type RefObject,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { type RefObject, useMemo, useRef, useState } from "react";
 
 import { Glide, GlideItem } from "@/components/glide";
 import { GlideToPlace } from "@/components/glide-to-place";
@@ -20,7 +15,7 @@ import { TaskFilterBar } from "@/components/task/task-filter-bar";
 import { TaskList } from "@/components/task/task-list";
 import { apiPaths } from "@/lib/api-paths";
 import { progress } from "@/lib/progress";
-import type { StatusCategory } from "@/lib/project-rules";
+import type { TaskCounts } from "@/lib/project-rules";
 import {
   type ProjectView,
   projectViews,
@@ -182,7 +177,7 @@ function useChoices({ statuses, members, tasks }: Tasks) {
 }
 
 function Progress({ list: { statuses, tasks } }: { list: Tasks }) {
-  const counts: Partial<Record<StatusCategory, number>> = {};
+  const counts: Partial<TaskCounts> = {};
   for (const { id, category } of statuses) {
     const count = tasks.filter(({ statusId }) => statusId === id).length;
     counts[category] = (counts[category] ?? 0) + count;

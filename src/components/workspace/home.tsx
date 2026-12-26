@@ -14,6 +14,7 @@ import { TaskLink } from "@/components/task/growing-task";
 import { DueDate } from "@/components/task/task-details";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { homeGrid, NEXT_TASKS } from "@/components/workspace/home-layout";
 import { apiPaths } from "@/lib/api-paths";
 import { formatDay } from "@/lib/days";
 import {
@@ -28,9 +29,6 @@ import { type MyTask, useMyTasks } from "@/lib/use-my-tasks";
 import { useToday } from "@/lib/use-today";
 import { cn } from "@/lib/utils";
 import type { ListedProject } from "@/server/data/projects";
-
-/** How many of the viewer's next Tasks are listed. */
-const NEXT = 5;
 
 type Props = {
   linkName: string;
@@ -83,7 +81,7 @@ function Cards({
   const open = tasks.filter(({ status }) => isOpen(status.category));
 
   return (
-    <Entrance className="grid max-w-4xl gap-4 lg:grid-cols-[1fr_2fr] lg:grid-rows-[auto_1fr]">
+    <Entrance className={homeGrid}>
       <OverdueCard linkName={linkName} open={open} today={today} />
       <OpenTasksCard
         linkName={linkName}
@@ -206,7 +204,7 @@ function OpenTasksCard({
     sortTasks(
       open.filter((task) => !isOverdue(task, task.status.category, day)),
       "due",
-    ).slice(0, NEXT);
+    ).slice(0, NEXT_TASKS);
   const next = today ? nextOn(today) : [];
   /** As many as there can be on any day. */
   const places = nextOn(earliestDay).length;

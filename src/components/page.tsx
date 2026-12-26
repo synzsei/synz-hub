@@ -1,18 +1,12 @@
 "use client";
 
-import {
-  type RefObject,
-  useLayoutEffect,
-  useRef,
-  useSyncExternalStore,
-} from "react";
+import { type RefObject, useLayoutEffect, useRef } from "react";
 
 import { AnnounceLoading } from "@/components/loading";
 import { motionTime } from "@/lib/motion";
-import { arrive } from "@/lib/opened-task";
+import { forgetJourney, forgetOtherJourney } from "@/lib/opened-task";
+import { useIsStarting } from "@/lib/use-is-starting";
 import { cn } from "@/lib/utils";
-
-const never = () => () => {};
 
 /**
  * Fades in what a page consists of, each time it's opened. This isn't one of
@@ -20,13 +14,8 @@ const never = () => () => {};
  * until it ends, and the next page has to wait for it too.
  */
 function useFadeIn(part: RefObject<HTMLElement | null>) {
-  const isFromServer = useSyncExternalStore(
-    never,
-    () => false,
-    () => true,
-  );
   /** What the server drew was already seen before React started. */
-  const isSeen = useRef(isFromServer);
+  const isSeen = useRef(useIsStarting());
   useLayoutEffect(() => {
     if (isSeen.current) {
       isSeen.current = false;
@@ -47,7 +36,7 @@ export function Page({ children }: { children: React.ReactNode }) {
   const page = useRef<HTMLDivElement>(null);
   useFadeIn(page);
   // After what's on it, which may still need to know.
-  useLayoutEffect(() => arrive(true), []);
+  useLayoutEffect(() => forgetJourney(), []);
   return (
     <div ref={page} data-slot="page" className={layout}>
       {children}
@@ -72,7 +61,7 @@ export function Shapes({
     return () => fadeAway(element, top);
   }, []);
   useFadeIn(shapes);
-  useLayoutEffect(() => arrive(false), []);
+  useLayoutEffect(() => forgetOtherJourney(), []);
   return (
     <>
       <AnnounceLoading />

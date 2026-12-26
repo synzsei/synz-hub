@@ -86,6 +86,11 @@ export function Message({
   );
 }
 
+/** What came of a change, as `useInstantChange` tells it, if there's news. */
+export function Outcome({ of }: { of?: React.ComponentProps<typeof Message> }) {
+  return <InPlace>{of && <Message {...of} />}</InPlace>;
+}
+
 /**
  * A form that shows one error at a time and can't be sent twice at once.
  * `onSubmit` returns an error message, or nothing if it worked.

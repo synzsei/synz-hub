@@ -1,6 +1,10 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 
-import { projectView } from "@/lib/project-view";
+import {
+  PROJECT_VIEW_COOKIE,
+  projectView,
+  projectViewScript,
+} from "@/lib/project-view";
 
 const iPhone =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 19_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.1 Mobile/15E148 Safari/604.1";
@@ -20,4 +24,19 @@ test("the last choice wins, unless it means nothing", () => {
   expect(projectView("board", iPhone)).toBe("board");
   expect(projectView("list", mac)).toBe("list");
   expect(projectView("calendar", mac)).toBe("board");
+});
+
+test("the shapes that show before React runs are those of the same view", () => {
+  const userAgent = vi.spyOn(navigator, "userAgent", "get");
+  for (const device of [iPhone, android, mac]) {
+    userAgent.mockReturnValue(device);
+    for (const chosen of [undefined, "board", "list", "calendar"]) {
+      document.cookie = `${PROJECT_VIEW_COOKIE}=${chosen ?? "; max-age=0"}`;
+      new Function(projectViewScript)();
+      expect(
+        document.documentElement.dataset.view,
+        `${chosen} on ${device}`,
+      ).toBe(projectView(chosen, device));
+    }
+  }
 });

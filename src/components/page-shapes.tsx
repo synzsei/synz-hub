@@ -14,6 +14,7 @@ import {
   CardHeader,
   panel,
 } from "@/components/ui/card";
+import { homeGrid, NEXT_TASKS } from "@/components/workspace/home-layout";
 import { defaultStatuses, projectColors } from "@/lib/project-rules";
 import { cn } from "@/lib/utils";
 
@@ -119,8 +120,7 @@ export function HomeShapes() {
   return (
     <Shapes>
       <Heading />
-      {/* As in `Cards` of Home. */}
-      <div className="grid max-w-4xl gap-4 lg:grid-cols-[1fr_2fr] lg:grid-rows-[auto_1fr]">
+      <div className={homeGrid}>
         {card(
           "",
           <div>
@@ -133,7 +133,7 @@ export function HomeShapes() {
           <>
             <Line className="w-10 text-3xl" />
             <div>
-              {some(5, TITLES, (width) => (
+              {some(NEXT_TASKS, TITLES, (width) => (
                 <div className="flex min-h-10 items-center gap-3">
                   <Dot />
                   <Line className={width} />
@@ -299,7 +299,7 @@ function ListShapes({
       <Heading />
       {before}
       <div className={cn(panel, className)}>
-        {some(5, TITLES, (width) => (
+        {some(NEXT_TASKS, TITLES, (width) => (
           <div className="px-2.5 py-2">
             <div className={cn("flex items-center gap-3", rowClassName)}>
               {children(width)}
