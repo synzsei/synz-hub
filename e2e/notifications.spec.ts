@@ -1,5 +1,13 @@
 import { seedPassword } from "../src/server/db/seed";
-import { createProject, expect, field, signIn, test } from "./fixtures";
+import {
+  createProject,
+  expect,
+  expectBehind,
+  field,
+  pointed,
+  signIn,
+  test,
+} from "./fixtures";
 
 const letters = () =>
   Array.from({ length: 5 }, () =>
@@ -44,6 +52,9 @@ test("mention someone in a Comment, who gets a Notification that leads there", a
   // It reaches a page that's already open.
   await expect(inbox).toHaveText("Inbox1 unread", { timeout: 30_000 });
   await inbox.click();
+  const row = alex.getByRole("listitem").filter({ hasText: `${prefix}-1` });
+  await row.hover();
+  await expectBehind(pointed(alex.locator("main")), row);
   await alex
     .getByRole("link", { name: `mentioned you in ${prefix}-1 Dig the beds` })
     .click();

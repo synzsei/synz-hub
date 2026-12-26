@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Message } from "@/components/form";
 import { PageHeading } from "@/components/headings";
 import { Moment } from "@/components/moment";
-import { NoRows, Rows } from "@/components/rows";
+import { NoRows, Row, Rows } from "@/components/rows";
 import { Button } from "@/components/ui/button";
 import { apiPaths } from "@/lib/api-paths";
 import type { NotificationReason } from "@/lib/notification-rules";
@@ -57,7 +57,7 @@ export function Inbox({ linkName }: { linkName: string }) {
           const { id, by, reason, task, commentId, at, isRead } = notification;
           const read = () => markRead(notification);
           return (
-            <li key={id} className="flex items-center gap-3">
+            <Row key={id} className="flex items-center gap-3">
               <Link
                 href={`/${linkName}/${task.key}${commentId ? `#comment-${commentId}` : ""}`}
                 className="group flex min-w-0 flex-1 flex-col"
@@ -82,7 +82,7 @@ export function Inbox({ linkName }: { linkName: string }) {
                   <span className="sr-only">: {task.title}</span>
                 </Button>
               )}
-            </li>
+            </Row>
           );
         })}
       </Rows>

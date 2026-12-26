@@ -4,7 +4,7 @@ import { ConfirmButton } from "@/components/confirm-button";
 import { Message } from "@/components/form";
 import { PageHeading } from "@/components/headings";
 import { ProjectDot } from "@/components/project/project-color";
-import { NoRows, Rows } from "@/components/rows";
+import { NoRows, Row, Rows } from "@/components/rows";
 import { Button } from "@/components/ui/button";
 import { apiPaths } from "@/lib/api-paths";
 import { dayAt, formatDay } from "@/lib/days";
@@ -91,7 +91,7 @@ export function Trash({ linkName }: { linkName: string }) {
       {items.length === 0 && <NoRows>Nothing in the Trash.</NoRows>}
       <Rows aria-label="Trash">
         {items.map((item) => (
-          <li
+          <Row
             key={`${item.kind} ${idOf(item)}`}
             className="flex flex-wrap items-center gap-3"
           >
@@ -120,7 +120,7 @@ export function Trash({ linkName }: { linkName: string }) {
                 Restore<span className="sr-only"> {nameOf(item)}</span>
               </Button>
             )}
-          </li>
+          </Row>
         ))}
       </Rows>
     </>

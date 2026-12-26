@@ -111,8 +111,8 @@ async function keyboardGaps(page: Page): Promise<string[]> {
   return [...gaps, ...missed.map((html) => `not reached: ${html}`)];
 }
 
-/** Notes at every frame which backgrounds are between two links, or half faded. */
-const watchSidebar = (page: Page) =>
+/** Notes at every frame which backgrounds are between items, or half faded. */
+const watchBackgrounds = (page: Page) =>
   page.evaluate(() => {
     const moved: string[] = [];
     Object.assign(window, { moved });
@@ -121,22 +121,22 @@ const watchSidebar = (page: Page) =>
       return [x, y, width, height].map(Math.round).join();
     };
     const look = () => {
-      const links = [...document.querySelectorAll("nav a")].map(place);
       for (const background of document.querySelectorAll(
         '[data-slot^="glide-"]',
       )) {
         const opacity = Number(getComputedStyle(background).opacity);
         // One that can't be seen yet, or any more.
         if (opacity < 0.01) continue;
-        if (opacity < 1 || !links.includes(place(background))) {
-          moved.push(`${place(background)} at ${opacity}`);
+        const item = background.parentElement!;
+        if (opacity < 1 || place(background) !== place(item)) {
+          moved.push(`${item.textContent}: ${place(background)} at ${opacity}`);
         }
       }
       requestAnimationFrame(look);
     };
     look();
   });
-const movedInSidebar = (page: Page) =>
+const movedBackgrounds = (page: Page) =>
   page.evaluate(() => (window as unknown as { moved: string[] }).moved);
 
 /** Keeps a picture of the page, to look at after a run on GitHub. */
@@ -357,29 +357,58 @@ test("nothing moves for those who asked their device for less", async ({
   await page.emulateMedia({ reducedMotion: "reduce" });
   expect(await speed()).toBe("0s");
 
-  // The sidebar's backgrounds are only ever behind a link, and never half faded.
+  // Backgrounds are only ever behind an item, and never half faded.
   const linkName = await newWorkspace(page);
-  await page.goto(`/${linkName}/inbox`);
-  await expect(page.locator('[data-slot="glide-chosen"]')).toBeVisible();
-  await watchSidebar(page);
-  for (const name of ["Members", "My Tasks", "Trash"]) {
-    await page
-      .getByRole("navigation")
-      .getByRole("link", { name, exact: true })
-      .click();
-    await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
-  }
-  await page.getByRole("heading", { name: "Trash", level: 1 }).hover();
-  await expect(page.locator('[data-slot="glide-pointed"]')).toHaveCount(0);
-  expect(await movedInSidebar(page)).toEqual([]);
+  await createProject(page, linkName, "Planting", "PLANT");
+  await field(page, "New Task").fill("Plant beds");
+  await page.getByRole("button", { name: "Add Task" }).click();
+  await expect(page.getByRole("link", { name: "Plant beds" })).toBeVisible();
+  await watchBackgrounds(page);
+  /** Has backgrounds glide in the page, a menu, search and the sidebar. */
+  const glideAround = async () => {
+    for (const name of ["List", "Board", "List"]) {
+      await page.getByRole("button", { name, exact: true }).click();
+    }
+    await page.getByRole("listitem").filter({ hasText: "Plant beds" }).hover();
+    await page.getByRole("button", { name: "Priority" }).click();
+    for (const name of ["Urgent", "Low"]) {
+      await page.getByRole("menuitemcheckbox", { name }).hover();
+    }
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu")).toHaveCount(0);
+    await page.getByRole("button", { name: "Search" }).click();
+    await field(page, "Search").fill("plant");
+    await expect(page.getByRole("listbox").getByRole("option")).toHaveCount(2);
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    for (const name of ["Members", "My Tasks", "Planting"]) {
+      await page
+        .getByRole("navigation")
+        .getByRole("link", { name, exact: true })
+        .click();
+      await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
+    }
+    await page.getByRole("heading", { level: 1 }).hover();
+    await expect(page.locator('[data-slot="glide-pointed"]')).toHaveCount(0);
+  };
+  await glideAround();
+  expect(await movedBackgrounds(page)).toEqual([]);
 
   // The same does show something when motion is welcome.
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page
-    .getByRole("navigation")
-    .getByRole("link", { name: "Inbox", exact: true })
-    .click();
-  await expect.poll(() => movedInSidebar(page)).not.toEqual([]);
+  await glideAround();
+  const moved = (await movedBackgrounds(page)).join("\n");
+  for (const item of [
+    "List",
+    "Plant beds",
+    "Low",
+    "PlantingProject",
+    "Members",
+  ]) {
+    expect(moved).toContain(item);
+  }
 });
 
 test("plan and finish a Task with only the keyboard", async ({ page }) => {

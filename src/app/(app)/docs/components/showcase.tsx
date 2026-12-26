@@ -21,7 +21,7 @@ import { ProjectDot } from "@/components/project/project-color";
 import { ProjectProgress } from "@/components/project/project-progress";
 import { StatusHeading } from "@/components/project/status-heading";
 import { StatusMark } from "@/components/project/status-mark";
-import { NoRows, Rows } from "@/components/rows";
+import { NoRows, Row, Rows } from "@/components/rows";
 import { SectionCard } from "@/components/section-card";
 import { MoveToMenu } from "@/components/task/move-to-menu";
 import { PriorityLabel } from "@/components/task/priority-label";
@@ -243,8 +243,13 @@ function Buttons() {
           ))}
         </Glide>
         <Glide>
-          <GlideItem isChosen={false} data-shown="hover" className="px-3 py-1">
+          <GlideItem data-shown="hover" className="px-3 py-1">
             Hovered
+          </GlideItem>
+        </Glide>
+        <Glide>
+          <GlideItem isPointed className="px-3 py-1">
+            In a menu
           </GlideItem>
         </Glide>
       </Examples>
@@ -468,8 +473,8 @@ function Pages() {
     <>
       <SectionHeading>Parts of pages</SectionHeading>
       <Rows aria-label="Example rows">
-        <li>Rows are a dense panel</li>
-        <li>And change under the pointer</li>
+        <Row>Rows are a dense panel</Row>
+        <Row>A background follows the mouse</Row>
       </Rows>
       <NoRows>What a list says when it has none.</NoRows>
       <section aria-labelledby="example-status" className={panel}>
@@ -479,13 +484,13 @@ function Pages() {
           count={2}
         />
         <Rows within="panel" aria-label="Example rows in a panel">
-          <li>Rows under a Status</li>
+          <Row>Rows under a Status</Row>
         </Rows>
       </section>
       <SectionCard title="Part of a page">
         <p>Such as of its settings.</p>
         <Rows within="card" aria-label="Example rows in a card">
-          <li>Rows in it line up with the rest</li>
+          <Row>Rows in it line up with the rest</Row>
         </Rows>
       </SectionCard>
       <Card className="max-w-sm">

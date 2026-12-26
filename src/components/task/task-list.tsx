@@ -6,7 +6,7 @@ import { useId } from "react";
 import { Message } from "@/components/form";
 import { StatusHeading } from "@/components/project/status-heading";
 import { useIsReadOnly } from "@/components/read-only";
-import { Rows } from "@/components/rows";
+import { Row, Rows } from "@/components/rows";
 import { MoveToMenu } from "@/components/task/move-to-menu";
 import type { ShownTasks } from "@/components/task/project-tasks";
 import { TaskDetails } from "@/components/task/task-details";
@@ -50,7 +50,7 @@ export function TaskList({
               />
               <Rows within="panel" className="*:py-1.5">
                 {inStatus.map((task) => (
-                  <li key={task.key} className="flex items-center gap-2">
+                  <Row key={task.key} className="flex items-center gap-2">
                     <Link
                       href={`/${linkName}/${task.key}`}
                       prefetch={false}
@@ -76,7 +76,7 @@ export function TaskList({
                         }
                       />
                     )}
-                  </li>
+                  </Row>
                 ))}
               </Rows>
             </section>

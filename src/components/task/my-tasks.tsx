@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 
 import { ProjectDot } from "@/components/project/project-color";
 import { StatusMark } from "@/components/project/status-mark";
-import { NoRows, Rows } from "@/components/rows";
+import { NoRows, Row, Rows } from "@/components/rows";
 import { TaskDetails } from "@/components/task/task-details";
 import { TaskFields } from "@/components/task/task-fields";
 import { TaskFilterBar } from "@/components/task/task-filter-bar";
@@ -98,7 +98,7 @@ export function MyTasks({ linkName }: { linkName: string }) {
         {shown.map((task) => {
           const isEditing = task.key === open;
           return (
-            <li key={task.key} className="flex flex-col gap-3">
+            <Row key={task.key} className="flex flex-col gap-3">
               <div className="flex items-center gap-2">
                 <ProjectDot color={task.project.color} />
                 <span className="sr-only">{task.project.name}</span>
@@ -137,7 +137,7 @@ export function MyTasks({ linkName }: { linkName: string }) {
                   task={{ ...task, statuses: task.project.statuses, members }}
                 />
               )}
-            </li>
+            </Row>
           );
         })}
       </Rows>

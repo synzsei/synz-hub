@@ -1,7 +1,7 @@
 "use client";
 
 import { Message } from "@/components/form";
-import { Rows } from "@/components/rows";
+import { Row, Rows } from "@/components/rows";
 import { Button } from "@/components/ui/button";
 import { apiPaths } from "@/lib/api-paths";
 import { type Role, roleNames } from "@/lib/permissions";
@@ -60,7 +60,7 @@ export function InvitationList({
         {invitations.map((invitation) => {
           const { id, email, role, daysLeft } = invitation;
           return (
-            <li key={id} className="flex flex-wrap items-center gap-3">
+            <Row key={id} className="flex flex-wrap items-center gap-3">
               <div className="min-w-0 flex-1">
                 <p className="font-medium break-words">{email}</p>
                 <p className="text-sm text-muted-foreground">
@@ -86,7 +86,7 @@ export function InvitationList({
                   </Button>
                 </div>
               )}
-            </li>
+            </Row>
           );
         })}
       </Rows>

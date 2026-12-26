@@ -1,7 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
-import { expect, type Page, test as base } from "@playwright/test";
+import {
+  expect,
+  type Locator,
+  type Page,
+  test as base,
+} from "@playwright/test";
 
 import { outbox } from "../playwright.config";
 import { answerFromGoogle, type GoogleProfile } from "../tests/fake-google";
@@ -107,4 +112,24 @@ export async function createWorkspace(
   await page.getByRole("button", { name: "Create Workspace" }).click();
   await expect(page).toHaveURL(`/${linkName}`);
   await expect(page.getByRole("heading", { name })).toBeVisible();
+}
+
+/** The backgrounds of what's chosen in a group, and of what's under the mouse. */
+export const chosen = (group: Page | Locator) =>
+  group.locator('[data-slot="glide-chosen"]');
+export const pointed = (group: Page | Locator) =>
+  group.locator('[data-slot="glide-pointed"]');
+
+/** Waits until a background lies exactly behind this, and nowhere else. */
+export async function expectBehind(background: Locator, item: Locator) {
+  await expect(async () => {
+    expect(await background.count()).toBe(1);
+    const [actual, wanted] = [
+      await background.boundingBox(),
+      await item.boundingBox(),
+    ];
+    for (const side of ["x", "y", "width", "height"] as const) {
+      expect(actual![side]).toBeCloseTo(wanted![side], 0);
+    }
+  }).toPass({ timeout: 10_000 });
 }

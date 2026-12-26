@@ -15,10 +15,10 @@ export function motionTime(): number {
 /**
  * The same time for Motion, as a spring that doesn't overshoot. Motion's own
  * setting for less motion would still let things fade, but without any time
- * nothing does.
+ * nothing does. A `share` of the time makes it faster.
  */
-export function motionSpring(): Transition {
-  const time = motionTime();
+export function motionSpring(share = 1): Transition {
+  const time = motionTime() * share;
   return time === 0
     ? { duration: 0 }
     : { type: "spring", visualDuration: time / 1000, bounce: 0 };
