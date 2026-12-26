@@ -102,10 +102,10 @@ A Workspace's first page becomes Home, which shows the Member's open and Overdue
 
 ### Motion
 
-- Motion for React does what moves within a page. It was planned in v1 but never installed. React's own view transitions, which Next.js supports, do what moves from page to page.
+- Motion for React does what moves within a page. It was planned in v1 but never installed. React's own view transitions aren't used from page to page (decided 2026-12-26). While one runs, presses on the page are lost and the next page has to wait, as ticket 11 measured. Pages fade in plainly instead, and what moves between them is a copy.
 - Everything but Home's entrance settles in about 250 ms without overshoot. From the prototype: a spring with stiffness 360, damping 32 and mass 0.6. Moving through a menu or search results by keyboard takes about half as long.
 - The time is decided in one place, for CSS and scripts alike, as it is now.
-- Less motion means none. Motion's own setting for this only stops what changes place or size and still lets things fade, so the app has to turn off the rest itself. View transitions need the same.
+- Less motion means none. Motion's own setting for this only stops what changes place or size and still lets things fade, so the app has to turn off the rest itself.
 - One shared part makes a background glide between the items of a group, for what's selected and for what's under the pointer. It's used everywhere, and is on the page of all components.
 - What's selected or current is still marked for screen readers as it is now. The gliding background is only decoration.
 - Motion never delays an action, moves the focus or keeps anything from being pressed. Something that's interrupted continues from where it is.
@@ -128,8 +128,8 @@ A Workspace's first page becomes Home, which shows the Member's open and Overdue
 ### From page to page
 
 - Each page shows gray shapes like itself while it loads, instead of "Loading…". Screen readers still hear that it's loading, once.
-- A Task's card growing into its page only works if that page, or gray shapes that stand in for it, can show at the click. If it can't, the page fades in as any other.
-- The browser's own back button doesn't play view transitions. That's accepted.
+- A Task's card growing into its page only works if that page, or gray shapes that stand in for it, can show at the click. If it can't, the page fades in as any other. It's a copy of the card and its title that grows, among the gray shapes, instead of a view transition (decided 2026-12-26). So everything can be pressed from the start.
+- With the browser's own back button, a page only fades in, and a Task's page doesn't shrink into its card. That's accepted.
 
 ## Testing Decisions
 

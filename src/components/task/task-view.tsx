@@ -1,5 +1,7 @@
 "use client";
 
+import { useRef } from "react";
+
 import { Form, TextField } from "@/components/form";
 import { InPlace } from "@/components/in-place";
 import { Markdown } from "@/components/markdown";
@@ -15,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { PageCard } from "@/components/section-card";
 import { TextLink } from "@/components/text-link";
 import { apiPaths } from "@/lib/api-paths";
+import { returnFrom } from "@/lib/opened-task";
 import {
   TASK_DESCRIPTION_MAX_LENGTH,
   TASK_TITLE_MAX_LENGTH,
@@ -38,6 +41,7 @@ export function TaskView({ linkName, taskKey, viewer }: Props) {
   };
 
   const { isArchived } = task.project;
+  const projectLink = useRef<HTMLAnchorElement>(null);
 
   return (
     <ReadOnly isReadOnly={isArchived}>
@@ -48,6 +52,10 @@ export function TaskView({ linkName, taskKey, viewer }: Props) {
             <TextLink
               className="min-w-0 truncate"
               href={`/${linkName}/projects/${task.project.prefix}`}
+              ref={projectLink}
+              onNavigate={() =>
+                returnFrom(projectLink.current!, task.status.id)
+              }
             >
               {task.project.name}
             </TextLink>
@@ -97,7 +105,7 @@ function Title({ linkName, task }: EditProps) {
       isKept={isSaving}
       closed={
         <div className="flex items-start gap-3">
-          <h1 className="min-w-0 flex-1 text-2xl font-semibold">
+          <h1 data-title className="min-w-0 flex-1 text-2xl font-semibold">
             {task.title}
           </h1>
           {!isReadOnly && (
