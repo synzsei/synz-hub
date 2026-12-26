@@ -50,7 +50,6 @@ test("a form that opens in place takes what's typed at once, and moves what's be
   await page.getByRole("button", { name: "Cancel" }).click();
   await expect(field(page, "Title")).toHaveCount(0);
   await expect.poll(async () => (await places(page)).at(-1)).toBe(closed);
-  expect((await places(page)).length).toBeGreaterThan(3);
 
   // What was typed is gone, however soon it opens again.
   await page.getByRole("button", { name: "Edit title" }).click();

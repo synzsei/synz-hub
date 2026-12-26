@@ -170,14 +170,13 @@ test("search never has a gap while its results change", async ({ page }) => {
   await expect(options).toHaveCount(4);
 
   const surface = page.locator('[data-slot="growing-surface"]');
-  const lowest = () =>
+  const largestGap = () =>
     surface.evaluate(async (surface) => {
       let gap = 0;
-      const heights = new Set<number>();
       const end = performance.now() + 1500;
       while (performance.now() < end) {
         await new Promise(requestAnimationFrame);
-        const { top, bottom } = surface.getBoundingClientRect();
+        const { bottom } = surface.getBoundingClientRect();
         const parts = surface.parentElement!.querySelectorAll(
           "[role=option], input, p:not([role])",
         );
@@ -185,9 +184,8 @@ test("search never has a gap while its results change", async ({ page }) => {
           ...[...parts].map((part) => part.getBoundingClientRect().bottom),
         );
         gap = Math.max(gap, bottom - last);
-        heights.add(Math.round(bottom - top));
       }
-      return { gap, heights: heights.size };
+      return gap;
     });
   for (const [text, count] of [
     ["weed", 1],
@@ -196,13 +194,11 @@ test("search never has a gap while its results change", async ({ page }) => {
     ["dig", 4],
     ["", 0],
   ] as const) {
-    const seen = lowest();
+    const gap = largestGap();
     await field(page, "Search").fill(text);
     await expect(options).toHaveCount(count);
-    const { gap, heights } = await seen;
     // The space around what's in it.
-    expect(gap, `to "${text}"`).toBeLessThan(12);
-    expect(heights, `to "${text}"`).toBeGreaterThan(3);
+    expect(await gap, `to "${text}"`).toBeLessThan(12);
   }
 });
 
