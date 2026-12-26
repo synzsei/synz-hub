@@ -422,3 +422,27 @@ test("with less motion, a Task opens and closes at once", async ({ page }) => {
   await expect(taskLink(page)).toBeVisible();
   expect(await page.evaluate(() => scrollY)).toBe(scrolled);
 });
+
+test("the page of all components shows a card that grows and shrinks", async ({
+  page,
+}) => {
+  await newWorkspace(page);
+  await page.goto("/docs/components");
+  await page.waitForLoadState("networkidle");
+  const surface = page.locator('[data-slot="growing-card"]');
+  await page.getByRole("button", { name: "Open the card" }).focus();
+  const start = await boxOf(page.locator('[data-slot="example-card"]'));
+
+  await setMotion(page, STILL);
+  await page.keyboard.press("Enter");
+  expectSame(await boxOf(surface), start);
+  await finish(page);
+  const large = await boxOf(surface);
+  expect(large.width).toBeGreaterThan(start.width);
+
+  await page.keyboard.press("Enter");
+  expectSame(await boxOf(surface), large);
+  await finish(page);
+  await expect(surface).toHaveCount(0);
+  expectSame(await boxOf(page.locator('[data-slot="example-card"]')), start);
+});

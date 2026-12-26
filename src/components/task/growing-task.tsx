@@ -65,8 +65,10 @@ export function useWayBack(project: string) {
   return from?.split("?")[0] === project ? from : project;
 }
 
+type Left = { page: Seen; card: Seen };
+
 /** The Task's page that someone left, and the card it shrinks into. */
-function leftPage() {
+function leftPage(): Left | undefined {
   const from = returnedFrom();
   if (!from?.page || from.place === "hidden" || motionTime() === 0) return;
   return { page: from.page, card: from.opened.card };
@@ -76,10 +78,22 @@ function leftPage() {
 const surface = "absolute inset-0 overflow-hidden rounded-2xl border";
 const lit = "bg-linear-155 from-card-lit to-card to-55%";
 
+/*
+ * These three find out themselves where someone comes from. Only the page of all
+ * components tells them, because it has no Task.
+ */
+
 /** The card of a Task's page while that loads, which grows from its card. */
-export function GrowingCard({ children }: { children: React.ReactNode }) {
+export function GrowingCard({
+  example,
+  children,
+}: {
+  example?: Seen;
+  children: React.ReactNode;
+}) {
   const holder = useRef<HTMLDivElement>(null);
-  const from = useOnArrival(openedCard);
+  const opened = useOnArrival(openedCard);
+  const from = example ?? opened;
   useLayoutEffect(() => {
     if (from) grow(holder.current!, from);
   }, [from]);
@@ -95,8 +109,15 @@ export function GrowingCard({ children }: { children: React.ReactNode }) {
 }
 
 /** The title of the Task that's opened, or a shape if that isn't known. */
-export function GrowingTitle({ children }: { children: React.ReactNode }) {
-  const card = useOnArrival(openedCard);
+export function GrowingTitle({
+  example,
+  children,
+}: {
+  example?: Seen;
+  children?: React.ReactNode;
+}) {
+  const opened = useOnArrival(openedCard);
+  const card = example ?? opened;
   if (!card) return children;
   return (
     <span
@@ -110,20 +131,21 @@ export function GrowingTitle({ children }: { children: React.ReactNode }) {
 }
 
 /** Goes with the shapes of a Project, for the Task's page that someone left. */
-export function ShrinkingCard() {
+export function ShrinkingCard({ example }: { example?: Left }) {
   const holder = useRef<HTMLDivElement>(null);
-  const seen = useOnArrival(leftPage);
+  const left = useOnArrival(leftPage);
+  const seen = example ?? left;
   useLayoutEffect(() => {
     if (seen) shrink(holder.current!, seen.page, seen.card);
   }, [seen]);
 
   if (!seen) return null;
-  const { left, top, width, height } = seen.card.box;
+  const { x, y, width, height } = seen.card.box;
   return (
     <div
       ref={holder}
       className="pointer-events-none fixed z-10"
-      style={{ left, top, width, height }}
+      style={{ left: x, top: y, width, height }}
     >
       <div
         data-slot="growing-card"

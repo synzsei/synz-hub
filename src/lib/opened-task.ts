@@ -50,7 +50,8 @@ export const isOneLine = (text: HTMLElement) =>
   text.offsetHeight < 1.5 * parseFloat(getComputedStyle(text).lineHeight) &&
   text.scrollWidth <= text.clientWidth;
 
-function see(card: HTMLElement): Seen | undefined {
+/** Notes how a card looks now. */
+export function see(card: HTMLElement): Seen | undefined {
   const title = titleIn(card);
   if (!title) return;
   const box = card.getBoundingClientRect();
