@@ -3,6 +3,7 @@
 import { useLayoutEffect, useState } from "react";
 
 import { Form, Message, SelectField, TextField } from "@/components/form";
+import { InPlace } from "@/components/in-place";
 import { apiPaths } from "@/lib/api-paths";
 import { EMAIL_MAX_LENGTH, emailProblem } from "@/lib/invitation-rules";
 import { type Role, roleNames } from "@/lib/permissions";
@@ -34,7 +35,9 @@ export function InviteForm({
         setEmail("");
       }}
     >
-      {sentTo && <Message>The Invitation to {sentTo} is on its way.</Message>}
+      <InPlace>
+        {sentTo && <Message>The Invitation to {sentTo} is on its way.</Message>}
+      </InPlace>
       <TextField
         label="Email"
         name="email"

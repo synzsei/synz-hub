@@ -6,6 +6,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input, Select, Textarea } from "@/components/ui/input";
+import { InPlace } from "@/components/in-place";
 import { NO_CONNECTION } from "@/lib/use-change";
 import { cn } from "@/lib/utils";
 
@@ -93,7 +94,6 @@ export function Form({
   submitVariant,
   onSubmit,
   onCancel,
-  hidden,
   isRow,
   children,
 }: {
@@ -102,8 +102,6 @@ export function Form({
   onSubmit: (values: Record<string, string>) => Promise<string | void>;
   /** Shows a Cancel button, for a form that opened in place of something. */
   onCancel?: () => void;
-  /** Keeps what was typed while the page shows something else instead. */
-  hidden?: boolean;
   /** Puts everything beside each other, for a small form above a list. */
   isRow?: boolean;
   children?: React.ReactNode;
@@ -129,18 +127,8 @@ export function Form({
     }
   }
 
-  return (
-    // Without JavaScript this must not put a password in the address bar.
-    <form
-      method="post"
-      onSubmit={submit}
-      hidden={hidden}
-      className={cn(
-        "flex gap-2",
-        isRow ? "max-w-3xl flex-wrap items-center" : "max-w-xl flex-col gap-4",
-      )}
-    >
-      {error && <Message kind="error">{error}</Message>}
+  const content = (
+    <>
       {children}
       <div className="flex flex-wrap gap-2 in-data-narrow:*:grow">
         <Button type="submit" variant={submitVariant} disabled={pending}>
@@ -157,6 +145,25 @@ export function Form({
           </Button>
         )}
       </div>
+    </>
+  );
+
+  return (
+    // Without JavaScript this must not put a password in the address bar.
+    <form
+      method="post"
+      onSubmit={submit}
+      className={cn(
+        "flex flex-col",
+        isRow ? "max-w-3xl gap-2" : "max-w-xl gap-4",
+      )}
+    >
+      <InPlace>{error && <Message kind="error">{error}</Message>}</InPlace>
+      {isRow ? (
+        <div className="flex flex-wrap items-center gap-2">{content}</div>
+      ) : (
+        content
+      )}
     </form>
   );
 }

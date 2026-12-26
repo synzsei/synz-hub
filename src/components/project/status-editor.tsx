@@ -4,6 +4,7 @@ import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 import { useState } from "react";
 
 import { Form, Message, SelectField, TextField } from "@/components/form";
+import { InPlace } from "@/components/in-place";
 import { StatusMark } from "@/components/project/status-mark";
 import { Row, Rows } from "@/components/rows";
 import { Button } from "@/components/ui/button";
@@ -76,7 +77,7 @@ export function StatusEditor({ linkName, prefix }: Props) {
 
   return (
     <>
-      {outcome && <Message {...outcome} />}
+      <InPlace>{outcome && <Message {...outcome} />}</InPlace>
       <Rows isOrdered within="card" aria-label="Statuses">
         {statuses.map((status, i) => (
           <StatusRow
@@ -191,15 +192,15 @@ function StatusRow({
           Delete<span className="sr-only"> {name}</span>
         </Button>
       </div>
-      {editing.isOpen && (
+      <InPlace isOpen={editing.isOpen} isKept={editing.isSaving}>
         <EditForm
           path={path}
           status={status}
           editing={editing}
           onEdit={onEdit}
         />
-      )}
-      {isDeleting && (
+      </InPlace>
+      <InPlace isOpen={isDeleting}>
         <DeleteForm
           status={status}
           taskCount={taskCount}
@@ -207,7 +208,7 @@ function StatusRow({
           onDelete={onDelete}
           onCancel={() => setIsDeleting(false)}
         />
-      )}
+      </InPlace>
     </Row>
   );
 }
@@ -219,6 +220,7 @@ function StatusFields({ name, category }: { name: string; category: string }) {
         label="Status name"
         name="name"
         autoComplete="off"
+        autoFocus
         maxLength={STATUS_NAME_MAX_LENGTH}
         defaultValue={name}
       />
@@ -236,7 +238,7 @@ function StatusFields({ name, category }: { name: string; category: string }) {
 function EditForm({
   path,
   status: { name, category },
-  editing: { isSaving, close, save },
+  editing: { close, save },
   onEdit,
 }: Pick<RowProps, "path" | "status" | "onEdit"> & {
   editing: ReturnType<typeof useInPlaceForm>;
@@ -248,7 +250,6 @@ function EditForm({
     <Form
       submitLabel="Save Status"
       onCancel={close}
-      hidden={isSaving}
       onSubmit={async (values) => {
         const fields = changedFields(before, values);
         return (
@@ -304,29 +305,31 @@ function AddForm({ linkName, prefix }: Props) {
   const add = useChange("POST", apiPaths.statuses(linkName, prefix));
   const [isOpen, setIsOpen] = useState(false);
 
-  if (!isOpen) {
-    return (
-      <Button
-        variant="outline"
-        className="self-start"
-        onClick={() => setIsOpen(true)}
-      >
-        Add a Status
-      </Button>
-    );
-  }
   return (
-    <Form
-      submitLabel="Add Status"
-      onCancel={() => setIsOpen(false)}
-      onSubmit={async ({ name, category }) => {
-        const problem =
-          statusNameProblem(name) ?? (await add({ name, category }));
-        if (problem) return problem;
-        setIsOpen(false);
-      }}
+    <InPlace
+      isOpen={isOpen}
+      closed={
+        <Button
+          variant="outline"
+          className="self-start"
+          onClick={() => setIsOpen(true)}
+        >
+          Add a Status
+        </Button>
+      }
     >
-      <StatusFields name="" category="active" />
-    </Form>
+      <Form
+        submitLabel="Add Status"
+        onCancel={() => setIsOpen(false)}
+        onSubmit={async ({ name, category }) => {
+          const problem =
+            statusNameProblem(name) ?? (await add({ name, category }));
+          if (problem) return problem;
+          setIsOpen(false);
+        }}
+      >
+        <StatusFields name="" category="active" />
+      </Form>
+    </InPlace>
   );
 }

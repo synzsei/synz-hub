@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 
 import { ConfirmButton } from "@/components/confirm-button";
 import { Message } from "@/components/form";
+import { InPlace } from "@/components/in-place";
 import { Row, Rows } from "@/components/rows";
 import { RoleMenu } from "@/components/workspace/role-menu";
 import { apiPaths } from "@/lib/api-paths";
@@ -75,7 +76,7 @@ export function MemberList({
 
   return (
     <>
-      {outcome && <Message {...outcome} />}
+      <InPlace>{outcome && <Message {...outcome} />}</InPlace>
       <Rows aria-label="Members" className="max-w-4xl">
         {members.map((member) => {
           const { userId, name, email, role, openTasks } = member;

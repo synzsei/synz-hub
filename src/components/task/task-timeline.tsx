@@ -5,6 +5,7 @@ import { useState } from "react";
 import { SectionHeading } from "@/components/headings";
 import { ConfirmButton } from "@/components/confirm-button";
 import { Form, Message } from "@/components/form";
+import { InPlace } from "@/components/in-place";
 import { Markdown } from "@/components/markdown";
 import { MarkdownField } from "@/components/markdown-field";
 import { Moment } from "@/components/moment";
@@ -62,7 +63,7 @@ export function TaskTimeline({ linkName, taskKey, viewer }: Props) {
       className="flex flex-col gap-4 border-t pt-4"
     >
       <SectionHeading>Timeline</SectionHeading>
-      {outcome && <Message {...outcome} />}
+      <InPlace>{outcome && <Message {...outcome} />}</InPlace>
       <ol className="flex flex-col gap-3">
         {items.map((item) => {
           if (item.kind === "comment") {
@@ -131,35 +132,37 @@ function CommentItem({
         <Moment at={at} />
         {isEdited && <span className="text-muted-foreground">edited</span>}
       </p>
-      {(!isOpen || isSaving) && (
-        <>
-          <Markdown people={mentions}>{text}</Markdown>
-          {isSaved && (canEdit || canDelete) && (
-            <div className="flex gap-2">
-              {canEdit && (
-                <Button variant="outline" size="sm" onClick={open}>
-                  Edit<span className="sr-only"> this Comment</span>
-                </Button>
-              )}
-              {canDelete && (
-                <ConfirmButton
-                  title="Delete this Comment?"
-                  description="It disappears for everyone, and can't be restored."
-                  confirmLabel="Delete Comment"
-                  onConfirm={onDelete}
-                >
-                  Delete<span className="sr-only"> this Comment</span>
-                </ConfirmButton>
-              )}
-            </div>
-          )}
-        </>
-      )}
-      {isOpen && (
+      <InPlace
+        isOpen={isOpen}
+        isKept={isSaving}
+        closed={
+          <div className="flex flex-col gap-2">
+            <Markdown people={mentions}>{text}</Markdown>
+            {isSaved && (canEdit || canDelete) && (
+              <div className="flex gap-2">
+                {canEdit && (
+                  <Button variant="outline" size="sm" onClick={open}>
+                    Edit<span className="sr-only"> this Comment</span>
+                  </Button>
+                )}
+                {canDelete && (
+                  <ConfirmButton
+                    title="Delete this Comment?"
+                    description="It disappears for everyone, and can't be restored."
+                    confirmLabel="Delete Comment"
+                    onConfirm={onDelete}
+                  >
+                    Delete<span className="sr-only"> this Comment</span>
+                  </ConfirmButton>
+                )}
+              </div>
+            )}
+          </div>
+        }
+      >
         <Form
           submitLabel="Save Comment"
           onCancel={close}
-          hidden={isSaving}
           onSubmit={async ({ text }) =>
             commentProblem(text) ??
             save(
@@ -188,10 +191,11 @@ function CommentItem({
             label="Edit Comment"
             name="text"
             maxLength={COMMENT_MAX_LENGTH}
+            autoFocus
             defaultValue={text}
           />
         </Form>
-      )}
+      </InPlace>
     </li>
   );
 }

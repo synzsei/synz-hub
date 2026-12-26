@@ -44,12 +44,13 @@ export async function linkFromEmail(to: string, nth = 1): Promise<string> {
 
 /**
  * A field on the page you see. Next.js keeps earlier pages, but hidden. The menu
- * of a field has the same label.
+ * of a field has the same label. What is still fading away can't be used any
+ * more, which `inert` says.
  */
 export const field = (page: Page, label: string) =>
   page
     .getByLabel(label, { exact: true })
-    .and(page.locator(":not([role=menu])"))
+    .and(page.locator(":not([role=menu], [inert], [inert] *)"))
     .filter({ visible: true });
 
 /** Chooses from the menu of a field that's saved at once. */
