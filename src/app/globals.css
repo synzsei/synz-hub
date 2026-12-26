@@ -52,6 +52,15 @@
   color-scheme: light dark;
   /* How long a change takes to show. */
   --motion: 250ms;
+  /* Only for Home's entrance: how long each card takes, how long after the last
+     one it starts, and how it gets there. That's a spring with stiffness 210,
+     damping 19 and mass 1, which goes a little too far at first. */
+  --entrance: 700ms;
+  --entrance-step: 70ms;
+  --entrance-spring: linear(
+    0, 0.102, 0.32, 0.557, 0.76, 0.909, 1.002, 1.05, 1.065, 1.061, 1.048, 1.032,
+    1.018, 1.008, 1.001, 0.997, 0.996, 0.996, 0.997, 0.998, 1
+  );
   /* How high buttons and fields are. */
   --control: 2rem;
   --control-sm: 1.75rem;
@@ -77,6 +86,8 @@
 @media (prefers-reduced-motion: reduce) {
   :root {
     --motion: 0ms;
+    --entrance: 0ms;
+    --entrance-step: 0ms;
   }
 }
 
@@ -222,6 +233,90 @@
   mask: linear-gradient(#000 0 0) var(--left) var(--top) /
     calc(100% - var(--left) - var(--right))
     calc(100% - var(--top) - var(--bottom)) no-repeat;
+}
+
+/*
+ * Home's entrance. Cards can be pressed before they can be seen, and numbers
+ * only look as if they count: what screen readers get never changes.
+ */
+@property --counted {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 0;
+}
+@keyframes entrance-rise {
+  from {
+    opacity: 0;
+    /* No more than the space below the page, or it would scroll. */
+    translate: 0 1.5rem;
+  }
+}
+@keyframes entrance-fill {
+  from {
+    clip-path: inset(0 100% 0 0 round 9rem);
+  }
+  to {
+    clip-path: inset(0 round 9rem);
+  }
+}
+@keyframes entrance-count {
+  from {
+    --counted: 0;
+  }
+  from,
+  to {
+    visibility: visible;
+  }
+}
+@keyframes entrance-hide-number {
+  from,
+  to {
+    -webkit-text-fill-color: transparent;
+  }
+}
+@layer components {
+  [data-entrance] {
+    > * {
+      animation: entrance-rise var(--entrance) var(--entrance-spring)
+        var(--entrance-delay, 0ms) backwards;
+    }
+    > :nth-child(2) {
+      --entrance-delay: var(--entrance-step);
+    }
+    > :nth-child(3) {
+      --entrance-delay: calc(2 * var(--entrance-step));
+    }
+    > :nth-child(4) {
+      --entrance-delay: calc(3 * var(--entrance-step));
+    }
+    .entrance-bar {
+      animation: entrance-fill var(--entrance) ease-out
+        var(--entrance-delay, 0ms) backwards;
+    }
+    .entrance-number {
+      position: relative;
+      /* As high as its line, so that the one that counts is at its height. */
+      display: inline-block;
+      animation: entrance-hide-number var(--entrance)
+        var(--entrance-delay, 0ms) backwards;
+    }
+    .entrance-number::before {
+      --counted: var(--number);
+      counter-reset: counted var(--counted);
+      /* Without any text for screen readers. */
+      content: counter(counted) / "";
+      position: absolute;
+      inset: 0;
+      /* A flex box, because what's too wide for one can stick out at its start. */
+      display: flex;
+      justify-content: inherit;
+      white-space: nowrap;
+      -webkit-text-fill-color: currentcolor;
+      visibility: hidden;
+      animation: entrance-count var(--entrance) ease-out
+        var(--entrance-delay, 0ms) backwards;
+    }
+  }
 }
 
 @layer base {

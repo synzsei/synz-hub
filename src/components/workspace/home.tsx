@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useId } from "react";
 
+import { Entrance, EntranceNumber } from "@/components/entrance";
 import { PageHeading, SectionHeading } from "@/components/headings";
 import { ProjectDot } from "@/components/project/project-color";
 import { ProjectList } from "@/components/project/project-list";
@@ -46,18 +47,20 @@ export function Home({ linkName, earliestDay }: Props) {
     <>
       <PageHeading>Home</PageHeading>
       {projects.length === 0 ? (
-        <SectionCard title="Create the first Project">
-          <p className="text-muted-foreground">
-            There are no Projects yet. A Project is a named body of work with
-            its own Tasks.
-          </p>
-          <Link
-            className={buttonVariants({ className: "self-start" })}
-            href={`/${linkName}/projects/new`}
-          >
-            New Project
-          </Link>
-        </SectionCard>
+        <Entrance>
+          <SectionCard title="Create the first Project">
+            <p className="text-muted-foreground">
+              There are no Projects yet. A Project is a named body of work with
+              its own Tasks.
+            </p>
+            <Link
+              className={buttonVariants({ className: "self-start" })}
+              href={`/${linkName}/projects/new`}
+            >
+              New Project
+            </Link>
+          </SectionCard>
+        </Entrance>
       ) : (
         <Cards
           linkName={linkName}
@@ -79,7 +82,7 @@ function Cards({
   const open = tasks.filter(({ status }) => isOpen(status.category));
 
   return (
-    <div className="grid max-w-4xl gap-4 lg:grid-cols-[1fr_2fr] lg:grid-rows-[auto_1fr]">
+    <Entrance className="grid max-w-4xl gap-4 lg:grid-cols-[1fr_2fr] lg:grid-rows-[auto_1fr]">
       <OverdueCard linkName={linkName} open={open} today={today} />
       <OpenTasksCard
         linkName={linkName}
@@ -93,7 +96,7 @@ function Cards({
       <HomeCard title="Projects" className="lg:col-span-2">
         <ProjectList within="card" linkName={linkName} projects={projects} />
       </HomeCard>
-    </div>
+    </Entrance>
   );
 }
 
@@ -181,7 +184,9 @@ function OverdueCard({ linkName, open, today }: TasksProps) {
       cardClassName="border-transparent bg-destructive-surface bg-none text-destructive-surface-foreground"
     >
       <div>
-        <p className="text-3xl font-semibold">{days.length}</p>
+        <p className="text-3xl font-semibold">
+          <EntranceNumber>{days.length}</EntranceNumber>
+        </p>
         <p>
           Since <time dateTime={days[0]}>{formatDay(days[0], today)}</time>
         </p>
@@ -213,7 +218,9 @@ function OpenTasksCard({
       href={`/${linkName}/my-tasks`}
       className="lg:row-span-2"
     >
-      <p className="text-3xl font-semibold">{open.length}</p>
+      <p className="text-3xl font-semibold">
+        <EntranceNumber>{open.length}</EntranceNumber>
+      </p>
       {open.length === 0 && (
         <p className="text-muted-foreground">
           Nothing to do. Tasks assigned to you show up here.
