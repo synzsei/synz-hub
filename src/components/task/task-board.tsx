@@ -76,13 +76,13 @@ export function TaskBoard({
   allStatuses,
   tasks,
   sort,
+  holder: board,
 }: ShownTasks) {
   const { move, outcome } = useMoveTask(linkName, prefix);
   const [held, setHeld] = useState<Held>();
   /** The last Task that was moved here, in any way. */
   const [moved, setMoved] = useState<string>();
   const [announcement, setAnnouncement] = useState("");
-  const board = useRef<HTMLDivElement>(null);
   const lifted = useRef<HTMLDivElement>(null);
   /** Where the card under the pointer was drawn when it was pressed. */
   const pressed = useRef<ReturnType<typeof getClientRect>>(undefined);
@@ -113,7 +113,7 @@ export function TaskBoard({
     if (!refocus.current) return;
     const { key, statusId, control } = refocus.current;
     const card = board.current?.querySelector<HTMLElement>(
-      `[data-status="${statusId}"] [data-task="${key}"]`,
+      `[data-status="${statusId}"] [data-glides="${key}"]`,
     );
     if (!card) return;
     refocus.current = undefined;
@@ -193,9 +193,9 @@ export function TaskBoard({
     const statusId = String(over.id);
     const cards = [
       ...board.current!.querySelectorAll<HTMLElement>(
-        `[data-status="${statusId}"] [data-task]`,
+        `[data-status="${statusId}"] [data-glides]`,
       ),
-    ].filter((card) => card.dataset.task !== active.id);
+    ].filter((card) => card.dataset.glides !== active.id);
     const position = countAbove(cards, over.data!.y);
     hold(placeIn(String(active.id), statusId, position));
   }
@@ -483,7 +483,10 @@ const Card = memo(function Card({
       {...listeners}
       className={cn(
         !isReadOnly && "cursor-grab",
-        "group relative touch-manipulation rounded-lg bg-muted py-1.5 pr-1.5 pl-2.5 select-none [contain-intrinsic-size:auto_3.5rem] [content-visibility:auto] not-last:mb-1 hover:bg-accent",
+        "group relative touch-manipulation rounded-lg bg-muted py-1.5 pr-1.5 pl-2.5 select-none not-last:mb-1 hover:bg-accent",
+        // Far down, only cards near the screen are drawn. For a moment they're
+        // as high as this says, so those above aren't left out.
+        "nth-[n+20]:[contain-intrinsic-size:auto_3.5rem] nth-[n+20]:[content-visibility:auto]",
         // With a pointer, the Task itself is under it, and this is its gap.
         heldBy === "pointer" &&
           "bg-transparent *:opacity-0 hover:bg-transparent",

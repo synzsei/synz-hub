@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { Message } from "@/components/form";
+import { GlideToPlace } from "@/components/glide-to-place";
 import { PageHeading } from "@/components/headings";
 import { InPlace } from "@/components/in-place";
 import { Moment } from "@/components/moment";
@@ -38,6 +39,7 @@ export function Inbox({ linkName }: { linkName: string }) {
     apiPaths.notifications(linkName),
   );
   const { markRead, markAllRead, outcome } = useInbox(linkName);
+  const list = useRef<HTMLUListElement>(null);
   /** Those that were last marked as read together, in order. */
   const [together, setTogether] = useState<number[]>([]);
 
@@ -67,7 +69,7 @@ export function Inbox({ linkName }: { linkName: string }) {
           comments on one of yours, or mentions you.
         </NoRows>
       )}
-      <Rows aria-label="Notifications">
+      <Rows ref={list} aria-label="Notifications">
         {notifications.map((notification) => {
           const { id, by, reason, task, commentId, at, isRead } = notification;
           const read = () => {
@@ -78,7 +80,7 @@ export function Inbox({ linkName }: { linkName: string }) {
             ? delayOf(together.indexOf(id))
             : undefined;
           return (
-            <Row key={id} className="flex items-center gap-3">
+            <Row key={id} data-glides={id} className="flex items-center gap-3">
               <Link
                 href={`/${linkName}/${task.key}${commentId ? `#comment-${commentId}` : ""}`}
                 className="group flex min-w-0 flex-1 flex-col"
@@ -118,6 +120,7 @@ export function Inbox({ linkName }: { linkName: string }) {
           );
         })}
       </Rows>
+      <GlideToPlace holder={list} />
     </>
   );
 }

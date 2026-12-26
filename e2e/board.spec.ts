@@ -5,8 +5,10 @@ import {
   expect,
   field,
   newWorkspace,
+  placesSeen,
   settle,
   test,
+  watch,
 } from "./fixtures";
 
 const column = (page: Page, name: string) =>
@@ -159,34 +161,6 @@ test("cards part where a dragged Task would land, and close up behind it", async
   await expect(cards(page, "Todo")).toHaveText(["Two", "Three", "One"]);
 });
 
-/** Notes at every frame where on the board a Task can be seen. */
-const watchTask = (page: Page, title: string) =>
-  page.evaluate((title) => {
-    const seen = new Set<string>();
-    Object.assign(window, { seen });
-    const board = document.querySelector('[aria-label="Board"]')!;
-    const look = () => {
-      // Something else is watched now.
-      if ((window as unknown as { seen: unknown }).seen !== seen) return;
-      const from = board.getBoundingClientRect();
-      for (const element of document.querySelectorAll("a, p")) {
-        if (element.textContent !== title) continue;
-        if (!element.checkVisibility({ opacityProperty: true })) continue;
-        const { x, y } = element.getBoundingClientRect();
-        seen.add([x - from.x, y - from.y].map(Math.round).join());
-      }
-      requestAnimationFrame(look);
-    };
-    look();
-  }, title);
-/** How many places it was seen in, once nothing moves any more. */
-async function placesSeen(page: Page) {
-  await settle(page);
-  return page.evaluate(
-    () => (window as unknown as { seen: Set<string> }).seen.size,
-  );
-}
-
 test("Tasks glide however they're moved, but not with less motion", async ({
   page,
 }) => {
@@ -209,11 +183,14 @@ test("Tasks glide however they're moved, but not with less motion", async ({
       title: string,
       action: () => Promise<unknown>,
     ) => {
-      await watchTask(page, title);
+      await watch(page, title);
       await action();
       const places = await placesSeen(page);
       expect
-        .soft(places > 2, `${title} glides, ${reducedMotion}: ${places} places`)
+        .soft(
+          places.length > 2,
+          `${title} glides, ${reducedMotion}: ${places.join(" ")}`,
+        )
         .toBe(reducedMotion === "no-preference");
     };
 

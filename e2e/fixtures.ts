@@ -142,6 +142,42 @@ export const settle = (page: Page) =>
     }
   });
 
+/**
+ * Notes at every frame where a text can be seen, and how clearly. On the board,
+ * that's from where the board starts, because a message can push it down.
+ */
+export const watch = (page: Page, text: string) =>
+  page.evaluate((text) => {
+    const seen = new Set<string>();
+    Object.assign(window, { seen });
+    const look = () => {
+      // Something else is watched now.
+      if ((window as unknown as { seen: unknown }).seen !== seen) return;
+      const board = document.querySelector('[aria-label="Board"]');
+      const from = board?.getBoundingClientRect() ?? { x: 0, y: -scrollY };
+      for (const element of document.querySelectorAll("a, a span, p")) {
+        if (element.textContent !== text) continue;
+        if (!element.checkVisibility({ opacityProperty: true })) continue;
+        const { x, y } = element.getBoundingClientRect();
+        let opacity = 1;
+        for (let e: Element | null = element; e; e = e.parentElement) {
+          opacity *= Number(getComputedStyle(e).opacity);
+        }
+        const place = [x - from.x, y - from.y].map(Math.round);
+        seen.add([...place, opacity.toFixed(1)].join());
+      }
+      requestAnimationFrame(look);
+    };
+    look();
+  }, text);
+/** All the ways it was seen in, once nothing moves any more. */
+export async function placesSeen(page: Page) {
+  await settle(page);
+  return page.evaluate(() => [
+    ...(window as unknown as { seen: Set<string> }).seen,
+  ]);
+}
+
 /** The backgrounds of what's chosen in a group, and of what's under the mouse. */
 export const chosen = (group: Page | Locator) =>
   group.locator('[data-slot="glide-chosen"]');
