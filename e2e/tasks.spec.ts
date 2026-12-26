@@ -1,4 +1,5 @@
 import {
+  addTasks,
   choose,
   createProject,
   expect,
@@ -99,11 +100,7 @@ test("what's pressing has its color, and a word or icon with it", async ({
 }) => {
   const linkName = await newWorkspace(page);
   await createProject(page, linkName, "Planting", "PLANT");
-  for (const title of ["Order seeds", "Dig the beds"]) {
-    await field(page, "New Task").fill(title);
-    await page.getByRole("button", { name: "Add Task" }).click();
-    await expect(field(page, "New Task")).toHaveValue("");
-  }
+  await addTasks(page, "Order seeds", "Dig the beds");
   /** Changes a field on a Task's page, and waits until it's saved. */
   const save = async (change: () => Promise<unknown>) => {
     const saved = page.waitForResponse(

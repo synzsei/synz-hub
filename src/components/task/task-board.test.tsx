@@ -233,9 +233,51 @@ test("others' changes show once a Task is put back, also by going elsewhere", as
   expect(board().Todo).toEqual([]);
   const field = screen.getByRole("textbox");
   act(() => field.focus());
-  expect(said()).toBe("Put back WEB-1: Todo, 1 of 1.");
+  expect(said()).toBe("Put back WEB-1: Todo, 1 of 2.");
   expect(board().Todo).toEqual(["WEB-1", "WEB-2"]);
   expect(document.activeElement).toBe(field);
+});
+
+test.each([
+  ["Escape", "Put back"],
+  [" ", "Dropped"],
+])(
+  "a Task that someone else moved while it was held keeps the focus: %j",
+  async (key, verb) => {
+    const { sent, refresh } = setup();
+    focus("Task WEB-1");
+    press(" ");
+    const [first, second, third] = list.tasks;
+    await refresh({
+      ...list,
+      tasks: [second, { ...first, statusId: "s3" }, third],
+    });
+    press(key);
+    await waitFor(() => expect(board().Done).toEqual(["WEB-1", "WEB-3"]));
+    expect(said()).toBe(`${verb} WEB-1: Done, 1 of 2.`);
+    expect(document.activeElement).toHaveProperty("textContent", "Task WEB-1");
+    expect(sent).toEqual([]);
+  },
+);
+
+test("a Task that moves to a hidden Status doesn't get the focus later", async () => {
+  const { sent, refresh } = setup("?status=Todo&status=In+Review");
+  fireEvent.click(moveTo("WEB-1"));
+  fireEvent.click(await screen.findByRole("menuitemradio", { name: "Done" }));
+  await waitFor(() => expect(sent).toHaveLength(1));
+  await waitFor(() => expect(board().Todo).toEqual(["WEB-2"]));
+
+  // Showing it again is another matter, a while later.
+  focus("Task WEB-2");
+  fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+  // The page only notices the address when it's drawn again.
+  const [first, second, third] = list.tasks;
+  await refresh({
+    ...list,
+    tasks: [first, second, { ...third, title: "New" }],
+  });
+  await waitFor(() => expect(board().Done).toEqual(["New", "WEB-1"]));
+  expect(document.activeElement).toHaveProperty("textContent", "Task WEB-2");
 });
 
 test("a Task that disappears while it's held is let go", async () => {

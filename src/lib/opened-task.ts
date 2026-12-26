@@ -20,8 +20,9 @@ type Opened = {
   from: string;
   shown: TaskSummary;
   card: Seen;
-  /** How far the page was scrolled, and how wide it was. */
+  /** How far the page and the board were scrolled, and how wide the page was. */
   scrolled: number;
+  sideways: number;
   width: number;
 };
 
@@ -29,8 +30,8 @@ type Return = {
   /** The address of the page that someone goes back to. */
   to: string;
   opened: Opened;
-  /** Whether the Task's card should still be where it was. */
-  isInPlace: boolean;
+  /** Where the Task's card should be, compared to where it was. */
+  place: "same" | "other" | "hidden";
   /** The card of the Task's page. */
   page?: Seen;
 };
@@ -49,7 +50,8 @@ export const isOneLine = (text: HTMLElement) =>
   text.offsetHeight < 1.5 * parseFloat(getComputedStyle(text).lineHeight) &&
   text.scrollWidth <= text.clientWidth;
 
-function see(card: HTMLElement): Seen | undefined {
+/** Notes how a card looks now. */
+export function see(card: HTMLElement): Seen | undefined {
   const title = titleIn(card);
   if (!title) return;
   const box = card.getBoundingClientRect();
@@ -81,7 +83,7 @@ function see(card: HTMLElement): Seen | undefined {
 }
 
 /** Call this when someone follows a link to a Task on a card. */
-export function openFrom(link: HTMLAnchorElement, shown: TaskSummary) {
+export function noteCard(link: HTMLAnchorElement, shown: TaskSummary) {
   const card = see(link.closest("li")!);
   if (!card) return;
   lastOpened = {
@@ -90,18 +92,20 @@ export function openFrom(link: HTMLAnchorElement, shown: TaskSummary) {
     shown,
     card,
     scrolled: scrollY,
+    sideways: link.closest("[data-sideways]")?.scrollLeft ?? 0,
     width: innerWidth,
   };
   isOpening = true;
 }
 
 /**
- * The address of the page that the Task which shows was opened from, unless that
- * wasn't from a card. Its entry in the browser's history keeps it, so it's still
- * known after loading the page again, or going back to it.
+ * Keeps the address of the page that the Task which shows was opened from, and
+ * returns it, unless that wasn't from a card. It's kept in the Task's entry in
+ * the browser's history, so it's still known after loading the page again, or
+ * going back to it.
  */
-export function openedFrom(): string | undefined {
-  if (openedCard()) {
+export function keepWayBack(): string | undefined {
+  if (cardToGrow()) {
     history.replaceState(
       { ...history.state, openedFrom: lastOpened!.from },
       "",
@@ -112,12 +116,12 @@ export function openedFrom(): string | undefined {
 
 /**
  * Call this when someone follows the link from a Task's page to its Project.
- * `staysInPlace` says whether the Task is still where it was seen. Every page
- * loads this file, so the rules for that aren't in it.
+ * `placeOf` says where the Task is now. Every page loads this file, so the rules
+ * for that aren't in it.
  */
-export function returnFrom(
+export function noteReturn(
   link: HTMLAnchorElement,
-  staysInPlace: (shown: TaskSummary, params: URLSearchParams) => boolean,
+  placeOf: (shown: TaskSummary, params: URLSearchParams) => Return["place"],
 ) {
   if (
     lastOpened?.task !== location.pathname ||
@@ -128,53 +132,58 @@ export function returnFrom(
   returning = {
     to: link.pathname,
     opened: lastOpened,
-    isInPlace:
-      lastOpened.width === innerWidth &&
-      staysInPlace(lastOpened.shown, new URLSearchParams(link.search)),
+    place:
+      lastOpened.width === innerWidth
+        ? placeOf(lastOpened.shown, new URLSearchParams(link.search))
+        : "hidden",
     page: see(link.closest<HTMLElement>('[data-slot="card"]')!),
   };
 }
 
 /** The card that the page which shows now was opened from, if it's a Task's. */
-export const openedCard = () =>
+export const cardToGrow = () =>
   isOpening && lastOpened?.task === location.pathname
     ? lastOpened.card
     : undefined;
 
 /** How someone comes back to the page that shows now, if they do. */
-export const returnedFrom = () =>
+export const returnToHere = () =>
   returning?.to === location.pathname ? returning : undefined;
 
 /**
- * Scrolls a page to where it was when someone opened the Task they come back
- * from: a new page starts at its top.
+ * Scrolls a Project's page to where it was when someone opened the Task they come
+ * back from: a new page starts at its top. `tasks` holds its Tasks, and is what
+ * scrolls sideways. Returns the Task if its card has another place since, and
+ * where that was on the screen.
  */
-export function returnToPlace() {
-  const back = returnedFrom();
+export function restorePlace(tasks: HTMLElement) {
+  const back = returnToHere();
   if (!back) return;
-  const { opened, isInPlace } = back;
+  const { opened, place } = back;
+  const from = opened.card.box;
   const before = scrollY;
   scrollTo(0, opened.scrolled);
-  const card = isInPlace && cardOf(opened.task);
+  tasks.scrollLeft = opened.sideways;
+  const card = place === "same" && cardOf(opened.task);
   if (card) {
     // Others may have changed what's around it.
     const { x, y } = card.getBoundingClientRect();
-    scrollBy(0, y - opened.card.box.y);
-    const board = card.closest("[data-sideways]");
-    if (board) board.scrollLeft += x - opened.card.box.x;
+    scrollBy(0, y - from.y);
+    tasks.scrollLeft += x - from.x;
   }
   // What fades away below the page stays where it is on the screen.
   const leaving = document.querySelector<HTMLElement>(
     '[data-slot="leaving-shapes"]',
   );
   if (leaving) leaving.style.marginTop = `${scrollY - before}px`;
+  return place === "other" ? { task: opened.task, from } : undefined;
 }
 
 /**
  * A Task's card on the page. Next.js keeps others, but hidden, and copies are
  * inert.
  */
-const cardOf = (task: string) =>
+export const cardOf = (task: string) =>
   [
     ...document.querySelectorAll(
       `li a[href="${CSS.escape(task)}"]:not([inert] *)`,
@@ -183,11 +192,14 @@ const cardOf = (task: string) =>
     .find((link) => link.checkVisibility())
     ?.closest("li");
 
-/**
- * Forgets who's on their way once the page is there, or another one is on its
- * way instead.
- */
-export function arrive(isThere: boolean) {
-  if (isThere || !openedCard()) isOpening = false;
-  if (isThere || !returnedFrom()) returning = undefined;
+/** Forgets that someone was on their way to a Task or back: they're there. */
+export function forgetJourney() {
+  isOpening = false;
+  returning = undefined;
+}
+
+/** Forgets it if it's another page that loads now. */
+export function forgetOtherJourney() {
+  if (!cardToGrow()) isOpening = false;
+  if (!returnToHere()) returning = undefined;
 }

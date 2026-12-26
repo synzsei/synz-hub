@@ -130,6 +130,7 @@ A Workspace's first page becomes Home, which shows the Member's open and Overdue
 - Each page shows gray shapes like itself while it loads, instead of "Loading…". Screen readers still hear that it's loading, once.
 - A Task's card growing into its page only works if that page, or gray shapes that stand in for it, can show at the click. If it can't, the page fades in as any other. It's a copy of the card and its title that grows, among the gray shapes, instead of a view transition (decided 2026-12-26). So everything can be pressed from the start.
 - The link from a Task's page to its Project leads back to the Project as it was left: with the filters and the sort it had, and as the board or list it was (decided 2026-12-26). Moving the Task to the Trash leads there too. A Task that was opened from anywhere else, such as search, the Inbox or a link, leads to its Project without filters.
+- On the way back, a Task's page shrinks into its card wherever that is now, also after its Status or the sorted field has changed (decided 2026-12-26). If a filter leaves the Task out, the page fades as any other.
 - With the browser's own back button, a page only fades in, and a Task's page doesn't shrink into its card. That's accepted.
 
 ## Testing Decisions
@@ -155,7 +156,7 @@ A Workspace's first page becomes Home, which shows the Member's open and Overdue
 
 These details weren't discussed. Each is a small default that is cheap to change before its ticket starts.
 
-1. "Typing" ends when the field loses focus, its form is sent, or no key is pressed for 5 seconds. So a page never stays out of date for long.
+1. "Typing" ends when the field loses focus, its form is sent, or no key is pressed for 5 seconds. So a page never stays out of date for long. If pressing something takes the focus, what waited shows once that press is over, or the press would miss.
 2. The open Tasks card shows the next five by Due Date that aren't Overdue. Those without a Due Date come last.
 3. If Home has no Overdue Tasks to show, its card is a quiet one instead of orange.
 4. Gray shapes breathe slowly. With less motion they're still.

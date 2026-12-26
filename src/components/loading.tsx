@@ -41,12 +41,3 @@ export function AnnounceLoading() {
   // For whoever reads the page before this has run.
   return <p className="sr-only">Loading…</p>;
 }
-
-/** In place of a page without shapes of its own, such as those to sign in. */
-export function Loading() {
-  return (
-    <p role="status" className="py-3 text-muted-foreground">
-      Loading…
-    </p>
-  );
-}

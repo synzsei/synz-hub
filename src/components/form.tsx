@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { InPlace } from "@/components/in-place";
-import { sendIfHeldBack } from "@/lib/early-submit";
+import { catchUp } from "@/lib/early-submit";
 import { NO_CONNECTION } from "@/lib/use-change";
 import { cn } from "@/lib/utils";
 
@@ -86,6 +86,11 @@ export function Message({
   );
 }
 
+/** What came of a change, as `useInstantChange` tells it, if there's news. */
+export function Outcome({ of }: { of?: React.ComponentProps<typeof Message> }) {
+  return <InPlace>{of && <Message {...of} />}</InPlace>;
+}
+
 /**
  * A form that shows one error at a time and can't be sent twice at once.
  * `onSubmit` returns an error message, or nothing if it worked.
@@ -111,7 +116,7 @@ export function Form({
   const [pending, setPending] = useState(false);
   const form = useRef<HTMLFormElement>(null);
 
-  useEffect(() => sendIfHeldBack(form.current!), []);
+  useEffect(() => catchUp(form.current!), []);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();

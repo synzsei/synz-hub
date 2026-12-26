@@ -4,10 +4,12 @@ import {
   useIsMutating,
 } from "@tanstack/react-query";
 import { act, fireEvent, renderHook, waitFor } from "@testing-library/react";
+import { Activity } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 
 import { type Change, useInstantChange } from "@/lib/use-change";
 import { useLive } from "@/lib/use-live";
+import { useIsWaiting } from "@/lib/use-waiting";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -35,16 +37,20 @@ function setup() {
   });
 
   const client = new QueryClient();
+  let isShown = true;
   client.setQueryData(["/words"], words);
-  const { result } = renderHook(
+  const { result, rerender } = renderHook(
     () => ({
       words: useLive<string[]>("/words"),
       isSaved: useIsMutating() === 0,
       ...useInstantChange(),
     }),
     {
+      // Next.js keeps a page like this after someone leaves it.
       wrapper: ({ children }) => (
-        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        <QueryClientProvider client={client}>
+          <Activity mode={isShown ? "visible" : "hidden"}>{children}</Activity>
+        </QueryClientProvider>
       ),
     },
   );
@@ -65,6 +71,11 @@ function setup() {
       await waitFor(() => expect(waiting).not.toHaveLength(0));
       await act(async () => waiting.shift()!());
     },
+    show: (isNow: boolean) =>
+      act(async () => {
+        isShown = isNow;
+        rerender();
+      }),
     others: (word: string) => (words = [...words, word]),
     refresh: () =>
       act(async () => {
@@ -150,6 +161,65 @@ test.each([
     expect(page.current.words).toEqual(["saved", "someone else's"]);
   },
 );
+
+test("others' changes also wait until a press that ends typing is over", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const { page, others, refresh } = setup();
+  const { field, type } = typing();
+  const button = document.body.appendChild(document.createElement("button"));
+  const words = () => page.current.words;
+  await type();
+  others("first");
+  await refresh();
+  const press = () =>
+    act(async () => {
+      fireEvent.mouseDown(button);
+      field.blur();
+    });
+  await press();
+  expect(words()).toEqual(["saved"]);
+  await act(async () => {
+    fireEvent.mouseUp(button);
+    vi.advanceTimersByTime(1);
+  });
+  expect(words()).toEqual(["saved", "first"]);
+
+  // If the browser never says that it's over, they don't wait forever.
+  field.focus();
+  await type();
+  others("second");
+  await refresh();
+  await press();
+  await act(async () => vi.advanceTimersByTime(4_900));
+  expect(words()).toEqual(["saved", "first"]);
+  await act(async () => vi.advanceTimersByTime(200));
+  expect(words()).toEqual(["saved", "first", "second"]);
+});
+
+test("a key that closes its own field isn't typing any more", async () => {
+  const { page, others, refresh } = setup();
+  const { field } = typing();
+  // As in search, where Enter or Escape gives the focus back at once.
+  field.addEventListener("keydown", () => field.blur());
+  await act(async () => void fireEvent.keyDown(field, { key: "Enter" }));
+  others("someone else's");
+  await refresh();
+  expect(page.current.words).toEqual(["saved", "someone else's"]);
+});
+
+test("a page that's shown again has the newest, also while someone types", async () => {
+  const { page, others, refresh, show } = setup();
+  // Something else goes on being shown, like the sidebar.
+  renderHook(() => useIsWaiting());
+  await show(false);
+  others("while it was away");
+  await refresh();
+  const { type } = typing();
+  await type();
+  await show(true);
+  const now = ["saved", "while it was away"];
+  await waitFor(() => expect(page.current.words).toEqual(now));
+});
 
 test("the viewer's own changes never wait", async () => {
   const { page, add, answer, others } = setup();

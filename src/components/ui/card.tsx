@@ -1,13 +1,18 @@
 import * as React from "react";
 import { cn } from "cn";
 
+/** The look of a roomy card. */
+const cardLook =
+  "rounded-2xl border bg-linear-155 from-card-lit to-card to-55%";
+
 /** A roomy card, for reading and forms. */
 function Card({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card"
       className={cn(
-        "flex flex-col gap-4 rounded-2xl border bg-linear-155 from-card-lit to-card to-55% pt-5 not-has-data-[slot=card-footer]:pb-5",
+        "flex flex-col gap-4 pt-5 not-has-data-[slot=card-footer]:pb-5",
+        cardLook,
         className,
       )}
       {...props}
@@ -61,4 +66,12 @@ function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-export { Card, CardHeader, CardFooter, CardDescription, CardContent, panel };
+export {
+  Card,
+  CardHeader,
+  CardFooter,
+  CardDescription,
+  CardContent,
+  cardLook,
+  panel,
+};

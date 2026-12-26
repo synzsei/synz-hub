@@ -1,6 +1,9 @@
 import type { Locator, Page } from "@playwright/test";
 
 import {
+  addTasks,
+  cards,
+  column,
   createProject,
   expect,
   field,
@@ -10,19 +13,6 @@ import {
   test,
   watch,
 } from "./fixtures";
-
-const column = (page: Page, name: string) =>
-  page.getByRole("region", { name: new RegExp(`^${name} `) });
-const cards = (page: Page, name: string) =>
-  column(page, name).getByRole("listitem").getByRole("link");
-
-async function addTasks(page: Page, ...titles: string[]) {
-  for (const title of titles) {
-    await field(page, "New Task").fill(title);
-    await page.getByRole("button", { name: "Add Task" }).click();
-    await expect(field(page, "New Task")).toHaveValue("");
-  }
-}
 
 /** Drags with the mouse, in steps, like a person would. */
 async function drag(page: Page, from: Locator, to: Locator, below = 0) {

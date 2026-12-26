@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { Message, TextField } from "@/components/form";
+import { Outcome, TextField } from "@/components/form";
 import { InPlace } from "@/components/in-place";
 import { MenuField } from "@/components/menu-field";
 import { StatusMark } from "@/components/project/status-mark";
@@ -57,7 +57,7 @@ export function TaskFields({
       aria-label="Fields"
       className="flex min-w-0 flex-col gap-3"
     >
-      <InPlace>{outcome && <Message {...outcome} />}</InPlace>
+      <Outcome of={outcome} />
       <div className="flex flex-wrap gap-3 *:flex-1 *:basis-44">
         <MenuField
           label="Status"

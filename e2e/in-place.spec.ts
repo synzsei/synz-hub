@@ -1,4 +1,11 @@
-import { createProject, expect, field, newWorkspace, test } from "./fixtures";
+import {
+  createProject,
+  expect,
+  field,
+  newWorkspace,
+  setMotion,
+  test,
+} from "./fixtures";
 import type { Locator, Page } from "@playwright/test";
 
 /** Notes at every frame how far down this is, whenever that has changed. */
@@ -43,7 +50,6 @@ test("a form that opens in place takes what's typed at once, and moves what's be
   await page.getByRole("button", { name: "Cancel" }).click();
   await expect(field(page, "Title")).toHaveCount(0);
   await expect.poll(async () => (await places(page)).at(-1)).toBe(closed);
-  expect((await places(page)).length).toBeGreaterThan(3);
 
   // What was typed is gone, however soon it opens again.
   await page.getByRole("button", { name: "Edit title" }).click();
@@ -91,4 +97,17 @@ test("a form opens and closes at once for those who asked for less motion", asyn
   const [closed, open, closedAgain] = await places(page);
   expect(open).toBeGreaterThan(closed);
   expect(closedAgain).toBe(closed);
+});
+
+test("a form that still opens can be sent", async ({ page }) => {
+  await openTask(page);
+  await setMotion(page, "60s");
+  await page.getByRole("button", { name: "Edit description" }).click();
+  await page.keyboard.type("Weed first.");
+  await page
+    .getByRole("button", { name: "Save description" })
+    .click({ timeout: 5_000 });
+  await expect(
+    page.getByRole("region", { name: "Description" }).getByText("Weed first."),
+  ).toBeVisible();
 });

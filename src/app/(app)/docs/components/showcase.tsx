@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowUpIcon, ChevronDownIcon } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Avatar } from "@/components/avatar";
 import { ConfirmButton } from "@/components/confirm-button";
@@ -18,7 +18,6 @@ import { Glide, GlideItem } from "@/components/glide";
 import { GlideToPlace } from "@/components/glide-to-place";
 import { PageHeading, SectionHeading } from "@/components/headings";
 import { InPlace } from "@/components/in-place";
-import { Loading } from "@/components/loading";
 import { Markdown } from "@/components/markdown";
 import { MenuField } from "@/components/menu-field";
 import { Control, Line } from "@/components/page-shapes";
@@ -30,6 +29,11 @@ import { StatusHeading } from "@/components/project/status-heading";
 import { StatusMark } from "@/components/project/status-mark";
 import { NoRows, Row, Rows } from "@/components/rows";
 import { SectionCard } from "@/components/section-card";
+import {
+  GrowingCard,
+  GrowingTitle,
+  ShrinkingCard,
+} from "@/components/task/growing-task";
 import { MoveToButton, MoveToMenu } from "@/components/task/move-to-menu";
 import { PriorityLabel } from "@/components/task/priority-label";
 import { DueDate, TaskDetails } from "@/components/task/task-details";
@@ -56,6 +60,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { FieldSeparator } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { motionTime } from "@/lib/motion";
+import { see, type Seen } from "@/lib/opened-task";
 import {
   defaultStatuses,
   NO_TASKS,
@@ -65,6 +71,7 @@ import {
 } from "@/lib/project-rules";
 import { priorities } from "@/lib/task-rules";
 import { useToday } from "@/lib/use-today";
+import { cn } from "@/lib/utils";
 
 /** Each color with what it's for. The classes are whole, so Tailwind finds them. */
 const COLORS = [
@@ -566,6 +573,7 @@ function Tasks() {
           ),
         )}
       </Examples>
+      <GrowingExample />
       <EntranceExample />
       <Examples of="Project colors">
         {projectColors.map((color) => (
@@ -597,6 +605,66 @@ function Tasks() {
         <Count count={120} of="unread" />
       </Examples>
     </>
+  );
+}
+
+/** A Task does this on its way to its page and back, with another card. */
+function GrowingExample() {
+  const example = useRef<HTMLDivElement>(null);
+  const [card, setCard] = useState<Seen>();
+  const [isOpen, setIsOpen] = useState(false);
+  /** The large card, while it shrinks. */
+  const [page, setPage] = useState<Seen>();
+
+  useEffect(() => {
+    if (!page) return;
+    const moving = example.current!.getAnimations({ subtree: true });
+    const end = () => setPage(undefined);
+    Promise.all(moving.map(({ finished }) => finished)).then(end, end);
+  }, [page]);
+
+  function toggle() {
+    const seen = see(
+      example.current!.querySelector<HTMLElement>(
+        isOpen ? '[data-slot="card"]' : '[data-slot="example-card"]',
+      )!,
+    );
+    if (!isOpen) setCard(seen);
+    setPage(isOpen && motionTime() > 0 ? seen : undefined);
+    setIsOpen(!isOpen);
+  }
+
+  return (
+    <Examples of="A Task's card">
+      <div ref={example} className="w-full">
+        {isOpen ? (
+          <GrowingCard example={card}>
+            <div className="flex">
+              <GrowingTitle example={card} />
+            </div>
+            <p>It becomes the page of its Task.</p>
+            <p>WEB-1</p>
+          </GrowingCard>
+        ) : (
+          <div
+            data-slot="example-card"
+            className={cn(
+              "w-56 rounded-lg bg-muted px-2.5 py-1.5",
+              page && "opacity-0",
+            )}
+          >
+            <p data-title className="font-medium">
+              Dig the beds
+            </p>
+            <p className="text-sm text-muted-foreground">WEB-1</p>
+          </div>
+        )}
+        {card && page && <ShrinkingCard example={{ card, page }} />}
+      </div>
+      <Button variant="outline" onClick={toggle}>
+        {isOpen ? "Close the card" : "Open the card"}
+      </Button>
+    </Examples>
   );
 }
 
@@ -669,7 +737,6 @@ function Pages() {
         </CardContent>
         <CardFooter>And what else there is to do.</CardFooter>
       </Card>
-      <Loading />
       <div aria-hidden className={`${panel} flex flex-wrap items-center gap-3`}>
         <Line className="w-32 text-xl" />
         <Line className="w-48" />

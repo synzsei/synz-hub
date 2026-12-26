@@ -1,6 +1,13 @@
 import type { Page } from "@playwright/test";
 
-import { createProject, expect, newWorkspace, settle, test } from "./fixtures";
+import {
+  createProject,
+  expect,
+  newWorkspace,
+  saveTasks,
+  settle,
+  test,
+} from "./fixtures";
 
 const SOON = { timeout: 20_000 };
 
@@ -10,41 +17,19 @@ const day = (days: number, timeZone?: string) =>
     timeZone,
   });
 
-/** Saves Tasks without the forms, which other tests cover. */
-async function addTasks(
+/** Saves Tasks that are the viewer's, unless it says otherwise. */
+const saveMine = (
   page: Page,
   linkName: string,
   prefix: string,
-  tasks: {
-    title: string;
-    dueDate?: string;
-    status?: string;
-    isMine?: boolean;
-  }[],
-) {
-  const api = `/api/workspaces/${linkName}`;
-  const read = async (path: string) =>
-    (await page.request.get(`${api}/${path}`)).json();
-  const { members, statuses } = await read(`projects/${prefix}/tasks`);
-  const keys: string[] = [];
-  for (const { title, dueDate, status = "Todo", isMine = true } of tasks) {
-    const created = await page.request.post(`${api}/projects/${prefix}/tasks`, {
-      data: { title },
-    });
-    const { key } = await created.json();
-    const saved = await page.request.patch(`${api}/tasks/${key}`, {
-      data: {
-        ...(isMine && { assigneeId: members[0].userId }),
-        ...(dueDate && { dueDate }),
-        statusId: statuses.find(({ name }: { name: string }) => name === status)
-          .id,
-      },
-    });
-    expect(saved.ok()).toBe(true);
-    keys.push(key);
-  }
-  return keys;
-}
+  tasks: Parameters<typeof saveTasks>[3],
+) =>
+  saveTasks(
+    page,
+    linkName,
+    prefix,
+    tasks.map((task) => ({ isMine: true, ...task })),
+  );
 
 const card = (page: Page, name: string) =>
   page.getByRole("region", { name, exact: true });
@@ -56,10 +41,10 @@ test("Home shows what needs the viewer, and leads there", async ({
   const linkName = await newWorkspace(page);
   await createProject(page, linkName, "Attic", "ATTIC");
   await createProject(page, linkName, "Planting", "PLANT");
-  await addTasks(page, linkName, "ATTIC", [
+  await saveMine(page, linkName, "ATTIC", [
     { title: "Sort the boxes", dueDate: "2020-01-01" },
   ]);
-  const [, , , trashed] = await addTasks(page, linkName, "PLANT", [
+  const [, , , trashed] = await saveMine(page, linkName, "PLANT", [
     { title: "Order seeds", dueDate: "2020-03-05" },
     { title: "Dig the beds", dueDate: "2020-02-29", status: "In Progress" },
     { title: "Already done", dueDate: "2020-01-05", status: "Done" },
@@ -180,7 +165,7 @@ test("Overdue follows the viewer's day, and nothing jumps once it's known", asyn
   // When it's this day in the west, the east is always past it.
   const WEST = "Pacific/Pago_Pago";
   const EAST = "Pacific/Kiritimati";
-  await addTasks(page, linkName, "PLANT", [
+  await saveMine(page, linkName, "PLANT", [
     { title: "Water", dueDate: day(0, WEST) },
     { title: "Dig", dueDate: "2020-02-29" },
     { title: "Whenever" },
@@ -272,7 +257,7 @@ test("Home makes an entrance once, the first time it opens", async ({
 }) => {
   const linkName = await newWorkspace(page);
   await createProject(page, linkName, "Planting", "PLANT");
-  await addTasks(page, linkName, "PLANT", [
+  await saveMine(page, linkName, "PLANT", [
     { title: "Dig", dueDate: "2020-02-29" },
     { title: "Water" },
   ]);
@@ -290,7 +275,7 @@ test("Home makes an entrance once, the first time it opens", async ({
 
   // Not when something changes, nor on coming back.
   const other = await context.newPage();
-  await addTasks(other, linkName, "PLANT", [
+  await saveMine(other, linkName, "PLANT", [
     { title: "Sow", dueDate: "2020-01-31" },
   ]);
   await expect(card(page, "Overdue")).toContainText("Since Jan 31, 2020", SOON);
@@ -335,7 +320,7 @@ test("Home can be read and used while it makes its entrance", async ({
 }) => {
   const linkName = await newWorkspace(page);
   await createProject(page, linkName, "Planting", "PLANT");
-  await addTasks(page, linkName, "PLANT", [
+  await saveMine(page, linkName, "PLANT", [
     ...Array.from({ length: 11 }, (_, nth) => ({
       title: `Late ${nth}`,
       dueDate: "2020-02-29",

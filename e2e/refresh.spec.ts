@@ -1,4 +1,8 @@
 import {
+  addTasks,
+  cards,
+  choose,
+  column,
   createProject,
   expect,
   field,
@@ -55,11 +59,7 @@ test("others' changes wait while a Task is dragged, or someone types", async ({
 }) => {
   const linkName = await newWorkspace(page);
   await createProject(page, linkName, "Planting", "PLANT");
-  for (const title of ["One", "Two", "Three"]) {
-    await field(page, "New Task").fill(title);
-    await page.getByRole("button", { name: "Add Task" }).click();
-    await expect(field(page, "New Task")).toHaveValue("");
-  }
+  await addTasks(page, "One", "Two", "Three");
   const other = await context.newPage();
   await other.goto(`/${linkName}/projects/PLANT`);
   /** Moves a Task in the other tab, and waits until this one was told. */
@@ -80,34 +80,107 @@ test("others' changes wait while a Task is dragged, or someone types", async ({
     // Time to show it, if it didn't wait.
     await page.waitForTimeout(300);
   };
-  const column = (name: string) =>
-    page.getByRole("region", { name: new RegExp(`^${name} `) });
-  const cards = (name: string) =>
-    column(name).getByRole("listitem").getByRole("link");
 
   await settle(page);
   const [from, to] = [
-    (await cards("Todo").first().boundingBox())!,
-    (await column("In Progress").boundingBox())!,
+    (await cards(page, "Todo").first().boundingBox())!,
+    (await column(page, "In Progress").boundingBox())!,
   ];
   await page.mouse.move(from.x + 20, from.y + 8);
   await page.mouse.down();
   await page.mouse.move(to.x + 30, to.y + 60, { steps: 12 });
-  await expect(cards("In Progress")).toHaveText(["One"]);
+  await expect(cards(page, "In Progress")).toHaveText(["One"]);
   await moveMeanwhile("PLANT-2", "Done");
-  await expect(cards("Todo")).toHaveText(["Two", "Three"]);
+  await expect(cards(page, "Todo")).toHaveText(["Two", "Three"]);
   await page.mouse.up();
   // Right after, and not with the next refresh.
-  await expect(cards("Done")).toHaveText(["Two"], { timeout: 2_000 });
-  await expect(cards("In Progress")).toHaveText(["One"]);
+  await expect(cards(page, "Done")).toHaveText(["Two"], { timeout: 2_000 });
+  await expect(cards(page, "In Progress")).toHaveText(["One"]);
 
   await field(page, "New Task").press("a");
   const keys = setInterval(() => void page.keyboard.press("a"), 1_000);
   await moveMeanwhile("PLANT-3", "Done").finally(() => clearInterval(keys));
-  await expect(cards("Todo")).toHaveText(["Three"]);
+  await expect(cards(page, "Todo")).toHaveText(["Three"]);
   await expect(field(page, "New Task")).toHaveValue(/^a+$/);
   await field(page, "New Task").blur();
-  await expect(cards("Done")).toHaveText(["Two", "Three"], { timeout: 2_000 });
+  await expect(cards(page, "Done")).toHaveText(["Two", "Three"], {
+    timeout: 2_000,
+  });
+});
+
+test("a press right after typing counts, though others' changes waited", async ({
+  page,
+}) => {
+  const linkName = await newWorkspace(page);
+  await createProject(page, linkName, "Planting", "PLANT");
+  const api = `/api/workspaces/${linkName}`;
+  await page.request.post(`${api}/projects/PLANT/tasks`, {
+    data: { title: "Dig the beds" },
+  });
+  await page.goto(`/${linkName}/PLANT-1`);
+  await field(page, "New Comment").pressSequentially("Is it dry?");
+  const comments = page
+    .getByRole("region", { name: "Timeline" })
+    .getByRole("listitem")
+    .filter({ hasText: /raining|dry/ });
+  const button = page.getByRole("button", { name: "Comment", exact: true });
+  await button.scrollIntoViewIfNeeded();
+
+  // Someone else adds one meanwhile, and this page is told.
+  await page.request.post(`${api}/tasks/PLANT-1/comments`, {
+    data: { text: "It is raining." },
+  });
+  const keys = setInterval(() => void page.keyboard.press("?"), 1_000);
+  const told = await page
+    .waitForResponse(
+      (answer) =>
+        answer.request().method() === "GET" &&
+        answer.url().endsWith("/timeline"),
+      SOON,
+    )
+    .finally(() => clearInterval(keys));
+  await told.finished();
+  await page.waitForTimeout(300);
+  await expect(comments).toHaveCount(0);
+
+  const { x, y, width, height } = (await button.boundingBox())!;
+  await page.mouse.move(x + width / 2, y + height / 2);
+  await page.mouse.down();
+  // As long as a finger takes. Nothing moves away from under it.
+  await page.waitForTimeout(150);
+  expect(await button.boundingBox()).toEqual({ x, y, width, height });
+  await page.mouse.up();
+  await expect(comments).toHaveText([/It is raining/, /Is it dry/], {
+    timeout: 2_000,
+  });
+  await expect(field(page, "New Comment")).toHaveValue("");
+});
+
+test("a page that's opened from search shows the newest at once", async ({
+  page,
+}) => {
+  const linkName = await newWorkspace(page);
+  await createProject(page, linkName, "Planting", "PLANT");
+  await field(page, "New Task").fill("Dig the beds");
+  await page.getByRole("button", { name: "Add Task" }).click();
+  await page.getByRole("link", { name: "Dig the beds" }).click();
+  const saved = page.waitForResponse(
+    (answer) => answer.request().method() === "PATCH" && answer.ok(),
+  );
+  await choose(page, "Status", "Done");
+  await saved;
+
+  // The board was kept as it was left, and typing is over with Enter.
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.keyboard.type("Planting");
+  await expect(page.getByRole("option", { name: "Planting" })).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("group", { name: "Board" })).toBeVisible();
+  await expect(
+    page
+      .getByRole("region", { name: /^Done / })
+      .getByRole("link", { name: "Dig the beds" }),
+  ).toBeVisible({ timeout: 1_500 });
 });
 
 test.describe("with a touchscreen", () => {
@@ -116,20 +189,12 @@ test.describe("with a touchscreen", () => {
   test("others' changes wait while a finger holds a Task", async ({ page }) => {
     const linkName = await newWorkspace(page);
     await createProject(page, linkName, "Planting", "PLANT");
-    for (const title of ["One", "Two"]) {
-      await field(page, "New Task").fill(title);
-      await page.getByRole("button", { name: "Add Task" }).click();
-      await expect(field(page, "New Task")).toHaveValue("");
-    }
+    await addTasks(page, "One", "Two");
     await field(page, "New Task").blur();
     await settle(page);
-    const column = (name: string) =>
-      page.getByRole("region", { name: new RegExp(`^${name} `) });
-    const cards = (name: string) =>
-      column(name).getByRole("listitem").getByRole("link");
     const [from, to] = [
-      (await cards("Todo").first().boundingBox())!,
-      (await column("In Progress").boundingBox())!,
+      (await cards(page, "Todo").first().boundingBox())!,
+      (await column(page, "In Progress").boundingBox())!,
     ];
     const finger = await page.context().newCDPSession(page);
     const touch = (type: "Start" | "Move" | "End", x?: number, y?: number) =>
@@ -144,7 +209,7 @@ test.describe("with a touchscreen", () => {
       page.getByRole("status", { name: "Moves on the board" }),
     ).toHaveText("Picked up PLANT-1: Todo, 1 of 2.");
     await touch("Move", to.x + 30, to.y + 60);
-    await expect(cards("In Progress")).toHaveText(["One"]);
+    await expect(cards(page, "In Progress")).toHaveText(["One"]);
 
     const api = `/api/workspaces/${linkName}`;
     const { statuses } = await (
@@ -162,11 +227,11 @@ test.describe("with a touchscreen", () => {
     await told.finished();
     // Time to show it, if it didn't wait.
     await page.waitForTimeout(300);
-    await expect(cards("Todo")).toHaveText(["Two"]);
+    await expect(cards(page, "Todo")).toHaveText(["Two"]);
 
     await touch("End");
     // Right after, and not with the next refresh.
-    await expect(cards("Done")).toHaveText(["Two"], { timeout: 2_000 });
-    await expect(cards("In Progress")).toHaveText(["One"]);
+    await expect(cards(page, "Done")).toHaveText(["Two"], { timeout: 2_000 });
+    await expect(cards(page, "In Progress")).toHaveText(["One"]);
   });
 });

@@ -1,9 +1,11 @@
 import {
+  addTasks,
   choose,
   createProject,
   expect,
   field,
   newWorkspace,
+  saveTasks,
   test,
 } from "./fixtures";
 
@@ -13,11 +15,7 @@ test("filter and sort Tasks, and open the same view from its link", async ({
 }) => {
   const linkName = await newWorkspace(page);
   await createProject(page, linkName, "Planting", "PLANT");
-  for (const title of ["Water", "Dig", "Weed"]) {
-    await field(page, "New Task").fill(title);
-    await page.getByRole("button", { name: "Add Task" }).click();
-    await expect(field(page, "New Task")).toHaveValue("");
-  }
+  await addTasks(page, "Water", "Dig", "Weed");
   const set = async (title: string, name: string, option: string) => {
     await page.getByRole("link", { name: title }).click();
     const saved = page.waitForResponse(
@@ -78,18 +76,11 @@ test("going back from a Task keeps its Project as it was left", async ({
 }) => {
   const linkName = await newWorkspace(page);
   await createProject(page, linkName, "Planting", "PLANT");
-  for (const [title, dueDate] of [
-    ["Water", "2027-05-02"],
-    ["Dig", "2027-05-01"],
-    ["Weed", null],
-  ]) {
-    const api = `/api/workspaces/${linkName}`;
-    const created = await page.request.post(`${api}/projects/PLANT/tasks`, {
-      data: { title },
-    });
-    const { key } = await created.json();
-    await page.request.patch(`${api}/tasks/${key}`, { data: { dueDate } });
-  }
+  await saveTasks(page, linkName, "PLANT", [
+    { title: "Water", dueDate: "2027-05-02" },
+    { title: "Dig", dueDate: "2027-05-01" },
+    { title: "Weed" },
+  ]);
   const left = `/${linkName}/projects/PLANT?due=none&sort=due&due=week`;
   const content = page.locator("#page");
   const task = content.getByRole("link", { name: "Weed" });

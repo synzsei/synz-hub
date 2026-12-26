@@ -215,6 +215,16 @@ class Gliding {
     }
   }
 
+  /** Lets one item glide from a place on the screen, above the others. */
+  glideFrom(key: string, from: Place) {
+    // Unless this is part of a change, which was looked at already.
+    this.look(key);
+    this.moved = key;
+    const seen = this.before?.seen.get(key);
+    if (seen) seen.at = minus(from, this.before!.start);
+    this.glide();
+  }
+
   private remove(key: string) {
     this.leaving.get(key)?.remove();
     this.leaving.delete(key);
@@ -235,6 +245,10 @@ function glidingIn(holder: Holder) {
   all.set(holder, gliding);
   return gliding;
 }
+
+/** Lets an item of a holder glide to its place from another on the screen. */
+export const glideFrom = (holder: Holder, key: string, from: Place) =>
+  glidingIn(holder).glideFrom(key, from);
 
 type Props = {
   /**

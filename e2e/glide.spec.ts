@@ -1,7 +1,8 @@
-import type { Locator, Page } from "@playwright/test";
+import type { Locator } from "@playwright/test";
 
 import { seedPassword } from "../src/server/db/seed";
 import {
+  addTasks,
   choose,
   chosen,
   createProject,
@@ -10,17 +11,10 @@ import {
   field,
   newWorkspace,
   pointed,
+  setMotion,
   signIn,
   test,
 } from "./fixtures";
-
-async function addTasks(page: Page, ...titles: string[]) {
-  for (const title of titles) {
-    await field(page, "New Task").fill(title);
-    await page.getByRole("button", { name: "Add Task" }).click();
-    await expect(field(page, "New Task")).toHaveValue("");
-  }
-}
 
 /** Waits until the only background in a group is behind this. */
 async function expectOnlyBehind(group: Locator, item: Locator) {
@@ -195,9 +189,7 @@ test("a page that was left during a glide has its background in place later", as
   await createProject(page, linkName, "Planting", "PLANT");
   const open = (name: string) =>
     page.getByRole("navigation").getByRole("link", { name }).click();
-  await page.evaluate(() =>
-    document.documentElement.style.setProperty("--motion", "3s"),
-  );
+  await setMotion(page, "3s");
   await page.getByRole("button", { name: "List" }).click();
   await open("Home");
   await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();

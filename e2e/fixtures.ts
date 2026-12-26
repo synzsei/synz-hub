@@ -114,6 +114,58 @@ export async function createProject(
   await expect(page.getByRole("heading", { name })).toBeVisible();
 }
 
+/** Adds Tasks with the form of the Project that's open. */
+export async function addTasks(page: Page, ...titles: string[]) {
+  for (const title of titles) {
+    await field(page, "New Task").fill(title);
+    await page.getByRole("button", { name: "Add Task" }).click();
+    await expect(field(page, "New Task")).toHaveValue("");
+  }
+}
+
+/** Saves Tasks without the form, and returns their keys. */
+export async function saveTasks(
+  page: Page,
+  linkName: string,
+  prefix: string,
+  tasks: {
+    title: string;
+    dueDate?: string;
+    status?: string;
+    isMine?: boolean;
+  }[],
+) {
+  const api = `/api/workspaces/${linkName}`;
+  const list = await page.request.get(`${api}/projects/${prefix}/tasks`);
+  const { members, statuses } = await list.json();
+  const keys: string[] = [];
+  for (const { title, dueDate, status, isMine } of tasks) {
+    const created = await page.request.post(`${api}/projects/${prefix}/tasks`, {
+      data: { title },
+    });
+    const { key } = await created.json();
+    keys.push(key);
+    const data = {
+      ...(isMine && { assigneeId: members[0].userId }),
+      ...(dueDate && { dueDate }),
+      ...(status && {
+        statusId: statuses.find(({ name }: { name: string }) => name === status)
+          .id,
+      }),
+    };
+    if (Object.keys(data).length === 0) continue;
+    const saved = await page.request.patch(`${api}/tasks/${key}`, { data });
+    expect(saved.ok()).toBe(true);
+  }
+  return keys;
+}
+
+/** A column of the board, or a Status of the list, and the Tasks in it. */
+export const column = (page: Page, name: string) =>
+  page.getByRole("region", { name: new RegExp(`^${name} `) });
+export const cards = (page: Page, name: string) =>
+  column(page, name).getByRole("listitem").getByRole("link");
+
 /** Fills in the form that creates a Workspace. */
 export async function createWorkspace(
   page: Page,
@@ -130,7 +182,10 @@ export async function createWorkspace(
   ).toContainText(name);
 }
 
-/** Waits until nothing glides any more. One glide may take over from another. */
+/**
+ * Waits until nothing glides any more. One glide may take over from another.
+ * Shapes breathe as long as they show, so it doesn't end before they're gone.
+ */
 export const settle = (page: Page) =>
   page.evaluate(async () => {
     for (;;) {

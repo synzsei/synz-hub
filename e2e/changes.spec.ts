@@ -161,8 +161,6 @@ test("others' changes glide in My Tasks and the Inbox", async ({ page }) => {
     );
     await expectMotion(page, mode, "leaving My Tasks", "Three", async () => {
       await page.getByRole("button", { name: "Edit PLANT-3" }).click();
-      // Its fields only show as far as there's room already.
-      await settle(page);
       await field(page, "Status").click();
       await page.getByRole("menuitemradio", { name: "Done" }).click();
       await page.getByRole("button", { name: "Close PLANT-3" }).click();

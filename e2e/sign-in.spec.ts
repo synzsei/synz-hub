@@ -1,12 +1,14 @@
 import { randomUUID } from "node:crypto";
 
 import {
+  createProject,
   expect,
   field,
   googleAnswers,
   holdStart,
   linkFromEmail,
   newEmail,
+  newWorkspace,
   signIn,
   signUp,
   test,
@@ -73,6 +75,51 @@ test("a form that's sent while the app still starts isn't lost", async ({
   await signIn(page, email, "correct-horse");
   start();
   await expect(page).toHaveURL("/account");
+});
+
+test("what's typed while the app still starts is sent as it shows", async ({
+  page,
+}) => {
+  const linkName = await newWorkspace(page);
+  await createProject(page, linkName, "Planting", "PLANT");
+  const title = field(page, "New Task");
+  const open = async (path = "projects/PLANT") => {
+    const start = await holdStart(page);
+    await page.goto(`/${linkName}/${path}`, { waitUntil: "commit" });
+    return start;
+  };
+  const expectAdded = async (name: string) => {
+    await expect(page.getByRole("link", { name })).toBeVisible();
+    await expect(title).toHaveValue("");
+  };
+
+  // Sent before it has started.
+  let start = await open();
+  await title.fill("Dig the beds");
+  await title.press("Enter");
+  start();
+  await expectAdded("Dig the beds");
+  await page.unrouteAll();
+
+  // Sent after.
+  start = await open();
+  await title.fill("Order seeds");
+  start();
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Add Task" }).click();
+  await expectAdded("Order seeds");
+  await page.unrouteAll();
+
+  // A Comment is kept in another way.
+  start = await open("PLANT-1");
+  await field(page, "New Comment").fill("Is it dry?");
+  start();
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Comment", exact: true }).click();
+  await expect(field(page, "New Comment")).toHaveValue("");
+  await expect(
+    page.getByRole("region", { name: "Timeline" }).getByText("Is it dry?"),
+  ).toBeVisible();
 });
 
 test("reset a forgotten password", async ({ page }) => {

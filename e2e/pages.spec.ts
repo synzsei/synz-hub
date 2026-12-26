@@ -2,8 +2,10 @@ import type { Locator, Page } from "@playwright/test";
 
 import {
   createProject,
+  createWorkspace,
   expect,
   field,
+  newLinkName,
   newWorkspace,
   setMotion,
   settle,
@@ -100,6 +102,34 @@ test("a page that has to load shows shapes like itself, and says so once", async
     expect(Math.abs(after - before), name).toBeLessThan(5);
     expect(await said(), name).toEqual(["Loading…"]);
   }
+});
+
+test("pages outside a Workspace show shapes too", async ({ page }) => {
+  await page.goto("/sign-in");
+  await page.waitForLoadState("networkidle");
+  await slowDown(page, 700);
+  const open = async (link: string, name: string) => {
+    await page.getByRole("link", { name: link, exact: true }).click();
+    await expect(shapes(page), name).toBeVisible();
+    await expect(page.locator('[data-slot="loading-status"]')).toHaveText(
+      "Loading…",
+    );
+    const before = await firstCard(shapes(page));
+    await expect(heading(page, name)).toBeVisible();
+    await expect(shapes(page)).toHaveCount(0);
+    return Math.abs((await firstCard(page.locator("main"))) - before);
+  };
+  // The card is in the middle, so its height matters too.
+  expect(await open("Sign up", "Sign up")).toBeLessThan(40);
+  await page.unrouteAll();
+
+  await newWorkspace(page);
+  await page.goto("/new-workspace");
+  await createWorkspace(page, "Orchard", newLinkName());
+  await page.goto("/account");
+  await page.waitForLoadState("networkidle");
+  await slowDown(page, 700);
+  expect(await open("Your Workspaces", "Your Workspaces")).toBeLessThan(5);
 });
 
 test("the shapes of a Project are those of the view it opens in", async ({

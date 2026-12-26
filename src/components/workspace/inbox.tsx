@@ -3,10 +3,9 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 
-import { Message } from "@/components/form";
+import { Outcome } from "@/components/form";
 import { GlideToPlace } from "@/components/glide-to-place";
 import { PageHeading } from "@/components/headings";
-import { InPlace } from "@/components/in-place";
 import { Moment } from "@/components/moment";
 import { NoRows, Row, Rows } from "@/components/rows";
 import { Button } from "@/components/ui/button";
@@ -62,7 +61,7 @@ export function Inbox({ linkName }: { linkName: string }) {
       >
         Inbox
       </PageHeading>
-      <InPlace>{outcome && <Message {...outcome} />}</InPlace>
+      <Outcome of={outcome} />
       {notifications.length === 0 && (
         <NoRows>
           Nothing yet. You&apos;ll hear when someone assigns you a Task,

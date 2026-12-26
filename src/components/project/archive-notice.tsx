@@ -1,7 +1,6 @@
 "use client";
 
-import { Message } from "@/components/form";
-import { InPlace } from "@/components/in-place";
+import { Outcome } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { useArchive } from "@/lib/use-archive";
 
@@ -20,7 +19,7 @@ export function ArchiveNotice({
 
   return (
     <>
-      <InPlace>{outcome && <Message {...outcome} />}</InPlace>
+      <Outcome of={outcome} />
       <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-muted px-3 py-2">
         <p className="min-w-0 flex-1">
           This Project is archived. Nothing in it can change until someone

@@ -2,6 +2,7 @@ import { AxeBuilder } from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 
 import {
+  addTasks,
   choose,
   createProject,
   createWorkspace,
@@ -191,7 +192,7 @@ async function check(page: Page, screen: string) {
  * Waits until colors are what they become, and menus have appeared. A change
  * that is cut short is over too. The shapes of a page never stop.
  */
-const settle = (page: Page) =>
+const finishAppearing = (page: Page) =>
   page.evaluate(() =>
     Promise.allSettled(
       document
@@ -215,7 +216,7 @@ async function checkLooks(page: Page, screen: string) {
     await page.setViewportSize(size);
     for (const colorScheme of ["dark", "light"] as const) {
       await page.emulateMedia({ colorScheme });
-      await settle(page);
+      await finishAppearing(page);
       const how = `${device} ${colorScheme}`;
       expect.soft(await problems(page), `${screen}: ${how}`).toEqual([]);
       await keepPicture(page, screen, how);
@@ -271,11 +272,7 @@ test("all screens of a Workspace are accessible and fit a phone", async ({
 
   await createProject(page, linkName, LONG.slice(0, 60), "PLANT");
   await check(page, "empty Project");
-  for (const title of ["Dig the beds", LONG, "Old Task"]) {
-    await field(page, "New Task").fill(title);
-    await page.getByRole("button", { name: "Add Task" }).click();
-    await expect(field(page, "New Task")).toHaveValue("");
-  }
+  await addTasks(page, "Dig the beds", LONG, "Old Task");
   await checkWithKeyboard(page, "board");
   await page.getByRole("button", { name: "List" }).click();
   await checkWithKeyboard(page, "list");
@@ -339,11 +336,11 @@ test("all screens of a Workspace are accessible and fit a phone", async ({
   await page.setViewportSize(PHONE);
   await page.getByRole("button", { name: "Menu" }).click();
   await expect(page.getByRole("dialog", { name: "Menu" })).toBeVisible();
-  await settle(page);
+  await finishAppearing(page);
   expect.soft(await tooWide(page), "menu: too wide for a phone").toEqual([]);
   for (const colorScheme of ["dark", "light"] as const) {
     await page.emulateMedia({ colorScheme });
-    await settle(page);
+    await finishAppearing(page);
     const how = `phone ${colorScheme}`;
     expect.soft(await problems(page), `menu: ${how}`).toEqual([]);
     await keepPicture(page, "menu of a Workspace", how);

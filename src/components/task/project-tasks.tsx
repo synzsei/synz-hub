@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  type RefObject,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { type RefObject, useMemo, useRef, useState } from "react";
 
 import { Glide, GlideItem } from "@/components/glide";
 import { GlideToPlace } from "@/components/glide-to-place";
@@ -14,13 +8,14 @@ import { InPlace } from "@/components/in-place";
 import { ArchiveNotice } from "@/components/project/archive-notice";
 import { ProjectProgress } from "@/components/project/project-progress";
 import { ReadOnly } from "@/components/read-only";
+import { useReturnToPlace } from "@/components/task/growing-task";
 import { CreateTaskForm } from "@/components/task/create-task-form";
 import { TaskBoard } from "@/components/task/task-board";
 import { TaskFilterBar } from "@/components/task/task-filter-bar";
 import { TaskList } from "@/components/task/task-list";
 import { apiPaths } from "@/lib/api-paths";
 import { progress } from "@/lib/progress";
-import type { StatusCategory } from "@/lib/project-rules";
+import type { TaskCounts } from "@/lib/project-rules";
 import {
   type ProjectView,
   projectViews,
@@ -33,7 +28,6 @@ import {
   priorityChoices,
   type TaskSort,
 } from "@/lib/task-filters";
-import { returnToPlace } from "@/lib/opened-task";
 import { useLive } from "@/lib/use-live";
 import { useProject } from "@/lib/use-project";
 import { useTaskFilters } from "@/lib/use-task-filters";
@@ -67,7 +61,6 @@ export function ProjectTasks({
   prefix: string;
   initialView: ProjectView;
 }) {
-  useLayoutEffect(returnToPlace, []);
   const [view, setView] = useState(initialView);
   const View = view === "board" ? TaskBoard : TaskList;
   const { isArchived } = useProject(linkName, prefix);
@@ -75,6 +68,7 @@ export function ProjectTasks({
   const filters = useTaskFilters(useChoices(list));
   const today = useToday();
   const holder = useRef<HTMLDivElement>(null);
+  useReturnToPlace(holder);
   const shown = useMemo(() => {
     const { chosen } = filters;
     const statusOf = new Map(
@@ -183,7 +177,7 @@ function useChoices({ statuses, members, tasks }: Tasks) {
 }
 
 function Progress({ list: { statuses, tasks } }: { list: Tasks }) {
-  const counts: Partial<Record<StatusCategory, number>> = {};
+  const counts: Partial<TaskCounts> = {};
   for (const { id, category } of statuses) {
     const count = tasks.filter(({ statusId }) => statusId === id).length;
     counts[category] = (counts[category] ?? 0) + count;
