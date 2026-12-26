@@ -2,7 +2,7 @@
 
 import { Component, type RefObject } from "react";
 
-import { glideTiming } from "@/lib/motion";
+import { glideTiming, motionTime } from "@/lib/motion";
 
 type Props = {
   /**
@@ -63,7 +63,9 @@ export class GlideToPlace extends Component<Props> {
 
   private lookBefore() {
     const holder = this.props.holder.current;
-    if (!holder || this.before || glideTiming().duration === 0) return;
+    if (!holder || this.before || motionTime() === 0) return;
+    // Next.js may be about to show a page again that it kept.
+    if (!holder.checkVisibility()) return;
     const { moved, lifted } = this.props;
     const items = itemsIn(holder);
     const seen = new Set([...nearby(items), ...this.glides.keys()]);
@@ -95,12 +97,13 @@ export class GlideToPlace extends Component<Props> {
       return { key, from, element, to: element && placeOf(element) };
     });
 
-    const { top } = holder.getBoundingClientRect();
+    const top = holder.getBoundingClientRect().top - holder.scrollTop;
     /** No further from the screen than needed, or it would only flash by. */
     const near = ({ x, y }: Place) => ({
       x,
       y: Math.max(-NEARBY - top, Math.min(y, innerHeight + NEARBY - top)),
     });
+    const timing = glideTiming();
     const earlier = this.glides;
     this.glides = new Map();
     for (const { key, element, from, to } of after) {
@@ -118,7 +121,7 @@ export class GlideToPlace extends Component<Props> {
         transform: `translate(${x - to.x}px, ${y - to.y}px)`,
         ...(key === this.props.moved && { zIndex: 1 }),
       }));
-      const animation = element.animate(frames, glideTiming());
+      const animation = element.animate(frames, timing);
       const glide = { element, animation, frames, to };
       this.glides.set(key, glide);
       animation.onfinish = () => {

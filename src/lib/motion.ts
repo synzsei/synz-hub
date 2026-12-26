@@ -26,11 +26,9 @@ export function motionSpring(share = 1): Transition {
 
 /** The same spring for `element.animate`, where the browser does the moving. */
 export function glideTiming(): { duration: number; easing: string } {
-  const time = motionTime();
-  if (time === 0) return { duration: 0, easing: "linear" };
   const css = spring({
     keyframes: [0, 1],
-    visualDuration: time / 1000,
+    visualDuration: motionTime() / 1000,
     bounce: 0,
   }).toString();
   // A time and an easing: "500ms linear(…)".
