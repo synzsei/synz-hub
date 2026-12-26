@@ -16,6 +16,7 @@ import { Glide, GlideItem } from "@/components/glide";
 import { PageHeading, SectionHeading } from "@/components/headings";
 import { Loading } from "@/components/loading";
 import { Markdown } from "@/components/markdown";
+import { MenuField } from "@/components/menu-field";
 import { ColorField } from "@/components/project/color-field";
 import { ProjectDot } from "@/components/project/project-color";
 import { ProjectProgress } from "@/components/project/project-progress";
@@ -23,7 +24,7 @@ import { StatusHeading } from "@/components/project/status-heading";
 import { StatusMark } from "@/components/project/status-mark";
 import { NoRows, Row, Rows } from "@/components/rows";
 import { SectionCard } from "@/components/section-card";
-import { MoveToMenu } from "@/components/task/move-to-menu";
+import { MoveToButton, MoveToMenu } from "@/components/task/move-to-menu";
 import { PriorityLabel } from "@/components/task/priority-label";
 import { DueDate, TaskDetails } from "@/components/task/task-details";
 import { TextLink } from "@/components/text-link";
@@ -87,7 +88,10 @@ const FILLED = [
 const VARIANTS = ["default", "outline", "ghost", "destructive"] as const;
 const YEARS_AGO = "2020-02-29";
 const YEARS_AHEAD = "2099-02-28";
-const STATUSES = defaultStatuses.map(({ name }) => ({ id: name, name }));
+const STATUSES = defaultStatuses.map((status) => ({
+  id: status.name,
+  ...status,
+}));
 
 /**
  * Shows every component in all its states. Those that a pointer or the keyboard
@@ -261,6 +265,17 @@ function Fields() {
   const options = STATUSES.map(({ name }) => (
     <option key={name}>{name}</option>
   ));
+  const [statusId, setStatusId] = useState(STATUSES[0].id);
+  const menu = {
+    value: statusId,
+    choices: STATUSES.map(({ id, name, category }) => ({
+      value: id,
+      name,
+      mark: <StatusMark category={category} />,
+    })),
+    onChoose: setStatusId,
+  };
+
   return (
     <>
       <SectionHeading>Fields</SectionHeading>
@@ -281,19 +296,14 @@ function Fields() {
         <SelectField label="Choice" name="a">
           {options}
         </SelectField>
-        <SelectField
-          label="Choice with a mark"
-          name="a"
-          mark={<StatusMark category="not started" />}
-        >
-          {options}
-        </SelectField>
         <SelectField label="Focused choice" name="a" data-shown="focus">
           {options}
         </SelectField>
         <SelectField label="Disabled choice" name="a" disabled>
           {options}
         </SelectField>
+        <MenuField label="Choice saved at once" {...menu} />
+        <MenuField label="Disabled menu" disabled {...menu} />
         <TextAreaField label="Long text" defaultValue="Weed first." />
         <TextAreaField label="Disabled long text" disabled />
       </div>
@@ -436,11 +446,11 @@ function Tasks() {
           isOnBoard
         />
         <MoveToMenu
-          taskKey="WEB-1"
-          statusId={statusId}
           statuses={STATUSES}
           onMove={(_, chosen) => setStatusId(chosen)}
-        />
+        >
+          <MoveToButton taskKey="WEB-1" statusId={statusId} />
+        </MoveToMenu>
       </Examples>
       <Examples of="Status Categories">
         {statusCategories.map((category) => (

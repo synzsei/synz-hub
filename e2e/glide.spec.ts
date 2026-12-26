@@ -2,6 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 
 import { seedPassword } from "../src/server/db/seed";
 import {
+  choose,
   chosen,
   createProject,
   expect,
@@ -93,7 +94,7 @@ test("a fainter background follows the mouse over the rows of lists", async ({
   const saved = page.waitForResponse((answer) =>
     (answer.request().postData() ?? "").includes("assignee"),
   );
-  await field(page, "Assignee").selectOption({ label: "Dana Test" });
+  await choose(page, "Assignee", "Dana Test");
   await saved;
   await page.goto(`/${linkName}/my-tasks`);
   await expectToFollow("Dig the beds");

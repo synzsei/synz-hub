@@ -95,6 +95,9 @@ const board = () =>
         .map((link) => link.textContent!.replace("Task ", "")),
     ]),
   );
+/** The button that opens a Task's menu. */
+const moveTo = (key: string) =>
+  screen.getByRole("button", { name: `Move ${key} to` });
 const press = (key: string) =>
   fireEvent.keyDown(document.activeElement!, { key });
 const focus = (name: string) => screen.getByRole("link", { name }).focus();
@@ -171,14 +174,11 @@ test("Escape puts a Task back, and nothing is sent", async () => {
 
 test("the menu moves a Task to the bottom, and a refusal brings it back", async () => {
   const { sent, refuse } = setup();
-  const menu = screen.getByRole("combobox", { name: "Move WEB-1 to" });
-  menu.focus();
-  fireEvent.change(menu, { target: { value: "s3" } });
+  fireEvent.click(moveTo("WEB-1"));
+  fireEvent.click(await screen.findByRole("menuitemradio", { name: "Done" }));
 
   await waitFor(() => expect(board().Done).toEqual(["WEB-3", "WEB-1"]));
-  expect(document.activeElement).toBe(
-    screen.getByRole("combobox", { name: "Move WEB-1 to" }),
-  );
+  await waitFor(() => expect(document.activeElement).toBe(moveTo("WEB-1")));
   await waitFor(() => expect(sent).toHaveLength(1));
 
   await refuse();
@@ -256,8 +256,16 @@ test("on a filtered board a Task goes next to those that are shown", async () =>
     "2 of 3 Tasks fit the filters.",
   );
   // The menu still leads everywhere.
-  const menu = screen.getByRole("combobox", { name: "Move WEB-1 to" });
-  expect(menu.textContent).toBe("TodoIn ReviewDone");
+  fireEvent.click(moveTo("WEB-1"));
+  const choices = await screen.findAllByRole("menuitemradio");
+  expect(choices.map(({ textContent }) => textContent)).toEqual([
+    "Todo",
+    "In Review",
+    "Done",
+  ]);
+  expect(choices[0].getAttribute("aria-checked")).toBe("true");
+  press("Escape");
+  await waitFor(() => expect(document.activeElement).toBe(moveTo("WEB-1")));
   focus("Task WEB-1");
   press(" ");
   press("ArrowRight");
@@ -274,7 +282,7 @@ test("on a filtered board a Task goes next to those that are shown", async () =>
 test("in an Archived Project nothing can be moved or added", () => {
   setup("", true);
   expect(board().Todo).toEqual(["WEB-1", "WEB-2"]);
-  expect(screen.queryByRole("combobox", { name: /^Move/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: /^Move/ })).toBeNull();
   expect(screen.queryByRole("textbox")).toBeNull();
   focus("Task WEB-1");
   press(" ");
