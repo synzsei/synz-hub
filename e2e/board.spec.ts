@@ -82,9 +82,8 @@ test("drag Tasks on the board, and see the same order after a refresh", async ({
 
   // If saving fails, the Task goes back with a message.
   await page.route("**/tasks/PLANT-*", (route) => route.abort());
-  await page
-    .getByRole("combobox", { name: "Move PLANT-3 to" })
-    .selectOption("Canceled");
+  await page.getByRole("button", { name: "Move PLANT-3 to" }).click();
+  await page.getByRole("menuitemradio", { name: "Canceled" }).click();
   await expect(page.getByText("Couldn't reach Synz Hub")).toBeVisible();
   await expect(cards(page, "In Review")).toHaveText(["Three"]);
   await expect(cards(page, "Canceled")).toHaveCount(0);

@@ -56,27 +56,14 @@ export function TextAreaField({
 /** A choice from a short list. Its children are the options. */
 export function SelectField({
   label,
-  mark,
   ...props
-}: React.ComponentProps<"select"> & {
-  label: string;
-  name: string;
-  /** Goes before the chosen option, such as its color. */
-  mark?: React.ReactNode;
-}) {
+}: React.ComponentProps<"select"> & { label: string; name: string }) {
   const id = useId();
 
   return (
     <Field>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <div className="relative">
-        {mark && (
-          <span className="pointer-events-none absolute inset-y-0 left-2.5 grid place-items-center">
-            {mark}
-          </span>
-        )}
-        <Select id={id} className={mark ? "pl-6.5" : undefined} {...props} />
-      </div>
+      <Select id={id} {...props} />
     </Field>
   );
 }
