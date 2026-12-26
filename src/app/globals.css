@@ -1,6 +1,4 @@
 @import "tailwindcss";
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
 
 /*
  * Synz Hub's look: near-black or light pages, rounded and softly lit cards, and
@@ -297,8 +295,11 @@
       position: relative;
       /* As high as its line, so that the one that counts is at its height. */
       display: inline-block;
-      animation: entrance-hide-number var(--entrance)
-        var(--entrance-delay, 0ms) backwards;
+      /* Only if the browser can show the one that counts. */
+      @supports (content: "1" / "") {
+        animation: entrance-hide-number var(--entrance)
+          var(--entrance-delay, 0ms) backwards;
+      }
     }
     .entrance-number::before {
       --counted: var(--number);
