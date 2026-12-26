@@ -36,3 +36,4 @@ Forms that open in place of something do so smoothly, and what's below makes roo
 - For 07: the bar in `ProjectProgress` glides by itself. It doesn't fill up when it first appears.
 - For 08: `Count` rolls when its number changes, not when it first appears.
 - For tests: what's fading away is still on the page for a moment. `field` in `e2e/fixtures.ts` leaves it out.
+- For 13: `search.spec.ts` sometimes fails because it presses Ctrl+K before React listens for it, about 190 ms after the button shows. That gap is the same without this ticket. It failed in 1 of 30 runs with the ticket and in 0 of 30 without.
