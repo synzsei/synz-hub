@@ -124,7 +124,10 @@ export async function createWorkspace(
   await field(page, "Link name").fill(linkName);
   await page.getByRole("button", { name: "Create Workspace" }).click();
   await expect(page).toHaveURL(`/${linkName}`);
-  await expect(page.getByRole("heading", { name })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Switch Workspace" }),
+  ).toContainText(name);
 }
 
 /** The backgrounds of what's chosen in a group, and of what's under the mouse. */

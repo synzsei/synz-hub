@@ -1,4 +1,5 @@
 import { apiPaths } from "@/lib/api-paths";
+import { NO_TASKS } from "@/lib/project-rules";
 import { useLive } from "@/lib/use-live";
 import type { ListedProject } from "@/server/data/projects";
 
@@ -9,6 +10,7 @@ const GONE: ListedProject = {
   description: "",
   color: "gray",
   progress: null,
+  taskCounts: NO_TASKS,
   isArchived: false,
 };
 

@@ -22,6 +22,7 @@ import { MenuField } from "@/components/menu-field";
 import { ColorField } from "@/components/project/color-field";
 import { ProjectDot } from "@/components/project/project-color";
 import { ProjectProgress } from "@/components/project/project-progress";
+import { StatusCategories } from "@/components/project/status-categories";
 import { StatusHeading } from "@/components/project/status-heading";
 import { StatusMark } from "@/components/project/status-mark";
 import { NoRows, Row, Rows } from "@/components/rows";
@@ -54,6 +55,7 @@ import { FieldSeparator } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   defaultStatuses,
+  NO_TASKS,
   projectColors,
   statusCategories,
   statusCategoryNames,
@@ -505,6 +507,15 @@ function Tasks() {
             {statusCategoryNames[category]}
           </span>
         ))}
+      </Examples>
+      <Examples of="How Tasks are spread over them">
+        {[{ "not started": 8, active: 4, done: 27, canceled: 1 }, NO_TASKS].map(
+          (counts, i) => (
+            <div key={i} className="w-64">
+              <StatusCategories counts={counts} />
+            </div>
+          ),
+        )}
       </Examples>
       <Examples of="Project colors">
         {projectColors.map((color) => (
