@@ -29,7 +29,7 @@ While a Task is dragged, the cards around it part to show where it would land. O
 
 2026-12-26: Built. A Task that's dragged leaves a gap of its own height where it would land, and the cards around it glide aside. The violet line is gone. The test with 500 Tasks passes, so the point about keeping the line doesn't apply.
 
-- The test with 500 Tasks, in frames of the same drag: before, typical 17 ms and worst 58 to 72 ms (3 runs). After, typical 17 ms and worst 50 to 67 ms (10 runs). Together with the shared menu of 05, typical and worst are both 17 ms (5 runs), which is as fast as the screen draws.
+- The test with 500 Tasks, in frames of the same drag: before, typical 17 ms and worst 58 to 72 ms (3 runs). After, typical 17 ms and worst 50 to 67 ms (10 runs). Together with 05, 06 and 07, typical 17 ms and worst 17 ms, once 33 ms (5 runs). 17 ms is as fast as the screen draws.
 - `GlideToPlace` does the gliding, for whatever moves a card: the mouse, keys, "Move to", a refusal or a refresh. It looks where cards are right before a change and right after, and lets each glide from the one to the other. It only measures cards within 200 pixels of the screen, and the one that was moved last. `/docs/components` shows it.
 - Motion's own `layout` isn't used, because it measures every card whenever one changes. The browser does the moving, with the same spring and time as everything else (`glideTiming`).
 - What's let go is the card itself, which glides on from under the pointer. Before, a copy glided there and kept the card, and what it lay on, from being pressed until it had landed.
