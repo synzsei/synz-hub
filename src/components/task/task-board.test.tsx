@@ -272,7 +272,10 @@ test("a Task that moves to a hidden Status doesn't get the focus later", async (
   fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
   // The page only notices the address when it's drawn again.
   const [first, second, third] = list.tasks;
-  await refresh({ ...list, tasks: [first, second, { ...third, title: "New" }] });
+  await refresh({
+    ...list,
+    tasks: [first, second, { ...third, title: "New" }],
+  });
   await waitFor(() => expect(board().Done).toEqual(["New", "WEB-1"]));
   expect(document.activeElement).toHaveProperty("textContent", "Task WEB-2");
 });

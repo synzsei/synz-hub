@@ -37,3 +37,5 @@ Forms that open in place of something do so smoothly, and what's below makes roo
 - For 08: `Count` rolls when its number changes, not when it first appears.
 - For tests: what's fading away is still on the page for a moment. `field` in `e2e/fixtures.ts` leaves it out.
 - For 13: `search.spec.ts` sometimes fails because it presses Ctrl+K before React listens for it, about 190 ms after the button shows. That gap is the same without this ticket. It failed in 1 of 30 runs with the ticket and in 0 of 30 without.
+
+2026-12-26, after the review: "It can be used at once" was only true for typing. The lower part of a form that opened couldn't be pressed until there was room for it, and the press hit what's below. Now it can: while something opens, a mask hides the rest of it, which still takes presses. `in-place.spec.ts` has a test. Only while something larger leaves is the rest cut off for presses too, so that it isn't in the way.

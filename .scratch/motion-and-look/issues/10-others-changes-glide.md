@@ -38,3 +38,11 @@ When someone else moves, creates or finishes a Task, it glides to its new place,
 - Tests that changed: the one in `task-board.test.tsx` that expected others' changes to show while a Task is held now expects them to wait, as this ticket says. `refresh.spec.ts` covers a drag and typing, and `changes.spec.ts` is new. Holding by touch was only tried out in a browser and has no test.
 - Dragging with 500 Tasks: typical and worst 17 ms (4 runs). The board's JavaScript is 450.4 kB, and was 448.8 kB.
 - Left as it was: if the Status that a Task held by keyboard is going to is deleted, its card can't be seen until something else is picked up.
+
+2026-12-26, after the review: Three faults in the waiting, each with a test that failed before.
+
+- What waited showed as soon as a mouse press took the focus from the field, so the button could move away before it was let go, and the press was lost. Now it waits until the press is over, or 5 seconds at most.
+- Enter or Escape in search counted as typing for 5 more seconds, though the field was gone.
+- A page that Next.js had kept showed what it had when it was left, for as long as others' changes had to wait. It now starts with the newest.
+
+Holding by touch has a test since ticket 13.

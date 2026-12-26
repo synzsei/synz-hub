@@ -41,3 +41,8 @@ While a Task is dragged, the cards around it part to show where it would land. O
 - For 12: while a card glides it has a `transform` from `element.animate`, and nothing stays behind on it. `getBoundingClientRect` gives where it's drawn.
 
 2026-12-26, later: Fixed a card that was grabbed while it was still gliding. It landed right, but what's lifted showed at the card's final place, about 500 pixels from the pointer in the new browser test. dnd-kit measures a card where it belongs, not where it's drawn, and `GlideToPlace` takes the glide away for a moment just when dnd-kit measures. The board now notes where a card is drawn when it's pressed, and lifts it from there. That's also right when it glides on before the drag starts.
+
+2026-12-26, after the review: The focus and the news weren't kept in two cases, though the box about them is ticked. Both are fixed, with tests in `task-board.test.tsx`.
+
+- Someone else moves the Task that's held by keyboard, and then it's put back or dropped where it was. The old Status was announced and the focus was gone. Now the board says where the Task is and the focus stays on it. So "Put back" also counts the Tasks that show right after, and one test expects "1 of 2" where it said "1 of 1".
+- After "Move to" a Status that a filter hides, the focus jumped to the Task when it showed up again, however much later. It no longer does. Older than this spec.

@@ -42,3 +42,11 @@ Opening a Task from the board or a list makes its card grow into the Task's page
 - For 13: `growing-task.spec.ts` covers this. `slowDown` and `setMotion` moved from `pages.spec.ts` to the fixtures.
 
 2026-12-26, later: Going back to the Project now keeps its filters and sort, as the User decided, so what's above about a filtered board no longer goes. The page shrinks into its card or row there too. It still only fades in if the Task no longer fits the filters, or if its change gives it another place in the sort. That and the test are in ticket 13. `TaskLink` takes the `task` instead of its `statusId`.
+
+2026-12-26, after the review: The second box was ticked too early. After its Status or the sorted field had changed, the page only faded in, although the card could be on the screen. Now the page shrinks into its card wherever that is, on the board and in the list.
+
+- Where the card is now can only be measured once the Project's page is there. So at the click the page shrinks to where the card was, and the card goes on from there to its new place. If the Project takes a while, it stays there until then.
+- The board is also scrolled sideways to where it was, which it wasn't after such a change.
+- The page still only fades in if the Task no longer fits the filters, if the window has another width, and in the other cases above that have no card to go back to.
+- `growing-task.spec.ts` no longer expects that nothing shrinks after such a change. It has new tests for the board, also when the browser has forgotten its Tasks, for the list and for a sort.
+- Names in `opened-task.ts` that were too alike have changed, such as `openFrom` to `noteCard`.

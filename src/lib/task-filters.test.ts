@@ -159,7 +159,9 @@ test("a Task that changed is in the same place, another, or none", () => {
   expect(place("priority=high", everything)).toBe("hidden");
   expect(place("due=today", everything)).toBe("hidden");
   expect(place("status=Todo", everything)).toBe("same");
-  expect(place("status=Todo", { status: { id: "s2", ...done } })).toBe("hidden");
+  expect(place("status=Todo", { status: { id: "s2", ...done } })).toBe(
+    "hidden",
+  );
 
   expect(place("sort=newest", everything)).toBe("same");
   for (const sort of ["priority", "due", "updated"]) {

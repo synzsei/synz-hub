@@ -37,12 +37,12 @@ On a computer, about 5 minutes:
 
 1. Load Home, and watch its entrance. Then go to other pages with the sidebar, and move the mouse along it.
 2. On a board, drag a Task between others, and into another column. Do it once more by keyboard: Space, the arrow keys, Space.
-3. Filter and sort the board, open a Task, and go back with the link to its Project. The page shrinks into the card, and the filters are still there.
+3. Filter and sort the board, open a Task, and go back with the link to its Project. The page shrinks into the card, and the filters are still there. Then do it again, but change the Status before you go back: the page shrinks to where the card was, and the card goes on to its new column.
 4. Open a menu, search with Ctrl+K or ⌘K, and edit a description.
 5. Have the board open in two windows. Move a Task in one, and watch the other.
 6. Do some of it in the other mode, and with less motion turned on in your device's settings.
 
-On a phone, about 3 minutes: open the menu, hold a Task and drag it, scroll the board sideways, open a Task and go back, and edit something.
+On a phone, about 3 minutes: open the menu, hold a Task and drag it, scroll the board sideways, open a Task and go back, once also after changing its Status, and edit something.
 
 What to decide there. Each stays as it is unless you say so:
 
@@ -53,7 +53,7 @@ What to decide there. Each stays as it is unless you say so:
 
 ### Fixed in the app
 
-- **Filters are kept when going back from a Task**, as the User decided. That goes for the sort too, also after loading the Task again. The page shrinks into its card there as well, if the card is still in its place. From search, the Inbox or a link, the way back is the whole Project, as before.
+- **Filters are kept when going back from a Task**, as the User decided. That goes for the sort too, also after loading the Task again. The page shrinks into its card there as well. From search, the Inbox or a link, the way back is the whole Project, as before.
 - **Filters chosen quickly are all kept.** The second one could undo the first, because Next.js notices a new address a moment later. Older than this spec.
 - **A form sent while the app still starts is sent once it has started.** The browser used to send it by itself, which loaded the page again and lost what was filled in. Older than this spec. This is why the test that deletes an account with only Google was unreliable.
 - **Ctrl+K works while the app still starts.** The browser opened its own search instead.
@@ -90,5 +90,15 @@ What to decide there. Each stays as it is unless you say so:
 ### Left as it was
 
 - **A Task held by keyboard can disappear from the board.** Older than this spec: it's the same on c6158c2. Pick up a card with Space and move it to another column with the arrow keys, while someone else deletes that Status. The card is in no column until another one is picked up or the page is loaded again. `held` in `task-board.tsx` still puts it under the Status that's gone. The card had the focus and is gone with it, so no key can let go of it.
-- `/docs/components` doesn't show a card growing into a Task's page, because that needs a Task.
-- Other pages that lead on by themselves, such as `/` and `/sign-in` for someone who's signed in, still show "Loading…" first and load twice. Next.js does that with pages that are sent in parts. Older than this spec, and nothing that someone typed can be lost.
+- Other pages that lead on by themselves, such as `/` and `/sign-in` for someone who's signed in, still show gray shapes first and load twice. Next.js does that with pages that are sent in parts. Older than this spec, and nothing that someone typed can be lost.
+
+2026-12-26, after the review: A review of the whole branch read the code against the spec and against how this repo is written. What it found is fixed, except where it says so below. The list for the User has one thing more: changing the Status before going back.
+
+- Faults, each seen in a failing test first. Details are under the tickets: a press right after typing that missed, search that counted as typing, and old data on a kept page (10), a Task that others moved while it was held, and the focus after a hidden Status (09), and the lower part of a form that couldn't be pressed (06).
+- "A form sent while the app still starts is sent once it has started" wasn't true of every form. A new Task, Project, Workspace, Invitation or Comment was sent as if it were empty, also when it was sent after the start but typed before it. Now it's sent as it shows. `sign-in.spec.ts` has a test.
+- After a change of Status or of the sorted field, the page shrinks into its card too (12). The start page and the pages before signing in have gray shapes (11).
+- The box about the page of all components was ticked too early: the card that grows wasn't on it. It is now, with a made-up card.
+- Two browser tests counted how often something moved in between, which the spec says tests don't do. Those two lines are gone.
+- What was written twice is shared now, and alike names are apart. Two things stay double. The proxy and the page both send someone who opens an old verification link to sign in, because the page still has to when a session has ended, and the address already comes from one place. And five browser tests look at every frame with their own loop, because each looks at something else and only the loop is the same.
+- Numbers of the finished code, sent compressed: 454.1 kB of JavaScript in the board's page (26 files) and 79.8 kB afterwards (10 files), so 533.9 kB in all. Before the review it was 525.7 kB. Dragging with 500 Tasks: typical 17 ms, worst 17 ms (4 runs).
+- All 104 browser tests passed without a retry.
