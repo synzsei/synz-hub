@@ -100,10 +100,11 @@ export function useShown<T>(path: string, newest: T): T {
     }),
   });
   const pending = changes.filter(({ status }) => status === "pending");
+  const isBack = useIsBack(isWaiting);
   const [last, setLast] = useState({ path, data: newest, pending });
 
   let data = last.data;
-  if (!isWaiting || last.path !== path) data = newest;
+  if (!isWaiting || isBack || last.path !== path) data = newest;
   else {
     // The viewer's own changes don't wait. One that was just saved goes on
     // being shown. What it did beyond its edits only the newest data can tell.
@@ -123,6 +124,21 @@ export function useShown<T>(path: string, newest: T): T {
     setLast({ path, data, pending });
   }
   return withEdits(data, path, pending);
+}
+
+/**
+ * Whether this page was left and is shown again, until nothing has to wait.
+ * Next.js keeps it as it was, and what it showed then is old by now.
+ */
+function useIsBack(isWaiting: boolean) {
+  const [isBack, setIsBack] = useState(false);
+  useLayoutEffect(() => {
+    // Only here, because a page is also rendered while it's hidden.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (!isWaiting) setIsBack(false);
+  }, [isWaiting]);
+  useLayoutEffect(() => () => setIsBack(true), []);
+  return isBack;
 }
 
 const withEdits = <T>(data: T, path: string, changes: { edits: Edit[] }[]): T =>
