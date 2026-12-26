@@ -1,12 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 
 import { ProjectDot } from "@/components/project/project-color";
 import { StatusMark } from "@/components/project/status-mark";
 import { NoRows, Row, Rows } from "@/components/rows";
+import { TaskLink } from "@/components/task/growing-task";
 import { TaskDetails } from "@/components/task/task-details";
 import { TaskFields } from "@/components/task/task-fields";
 import { TaskFilterBar } from "@/components/task/task-filter-bar";
@@ -94,21 +94,22 @@ export function MyTasks({ linkName }: { linkName: string }) {
               <div className="flex items-center gap-2">
                 <ProjectDot color={task.project.color} />
                 <span className="sr-only">{task.project.name}</span>
-                <Link
+                <TaskLink
                   href={`/${linkName}/${task.key}`}
-                  prefetch={false}
                   className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 hover:underline"
                 >
                   <span className="shrink-0 text-sm text-muted-foreground">
                     {task.key}
                   </span>
-                  <span className="min-w-0 font-medium">{task.title}</span>
+                  <span data-title className="min-w-0 font-medium">
+                    {task.title}
+                  </span>
                   <TaskDetails
                     task={{ ...task, assignee: null }}
                     category={task.status.category}
                     className="ml-auto"
                   />
-                </Link>
+                </TaskLink>
                 <span className="flex max-w-1/3 items-center gap-1.5 text-sm">
                   <StatusMark category={task.status.category} />
                   <span className="min-w-0">{task.status.name}</span>

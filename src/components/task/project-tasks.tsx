@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useState } from "react";
 
 import { Glide, GlideItem } from "@/components/glide";
 import { InPlace } from "@/components/in-place";
@@ -26,6 +26,7 @@ import {
   priorityChoices,
   type TaskSort,
 } from "@/lib/task-filters";
+import { returnToPlace } from "@/lib/opened-task";
 import { useLive } from "@/lib/use-live";
 import { useProject } from "@/lib/use-project";
 import { useTaskFilters } from "@/lib/use-task-filters";
@@ -57,6 +58,7 @@ export function ProjectTasks({
   prefix: string;
   initialView: ProjectView;
 }) {
+  useLayoutEffect(returnToPlace, []);
   const [view, setView] = useState(initialView);
   const View = view === "board" ? TaskBoard : TaskList;
   const { isArchived } = useProject(linkName, prefix);

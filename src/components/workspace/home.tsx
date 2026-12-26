@@ -10,6 +10,7 @@ import { ProjectList } from "@/components/project/project-list";
 import { StatusCategories } from "@/components/project/status-categories";
 import { Row, Rows } from "@/components/rows";
 import { SectionCard } from "@/components/section-card";
+import { TaskLink } from "@/components/task/growing-task";
 import { DueDate } from "@/components/task/task-details";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -236,9 +237,8 @@ function OpenTasksCard({
         >
           {next.map((task) => (
             <Row key={task.key}>
-              <Link
+              <TaskLink
                 href={`/${linkName}/${task.key}`}
-                prefetch={false}
                 className="flex min-h-10 items-center gap-3 hover:underline"
               >
                 <ProjectDot color={task.project.color} />
@@ -246,7 +246,7 @@ function OpenTasksCard({
                 <span className="shrink-0 text-sm text-muted-foreground max-sm:sr-only">
                   {task.key}
                 </span>
-                <span className="min-w-0 truncate font-medium">
+                <span data-title className="min-w-0 truncate font-medium">
                   {task.title}
                 </span>
                 {task.dueDate && (
@@ -257,7 +257,7 @@ function OpenTasksCard({
                     />
                   </span>
                 )}
-              </Link>
+              </TaskLink>
             </Row>
           ))}
         </Rows>

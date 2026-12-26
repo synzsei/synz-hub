@@ -9,6 +9,7 @@ import {
 
 import { AnnounceLoading } from "@/components/loading";
 import { motionTime } from "@/lib/motion";
+import { arrive } from "@/lib/opened-task";
 
 const never = () => () => {};
 
@@ -44,6 +45,8 @@ const layout = "flex min-w-0 grow flex-col gap-4";
 export function Page({ children }: { children: React.ReactNode }) {
   const page = useRef<HTMLDivElement>(null);
   useFadeIn(page);
+  // After what's on it, which may still need to know.
+  useLayoutEffect(() => arrive(true), []);
   return (
     <div ref={page} data-slot="page" className={layout}>
       {children}
@@ -57,9 +60,12 @@ export function Shapes({ children }: { children: React.ReactNode }) {
   // Before it fades in, because cleaning that up ends it.
   useLayoutEffect(() => {
     const element = shapes.current!;
-    return () => fadeAway(element);
+    // Now, because when they leave, the next ones may already be above them.
+    const top = topOf(element) - topOf(element.parentElement!);
+    return () => fadeAway(element, top);
   }, []);
   useFadeIn(shapes);
+  useLayoutEffect(() => arrive(false), []);
   return (
     <>
       <AnnounceLoading />
@@ -70,14 +76,16 @@ export function Shapes({ children }: { children: React.ReactNode }) {
   );
 }
 
+const topOf = (element: Element) => element.getBoundingClientRect().top;
+
 /**
  * Lets shapes fade away below the page that replaces them. Its cards would blink
  * otherwise, because they're where those of the shapes were. React removes the
  * shapes themselves, so this is a copy.
  */
-function fadeAway(shapes: HTMLElement) {
+function fadeAway(shapes: HTMLElement, top: number) {
   const time = motionTime();
-  const { top, left, right, width, height } = shapes.getBoundingClientRect();
+  const { left, right, width, height } = shapes.getBoundingClientRect();
   if (time === 0 || width === 0) return;
 
   const holder = shapes.parentElement!;
@@ -88,7 +96,7 @@ function fadeAway(shapes: HTMLElement) {
     position: "absolute",
     zIndex: "-1",
     pointerEvents: "none",
-    top: `${top - from.top}px`,
+    top: `${top}px`,
     // Both, so that it still fits if the window changes.
     left: `${left - from.left}px`,
     right: `${from.right - right}px`,
@@ -100,6 +108,7 @@ function fadeAway(shapes: HTMLElement) {
     ?.getAnimations()[0]?.currentTime;
   copy.style.setProperty("--breathed", `-${Number(breath ?? 0)}ms`);
   holder.prepend(copy);
+  goOnAs(copy, shapes);
   const fade = copy.animate(
     { opacity: [Number(getComputedStyle(shapes).opacity), 0] },
     // Slowly at first, until the page covers it.
@@ -107,4 +116,21 @@ function fadeAway(shapes: HTMLElement) {
   );
   const remove = () => copy.remove();
   fade.finished.then(remove, remove);
+}
+
+/** What still grows or fades among shapes does so in their copy too. */
+function goOnAs(copy: HTMLElement, shapes: HTMLElement) {
+  const parts = [...shapes.querySelectorAll("*")];
+  const copies = copy.querySelectorAll("*");
+  for (const animation of shapes.getAnimations({ subtree: true })) {
+    const { effect, currentTime, playState } = animation;
+    if (animation instanceof CSSAnimation || playState !== "running") continue;
+    const { target } = effect as KeyframeEffect;
+    const part = copies[parts.indexOf(target!)];
+    if (!part) continue;
+    part.animate(
+      (effect as KeyframeEffect).getKeyframes() as unknown as Keyframe[],
+      effect!.getTiming() as KeyframeAnimationOptions,
+    ).currentTime = currentTime;
+  }
 }
