@@ -279,6 +279,31 @@ test("a Task that's still gliding can be opened, and grabbed where it is", async
   await expect(page).toHaveURL(`/${linkName}/PLANT-1`);
 });
 
+test("nothing is lost of what's typed right after a drop", async ({ page }) => {
+  const linkName = await newWorkspace(page);
+  await createProject(page, linkName, "Planting", "PLANT");
+  await addTasks(page, "One");
+  await drag(
+    page,
+    cards(page, "Todo").first(),
+    column(page, "In Progress"),
+    60,
+  );
+  // Faster than a test can press keys, or it would only fail now and then.
+  await field(page, "New Task").evaluate((field) => {
+    const type = () => document.execCommand("insertText", false, "Two");
+    addEventListener("mouseup", () =>
+      setTimeout(() => {
+        field.focus();
+        setTimeout(type, 10);
+      }),
+    );
+  });
+  await page.mouse.up();
+  await expect(field(page, "New Task")).toHaveValue("Two");
+  await expect(cards(page, "In Progress")).toHaveText(["One"]);
+});
+
 test("a Task that's moved stays in sight on a board longer than the screen", async ({
   page,
 }) => {

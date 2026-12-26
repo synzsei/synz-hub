@@ -170,6 +170,7 @@ export const watch = (page: Page, text: string) =>
     };
     look();
   }, text);
+
 /** All the ways it was seen in, once nothing moves any more. */
 export async function placesSeen(page: Page) {
   await settle(page);

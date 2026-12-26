@@ -296,11 +296,11 @@ export function TaskBoard({
         onDragStart={({ active }) => pickUp(String(active.id), "pointer")}
         onDragMove={dragMove}
         onDragEnd={() => {
-          ignoreNextClick();
+          letGo();
           drop();
         }}
         onDragCancel={() => {
-          ignoreNextClick();
+          letGo();
           cancel();
         }}
         accessibility={{ announcements: SILENT }}
@@ -378,16 +378,27 @@ const sortedHint = (sort: TaskSort) =>
 
 /**
  * Letting go of a dragged card also counts as a click on its link, which would
- * open the Task.
+ * open the Task. And for a moment, dnd-kit goes on undoing every selection. In
+ * a field that someone types in by then, that would lose a key.
  */
-function ignoreNextClick() {
-  const ignore = (event: MouseEvent) => {
+function letGo() {
+  const ignoreClick = (event: MouseEvent) => {
     event.preventDefault();
     event.stopPropagation();
   };
-  window.addEventListener("click", ignore, { capture: true, once: true });
-  // The click comes at once, or not at all.
-  setTimeout(() => window.removeEventListener("click", ignore, true), 50);
+  const keepCaret = (event: Event) => {
+    if (document.activeElement?.matches("input, textarea")) {
+      event.stopPropagation();
+    }
+  };
+  window.addEventListener("click", ignoreClick, { capture: true, once: true });
+  window.addEventListener("selectionchange", keepCaret, true);
+  // The click comes at once, or not at all. dnd-kit takes as long to stop, and
+  // it began before this.
+  setTimeout(() => {
+    window.removeEventListener("click", ignoreClick, true);
+    window.removeEventListener("selectionchange", keepCaret, true);
+  }, 50);
 }
 
 /** The board says these itself, the same way for every way of moving. */
