@@ -64,6 +64,18 @@ test("typing @ suggests Members, and works by keyboard", async () => {
   expect(saved()).toBe(`Ask @{${id(1)}} `);
 });
 
+test("what's typed right after a Mention comes after it", async () => {
+  const { area, type, press } = await setup();
+  type("Ask @sam to dig");
+  area.setSelectionRange("Ask @sam".length, "Ask @sam".length);
+  fireEvent.select(area);
+  press("Enter");
+  // At once, because the next key may come before anything that waits.
+  expect(area.value).toBe("Ask @Sam Okafor to dig");
+  expect(area.selectionStart).toBe("Ask @Sam Okafor ".length);
+  expect(area.selectionEnd).toBe("Ask @Sam Okafor ".length);
+});
+
 test("Escape closes the suggestions, and Enter is a new line again", async () => {
   const { type, press, suggested } = await setup();
   type("@sam");

@@ -1,6 +1,7 @@
 "use client";
 
 import { type KeyboardEvent, useId, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 
 import { TextAreaField } from "@/components/form";
 import { Markdown } from "@/components/markdown";
@@ -123,13 +124,13 @@ function useSuggestions(
 
   function insert(label: string) {
     const before = `${text.slice(0, typed!.start)}@${label} `;
-    setText(before + text.slice(cursor!).replace(/^ /, ""));
-    setCursor(null);
-    // Once the new text is there, go on after the name.
-    setTimeout(() => {
-      area.current?.focus();
-      area.current?.setSelectionRange(before.length, before.length);
+    // At once, because the next key has to go after the name.
+    flushSync(() => {
+      setText(before + text.slice(cursor!).replace(/^ /, ""));
+      setCursor(null);
     });
+    area.current?.focus();
+    area.current?.setSelectionRange(before.length, before.length);
   }
 
   function onKeyDown(event: KeyboardEvent) {
