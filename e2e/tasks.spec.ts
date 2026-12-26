@@ -1,4 +1,11 @@
-import { createProject, expect, field, newWorkspace, test } from "./fixtures";
+import {
+  choose,
+  createProject,
+  expect,
+  field,
+  newWorkspace,
+  test,
+} from "./fixtures";
 
 test("create, edit and move a Task", async ({ page }) => {
   const linkName = await newWorkspace(page);
@@ -45,11 +52,11 @@ test("create, edit and move a Task", async ({ page }) => {
   const saved = page.waitForResponse((answer) =>
     (answer.request().postData() ?? "").includes("statusId"),
   );
-  await field(page, "Assignee").selectOption("Dana Test");
-  await field(page, "Priority").selectOption("High");
+  await choose(page, "Assignee", "Dana Test");
+  await choose(page, "Priority", "High");
   await field(page, "Due Date").fill("2020-02-29");
   await expect(page.getByText("Overdue: Feb 29, 2020")).toBeVisible();
-  await field(page, "Status").selectOption("Done");
+  await choose(page, "Status", "Done");
   await expect(page.getByText("Overdue")).toHaveCount(0);
   expect((await saved).ok()).toBe(true);
 
@@ -57,9 +64,7 @@ test("create, edit and move a Task", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Order seeds" }),
   ).toBeVisible();
-  await expect(field(page, "Status").locator("option:checked")).toHaveText(
-    "Done",
-  );
+  await expect(field(page, "Status")).toHaveText("Done");
 
   await page.getByRole("link", { name: "Planting" }).first().click();
   await expect(
@@ -108,7 +113,7 @@ test("what's pressing has its color, and a word or icon with it", async ({
     expect((await saved).ok()).toBe(true);
   };
   await page.goto(`/${linkName}/PLANT-1`);
-  await save(() => field(page, "Priority").selectOption("Urgent"));
+  await save(() => choose(page, "Priority", "Urgent"));
   await save(() => field(page, "Due Date").fill("2020-02-29"));
   await page.goto(`/${linkName}/PLANT-2`);
   // As the device writes it, which decides when a day is over.
@@ -150,7 +155,7 @@ test("what's pressing has its color, and a word or icon with it", async ({
   await page.goto(`/${linkName}/PLANT-2`);
   await expect(page.getByText("Due Today")).toBeVisible();
   // What's finished isn't pressing anymore.
-  await save(() => field(page, "Status").selectOption("Done"));
+  await save(() => choose(page, "Status", "Done"));
   await expect(page.getByText("Due Today")).toHaveCount(0);
   await page.goto(`/${linkName}/projects/PLANT`);
   await expect(

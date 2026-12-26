@@ -42,9 +42,21 @@ export async function linkFromEmail(to: string, nth = 1): Promise<string> {
   return link!;
 }
 
-/** A field on the page you see. Next.js keeps earlier pages, but hidden. */
+/**
+ * A field on the page you see. Next.js keeps earlier pages, but hidden. The menu
+ * of a field has the same label.
+ */
 export const field = (page: Page, label: string) =>
-  page.getByLabel(label, { exact: true }).filter({ visible: true });
+  page
+    .getByLabel(label, { exact: true })
+    .and(page.locator(":not([role=menu])"))
+    .filter({ visible: true });
+
+/** Chooses from the menu of a field that's saved at once. */
+export async function choose(page: Page, label: string, option: string) {
+  await field(page, label).click();
+  await page.getByRole("menuitemradio", { name: option, exact: true }).click();
+}
 
 export async function signUp(page: Page, email: string, password: string) {
   await field(page, "Name").fill("Dana Test");

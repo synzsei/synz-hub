@@ -3,12 +3,16 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { SearchIcon } from "lucide-react";
+import { animate } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   type KeyboardEvent,
   useEffect,
   useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -17,9 +21,12 @@ import { Glide, GlideItem } from "@/components/glide";
 import { ProjectDot } from "@/components/project/project-color";
 import { StatusMark } from "@/components/project/status-mark";
 import { Button } from "@/components/ui/button";
+import { Growing } from "@/components/ui/growing";
 import { Input } from "@/components/ui/input";
-import { backdrop, popup } from "@/components/ui/popup";
+import { backdrop } from "@/components/ui/popup";
 import { apiPaths } from "@/lib/api-paths";
+import { motionSpring } from "@/lib/motion";
+import { type Opener, openerOf } from "@/lib/opener";
 import { searchWords } from "@/lib/search-words";
 import { useDebounced } from "@/lib/use-debounced";
 import { read } from "@/lib/use-live";
@@ -38,9 +45,12 @@ const useIsApple = () =>
 /** A button that opens search, which ⌘K or Ctrl+K does from anywhere. */
 export function Search({ linkName }: { linkName: string }) {
   const [isOpen, setIsOpen] = useState(false);
+  const [opener, setOpener] = useState<Opener>();
+  const button = useRef<HTMLButtonElement>(null);
   const isApple = useIsApple();
 
   useEffect(() => {
+    if (isOpen) return;
     const open = (event: globalThis.KeyboardEvent) => {
       if (event.key.toLowerCase() !== "k" || event.shiftKey || event.altKey) {
         return;
@@ -48,15 +58,26 @@ export function Search({ linkName }: { linkName: string }) {
       if (event.metaKey === event.ctrlKey) return;
       // Browsers use it for their own search.
       event.preventDefault();
+      const had = document.activeElement;
+      setOpener(
+        openerOf(button.current, had === document.body ? undefined : had),
+      );
       setIsOpen(true);
     };
     window.addEventListener("keydown", open);
     return () => window.removeEventListener("keydown", open);
-  }, []);
+  }, [isOpen]);
 
   return (
-    <Dialog.Root open={isOpen} onOpenChange={setIsOpen}>
+    <Dialog.Root
+      open={isOpen}
+      onOpenChange={(isOpen) => {
+        if (isOpen) setOpener(openerOf(button.current));
+        setIsOpen(isOpen);
+      }}
+    >
       <Dialog.Trigger
+        ref={button}
         render={
           <Button
             variant="outline"
@@ -74,16 +95,17 @@ export function Search({ linkName }: { linkName: string }) {
         </kbd>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Backdrop className={backdrop} />
-        <Dialog.Popup
+        <Dialog.Backdrop
           className={cn(
-            popup,
-            "fixed top-[10dvh] left-1/2 z-50 flex max-h-[80dvh] w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 flex-col p-2",
+            backdrop,
+            "transition-opacity data-closed:pointer-events-none data-ending-style:opacity-0 data-starting-style:opacity-0",
           )}
-        >
-          <Dialog.Title className="sr-only">Search this Workspace</Dialog.Title>
-          <SearchField linkName={linkName} onClose={() => setIsOpen(false)} />
-        </Dialog.Popup>
+        />
+        <SearchPopup
+          linkName={linkName}
+          opener={opener}
+          onClose={() => setIsOpen(false)}
+        />
       </Dialog.Portal>
     </Dialog.Root>
   );
@@ -97,11 +119,13 @@ function hrefOf(linkName: string, result: SearchResult) {
   return `/${linkName}/${key}${commentId ? `#comment-${commentId}` : ""}`;
 }
 
-function SearchField({
+function SearchPopup({
   linkName,
+  opener,
   onClose,
 }: {
   linkName: string;
+  opener?: Opener;
   onClose: () => void;
 }) {
   const router = useRouter();
@@ -117,9 +141,15 @@ function SearchField({
     placeholderData: keepPreviousData,
     refetchInterval: false,
   });
-  const results = (isAsking && data) || [];
   const isReady = isAsking && data && !isPlaceholderData;
+  const found = useMemo<Found>(() => {
+    const results = (isAsking && data) || [];
+    const isNothing = isReady && results.length === 0;
+    return { results, nothingFor: isNothing ? query : undefined };
+  }, [isAsking, data, isReady, query]);
+  const { results } = found;
   const active = Math.min(chosen, results.length - 1);
+  const { place, leaving } = useSmoothHeight(found);
 
   function keyDown(event: KeyboardEvent) {
     if (results.length === 0 || event.nativeEvent.isComposing) return;
@@ -142,37 +172,155 @@ function SearchField({
   }
 
   return (
+    <Dialog.Popup
+      render={(props, { open }) => (
+        <Growing
+          isOpen={open}
+          opener={opener}
+          behind={
+            leaving && (
+              <div
+                inert
+                aria-hidden
+                style={{ top: leaving.below }}
+                className="absolute inset-x-0 bottom-0 overflow-hidden"
+              >
+                <div
+                  style={{ top: leaving.top - leaving.below }}
+                  className="absolute inset-x-0 px-2"
+                >
+                  <Results linkName={linkName} found={leaving.found} />
+                </div>
+              </div>
+            )
+          }
+          {...props}
+        />
+      )}
+      className="fixed top-[10dvh] left-1/2 z-50 max-h-[80dvh] w-[calc(100%-2rem)] max-w-xl -translate-x-1/2"
+    >
+      <Dialog.Title className="sr-only">Search this Workspace</Dialog.Title>
+      <div className="flex min-h-0 flex-col p-2">
+        <Input
+          autoFocus
+          type="search"
+          role="combobox"
+          aria-label="Search"
+          aria-expanded={results.length > 0}
+          aria-controls={`${id}-results`}
+          aria-autocomplete="list"
+          aria-activedescendant={active >= 0 ? `${id}-${active}` : undefined}
+          placeholder="Search Tasks, Comments and Projects"
+          autoComplete="off"
+          maxLength={200}
+          value={text}
+          onChange={(event) => {
+            setText(event.target.value);
+            setChosen(0);
+          }}
+          onKeyDown={keyDown}
+        />
+        <p role="status" className="sr-only">
+          {isReady &&
+            `${results.length} ${results.length === 1 ? "result" : "results"}`}
+        </p>
+        <div ref={place} className="flex min-h-0 flex-col">
+          <Results
+            linkName={linkName}
+            found={found}
+            id={id}
+            active={active}
+            onPoint={setChosen}
+            onOpen={onClose}
+          />
+        </div>
+      </div>
+    </Dialog.Popup>
+  );
+}
+
+/** What a search found, or what it found nothing for. */
+type Found = { results: SearchResult[]; nothingFor?: string };
+
+/**
+ * Lets the popup get as high as its results, which go in `place`. While it gets
+ * lower, the earlier ones stay behind the new ones, or it would have a gap.
+ */
+function useSmoothHeight(found: Found) {
+  const place = useRef<HTMLDivElement>(null);
+  const last = useRef<{ found: Found; height: number }>(undefined);
+  /** What's left of the height to go. */
+  const rest = useRef(0);
+  const glide = useRef<{ stop: () => void }>(undefined);
+  const [leaving, setLeaving] = useState<{
+    found: Found;
+    top: number;
+    below: number;
+  }>();
+
+  useLayoutEffect(() => {
+    const popup = place.current!.closest<HTMLElement>(".growing")!;
+    const height = popup.offsetHeight;
+    const before = last.current;
+    last.current = { found, height };
+    if (!before || before.height === height) return;
+
+    const drawn = before.height - rest.current;
+    const show = (left: number) => {
+      rest.current = left;
+      popup.style.setProperty("--rest", `${left}px`);
+    };
+    glide.current?.stop();
+    const spring = motionSpring();
+    if (spring.duration === 0) return show(0);
+    show(height - drawn);
+    glide.current = animate(height - drawn, 0, {
+      ...spring,
+      onUpdate: show,
+      onComplete: () => setLeaving(undefined),
+    });
+
+    const top = place.current!.offsetTop;
+    const below = place.current!.offsetParent!.clientHeight;
+    setLeaving((leaving) =>
+      height > drawn
+        ? undefined
+        : // Those before may still show below the last ones.
+          leaving && drawn > before.height
+          ? { ...leaving, below }
+          : { found: before.found, top, below },
+    );
+  }, [found]);
+  useEffect(() => () => glide.current?.stop(), []);
+
+  return { place, leaving };
+}
+
+function Results({
+  linkName,
+  found: { results, nothingFor },
+  id,
+  active,
+  onPoint,
+  onOpen,
+}: {
+  linkName: string;
+  found: Found;
+  /** Without one, these are the results that are about to go. */
+  id?: string;
+  active?: number;
+  onPoint?: (at: number) => void;
+  onOpen?: () => void;
+}) {
+  return (
     <>
-      <Input
-        autoFocus
-        type="search"
-        role="combobox"
-        aria-label="Search"
-        aria-expanded={results.length > 0}
-        aria-controls={`${id}-results`}
-        aria-autocomplete="list"
-        aria-activedescendant={active >= 0 ? `${id}-${active}` : undefined}
-        placeholder="Search Tasks, Comments and Projects"
-        autoComplete="off"
-        maxLength={200}
-        value={text}
-        onChange={(event) => {
-          setText(event.target.value);
-          setChosen(0);
-        }}
-        onKeyDown={keyDown}
-      />
-      <p role="status" className="sr-only">
-        {isReady &&
-          `${results.length} ${results.length === 1 ? "result" : "results"}`}
-      </p>
-      {isReady && results.length === 0 && (
+      {nothingFor !== undefined && (
         <p className="px-2.5 py-2 text-muted-foreground">
-          Nothing found for “{query}”.
+          Nothing found for “{nothingFor}”.
         </p>
       )}
       <Glide
-        id={`${id}-results`}
+        id={id && `${id}-results`}
         role="listbox"
         aria-label="Results"
         className="overflow-y-auto"
@@ -183,15 +331,15 @@ function SearchField({
             isPointed={i === active}
             render={
               <Link
-                id={`${id}-${i}`}
+                id={id && `${id}-${i}`}
                 role="option"
                 aria-selected={i === active}
                 tabIndex={-1}
                 prefetch={false}
                 href={hrefOf(linkName, result)}
-                onClick={onClose}
+                onClick={onOpen}
                 // Not when it comes under the mouse because the list scrolls.
-                onPointerMove={() => setChosen(i)}
+                onPointerMove={() => onPoint?.(i)}
               />
             }
             className="mt-1 flex flex-col gap-0.5 px-2.5 py-1.5"

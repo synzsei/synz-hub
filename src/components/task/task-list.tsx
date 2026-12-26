@@ -7,7 +7,7 @@ import { Message } from "@/components/form";
 import { StatusHeading } from "@/components/project/status-heading";
 import { useIsReadOnly } from "@/components/read-only";
 import { Row, Rows } from "@/components/rows";
-import { MoveToMenu } from "@/components/task/move-to-menu";
+import { MoveToButton, MoveToMenu } from "@/components/task/move-to-menu";
 import type { ShownTasks } from "@/components/task/project-tasks";
 import { TaskDetails } from "@/components/task/task-details";
 import { useMoveTask } from "@/components/task/use-move-task";
@@ -29,7 +29,10 @@ export function TaskList({
   const isReadOnly = useIsReadOnly();
 
   return (
-    <>
+    <MoveToMenu
+      statuses={allStatuses}
+      onMove={(key, statusId) => move(key, atBottom(statusId))}
+    >
       {outcome && <Message {...outcome} />}
       <div className="flex flex-col gap-2">
         {statuses.map((status) => {
@@ -67,14 +70,7 @@ export function TaskList({
                       />
                     </Link>
                     {!isReadOnly && (
-                      <MoveToMenu
-                        taskKey={task.key}
-                        statusId={status.id}
-                        statuses={allStatuses}
-                        onMove={(key, statusId) =>
-                          move(key, atBottom(statusId))
-                        }
-                      />
+                      <MoveToButton taskKey={task.key} statusId={status.id} />
                     )}
                   </Row>
                 ))}
@@ -83,6 +79,6 @@ export function TaskList({
           );
         })}
       </div>
-    </>
+    </MoveToMenu>
   );
 }

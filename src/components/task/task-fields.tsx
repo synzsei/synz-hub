@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 
-import { Message, SelectField, TextField } from "@/components/form";
+import { Message, TextField } from "@/components/form";
+import { MenuField } from "@/components/menu-field";
 import { StatusMark } from "@/components/project/status-mark";
 import { useIsReadOnly } from "@/components/read-only";
 import { UrgentMark } from "@/components/task/priority-label";
@@ -11,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { apiPaths } from "@/lib/api-paths";
 import { dayProblem } from "@/lib/days";
 import { taskEdits } from "@/lib/task-edits";
-import { priorities, type Priority, priorityNames } from "@/lib/task-rules";
+import { priorities, priorityNames } from "@/lib/task-rules";
 import { useInstantChange } from "@/lib/use-change";
 import type { Task } from "@/server/data/tasks";
 
@@ -57,61 +58,50 @@ export function TaskFields({
     >
       {outcome && <Message {...outcome} />}
       <div className="flex flex-wrap gap-3 *:flex-1 *:basis-44">
-        <SelectField
+        <MenuField
           label="Status"
-          name="status"
-          mark={<StatusMark category={status.category} />}
           value={status.id}
-          onChange={(event) => {
-            const statusId = event.target.value;
+          choices={statuses.map(({ id, name, category }) => ({
+            value: id,
+            name,
+            mark: <StatusMark category={category} />,
+          }))}
+          onChoose={(statusId) => {
             const status = statuses.find(({ id }) => id === statusId)!;
             save({ statusId }, { status });
           }}
-        >
-          {statuses.map(({ id, name }) => (
-            <option key={id} value={id}>
-              {name}
-            </option>
-          ))}
-        </SelectField>
-        <SelectField
+        />
+        <MenuField
           label="Assignee"
-          name="assignee"
           value={assignee?.userId ?? ""}
-          onChange={(event) => {
-            const assigneeId = event.target.value || null;
+          choices={[
+            { value: "", name: "Nobody" },
+            ...(isFormer
+              ? [
+                  {
+                    value: assignee.userId,
+                    name: `${assignee.name} (Former Member)`,
+                  },
+                ]
+              : []),
+            ...members.map(({ userId, name }) => ({ value: userId, name })),
+          ]}
+          onChoose={(value) => {
+            const assigneeId = value || null;
             const chosen = members.find(({ userId }) => userId === assigneeId);
             save({ assigneeId }, { assignee: chosen ?? null });
           }}
-        >
-          <option value="">Nobody</option>
-          {isFormer && (
-            <option value={assignee.userId}>
-              {assignee.name} (Former Member)
-            </option>
-          )}
-          {members.map(({ userId, name }) => (
-            <option key={userId} value={userId}>
-              {name}
-            </option>
-          ))}
-        </SelectField>
-        <SelectField
+        />
+        <MenuField
           label="Priority"
-          name="priority"
-          mark={priority === "urgent" && <UrgentMark />}
           value={priority}
-          onChange={(event) => {
-            const priority = event.target.value as Priority;
-            save({ priority }, { priority });
-          }}
-        >
-          {priorities.map((priority) => (
-            <option key={priority} value={priority}>
-              {priorityNames[priority]}
-            </option>
-          ))}
-        </SelectField>
+          choices={priorities.map((value) => ({
+            value,
+            name: priorityNames[value],
+            mark: value === "urgent" && <UrgentMark />,
+          }))}
+          onChoose={(priority) => save({ priority }, { priority })}
+        />
         <DueDateField
           dueDate={dueDate}
           onSave={(dueDate) => save({ dueDate }, { dueDate })}

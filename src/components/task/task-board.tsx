@@ -30,7 +30,7 @@ import { countAbove, GlideToPlace } from "@/components/glide-to-place";
 import { StatusHeading } from "@/components/project/status-heading";
 import { useIsReadOnly } from "@/components/read-only";
 import type { ShownTasks } from "@/components/task/project-tasks";
-import { MoveToMenu } from "@/components/task/move-to-menu";
+import { MoveToButton, MoveToMenu } from "@/components/task/move-to-menu";
 import { TaskDetails } from "@/components/task/task-details";
 import { useMoveTask } from "@/components/task/use-move-task";
 import { panel } from "@/components/ui/card";
@@ -225,19 +225,19 @@ export function TaskBoard({
 
   // The latest version, behind a function that never changes, so that moving
   // one Task doesn't draw all the others again.
-  const latest = useRef({ keyDown, move });
+  const latest = useRef(keyDown);
   useLayoutEffect(() => {
-    latest.current = { keyDown, move };
+    latest.current = keyDown;
   });
   const onKeyDown = useCallback(
-    (event: KeyboardEvent, key: string) => latest.current.keyDown(event, key),
+    (event: KeyboardEvent, key: string) => latest.current(event, key),
     [],
   );
-  const onMove = useCallback((key: string, statusId: string) => {
-    latest.current.move(key, atBottom(statusId));
-    refocus.current = { key, statusId, control: "select" };
+  const moveFromMenu = (key: string, statusId: string) => {
+    move(key, atBottom(statusId));
+    refocus.current = { key, statusId, control: "button" };
     setMoved(key);
-  }, []);
+  };
 
   const sensors = useSensors(
     // A click that barely moves still opens the Task.
@@ -253,7 +253,7 @@ export function TaskBoard({
     tasks.find(({ key }) => key === held.key);
 
   return (
-    <>
+    <MoveToMenu statuses={allStatuses} onMove={moveFromMenu}>
       {outcome && <Message {...outcome} />}
       {sort && !isReadOnly && (
         <p className="text-sm text-muted-foreground">{sortedHint(sort)}</p>
@@ -293,13 +293,11 @@ export function TaskBoard({
             <Column
               key={status.id}
               status={status}
-              statuses={allStatuses}
               tasks={columns.get(status.id) ?? NONE}
               held={held?.place.statusId === status.id ? held : undefined}
               linkName={linkName}
               helpId={helpId}
               onKeyDown={onKeyDown}
-              onMove={onMove}
             />
           ))}
         </div>
@@ -326,7 +324,7 @@ export function TaskBoard({
         </DragOverlay>
       </DndContext>
       <GlideToPlace holder={board} moved={moved} lifted={lifted} />
-    </>
+    </MoveToMenu>
   );
 }
 
@@ -368,11 +366,9 @@ const SILENT = {
 const NONE: TaskSummary[] = [];
 
 type CardProps = {
-  statuses: Status[];
   linkName: string;
   helpId: string;
   onKeyDown: (event: KeyboardEvent, key: string) => void;
-  onMove: (key: string, statusId: string) => void;
 };
 
 type ColumnProps = CardProps & {
@@ -470,11 +466,9 @@ const Card = memo(function Card({
 const CardContent = memo(function CardContent({
   task,
   status,
-  statuses,
   linkName,
   helpId,
   onKeyDown,
-  onMove,
 }: CardContentProps) {
   const isReadOnly = useIsReadOnly();
 
@@ -494,12 +488,7 @@ const CardContent = memo(function CardContent({
           {task.title}
         </Link>
         {!isReadOnly && (
-          <MoveToMenu
-            taskKey={task.key}
-            statusId={status.id}
-            statuses={statuses}
-            onMove={onMove}
-          />
+          <MoveToButton taskKey={task.key} statusId={status.id} />
         )}
       </div>
       <CardDetails task={task} category={status.category} />

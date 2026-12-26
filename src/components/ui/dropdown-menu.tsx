@@ -6,7 +6,8 @@ import { cn } from "cn";
 import { CheckIcon } from "lucide-react";
 
 import { Glide, GlideItem } from "@/components/glide";
-import { popup } from "@/components/ui/popup";
+import { Growing } from "@/components/ui/growing";
+import { type Opener, openerOf } from "@/lib/opener";
 
 const item =
   "flex min-h-control-sm cursor-default items-center gap-1.5 px-2.5 py-1 select-none focus-visible:-outline-offset-2 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0";
@@ -23,36 +24,64 @@ const gliding = (render?: React.ReactElement) =>
     return <GlideItem isPointed={highlighted} render={render} {...props} />;
   };
 
-function DropdownMenu(props: MenuPrimitive.Root.Props) {
-  return <MenuPrimitive.Root data-slot="dropdown-menu" {...props} />;
+const OpenerContext = React.createContext<Opener | undefined>(undefined);
+
+function DropdownMenu<Payload>({
+  onOpenChange,
+  ...props
+}: MenuPrimitive.Root.Props<Payload>) {
+  const [opener, setOpener] = React.useState<Opener>();
+
+  return (
+    <OpenerContext value={opener}>
+      <MenuPrimitive.Root
+        data-slot="dropdown-menu"
+        onOpenChange={(isOpen, details) => {
+          if (isOpen) setOpener(openerOf(details.trigger));
+          onOpenChange?.(isOpen, details);
+        }}
+        {...props}
+      />
+    </OpenerContext>
+  );
 }
 
-function DropdownMenuTrigger(props: MenuPrimitive.Trigger.Props) {
+function DropdownMenuTrigger<Payload>(
+  props: MenuPrimitive.Trigger.Props<Payload>,
+) {
   return <MenuPrimitive.Trigger data-slot="dropdown-menu-trigger" {...props} />;
 }
 
 function DropdownMenuContent({
   align = "start",
   className,
+  children,
   ...props
 }: MenuPrimitive.Popup.Props & Pick<MenuPrimitive.Positioner.Props, "align">) {
+  const opener = React.useContext(OpenerContext);
+
   return (
     <MenuPrimitive.Portal>
       <MenuPrimitive.Positioner
         className="isolate z-50 outline-none"
+        // Not the button itself, because that may be gone by the time it closes.
+        anchor={opener}
         align={align}
         sideOffset={4}
       >
         <MenuPrimitive.Popup
           data-slot="dropdown-menu-content"
-          render={<Glide />}
+          render={(props, { open }) => (
+            <Growing isOpen={open} opener={opener} {...props} />
+          )}
           className={cn(
-            popup,
-            "max-h-(--available-height) max-w-(--available-width) min-w-(--anchor-width) overflow-x-hidden overflow-y-auto p-1.5 duration-(--motion) data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+            "max-h-(--available-height) max-w-(--available-width) min-w-(--anchor-width)",
             className,
           )}
           {...props}
-        />
+        >
+          <Glide className="p-1.5">{children}</Glide>
+        </MenuPrimitive.Popup>
       </MenuPrimitive.Positioner>
     </MenuPrimitive.Portal>
   );

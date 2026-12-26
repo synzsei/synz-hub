@@ -37,10 +37,12 @@ test("a second field chosen while the first is being saved is saved too", async 
     </QueryClientProvider>,
   );
 
-  const choose = (label: string, value: string) =>
-    fireEvent.change(screen.getByLabelText(label), { target: { value } });
-  choose("Priority", "high");
-  choose("Status", "s2");
+  const choose = async (label: string, name: string) => {
+    fireEvent.click(screen.getByLabelText(label));
+    fireEvent.click(await screen.findByRole("menuitemradio", { name }));
+  };
+  await choose("Priority", "High");
+  await choose("Status", "Done");
   await vi.waitFor(() => expect(sent).toEqual([{ priority: "high" }]));
   answers[0]();
   await vi.waitFor(() =>

@@ -1,4 +1,11 @@
-import { createProject, expect, field, newWorkspace, test } from "./fixtures";
+import {
+  choose,
+  createProject,
+  expect,
+  field,
+  newWorkspace,
+  test,
+} from "./fixtures";
 
 test("filter and sort Tasks, and open the same view from its link", async ({
   page,
@@ -16,7 +23,7 @@ test("filter and sort Tasks, and open the same view from its link", async ({
     const saved = page.waitForResponse(
       (answer) => answer.request().method() === "PATCH",
     );
-    await field(page, name).selectOption(option);
+    await choose(page, name, option);
     await saved;
     await page.goBack();
   };

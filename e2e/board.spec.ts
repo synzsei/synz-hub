@@ -95,9 +95,8 @@ test("drag Tasks on the board, and see the same order after a refresh", async ({
 
   // If saving fails, the Task goes back with a message.
   await page.route("**/tasks/PLANT-*", (route) => route.abort());
-  await page
-    .getByRole("combobox", { name: "Move PLANT-3 to" })
-    .selectOption("Canceled");
+  await page.getByRole("button", { name: "Move PLANT-3 to" }).click();
+  await page.getByRole("menuitemradio", { name: "Canceled" }).click();
   await expect(page.getByText("Couldn't reach Synz Hub")).toBeVisible();
   await expect(cards(page, "In Review")).toHaveText(["Three"]);
   await expect(cards(page, "Canceled")).toHaveCount(0);
@@ -238,9 +237,8 @@ test("Tasks glide however they're moved, but not with less motion", async ({
     await page.keyboard.press("Escape");
 
     await expectGlide("Two", async () => {
-      await page
-        .getByRole("combobox", { name: "Move PLANT-2 to" })
-        .selectOption("In Progress");
+      await page.getByRole("button", { name: "Move PLANT-2 to" }).click();
+      await page.getByRole("menuitemradio", { name: "In Progress" }).click();
       await expect(active).toHaveText(["Two"]);
     });
     await expectGlide("Two", async () => {
