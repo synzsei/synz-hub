@@ -186,7 +186,7 @@ test("the menu moves a Task to the bottom, and a refusal brings it back", async 
   expect(board().Todo).toEqual(["WEB-1", "WEB-2"]);
 });
 
-test("a refresh doesn't interrupt a move", async () => {
+test("others' changes wait while a Task is held, and show once it's dropped", async () => {
   const { sent, refresh } = setup();
   focus("Task WEB-1");
   press(" ");
@@ -199,17 +199,43 @@ test("a refresh doesn't interrupt a move", async () => {
     tasks: [first, { ...second, statusId: "s2" }, third],
   });
   expect(board()).toEqual({
-    Todo: [],
-    "In Review": ["WEB-2", "WEB-1"],
+    Todo: ["WEB-2"],
+    "In Review": ["WEB-1"],
     Done: ["WEB-3"],
   });
-  press("ArrowUp");
   press(" ");
   await waitFor(() =>
-    expect(sent).toMatchObject([
-      { fields: { statusId: "s2", above: null, below: "WEB-2" } },
-    ]),
+    expect(board()).toEqual({
+      Todo: [],
+      "In Review": ["WEB-2", "WEB-1"],
+      Done: ["WEB-3"],
+    }),
   );
+  expect(sent).toMatchObject([
+    { fields: { statusId: "s2", above: null, below: null } },
+  ]);
+});
+
+test("others' changes show once a Task is put back, also by going elsewhere", async () => {
+  const { refresh } = setup();
+  const [first, second, third] = list.tasks;
+  focus("Task WEB-1");
+  press(" ");
+  press("ArrowRight");
+  await refresh({ ...list, tasks: [first, third] });
+  expect(board().Todo).toEqual(["WEB-2"]);
+  press("Escape");
+  expect(board().Todo).toEqual(["WEB-1"]);
+
+  press(" ");
+  press("ArrowRight");
+  await refresh({ ...list, tasks: [first, second, third] });
+  expect(board().Todo).toEqual([]);
+  const field = screen.getByRole("textbox");
+  act(() => field.focus());
+  expect(said()).toBe("Put back WEB-1: Todo, 1 of 1.");
+  expect(board().Todo).toEqual(["WEB-1", "WEB-2"]);
+  expect(document.activeElement).toBe(field);
 });
 
 test("a Task that disappears while it's held is let go", async () => {
@@ -225,6 +251,16 @@ test("a Task that disappears while it's held is let go", async () => {
   expect(said()).toBe("Picked up WEB-2: Todo, 1 of 1.");
   await act(async () => {});
   expect(sent).toEqual([]);
+});
+
+test("a deleted Status goes at once, also with a held Task in it", async () => {
+  const { refresh } = setup();
+  focus("Task WEB-1");
+  press(" ");
+  press("ArrowRight");
+  const [todo, , done] = list.statuses;
+  await refresh({ ...list, statuses: [todo, done] });
+  expect(Object.keys(board())).toEqual(["Todo", "Done"]);
 });
 
 test("on a sorted board only the Status can change", async () => {

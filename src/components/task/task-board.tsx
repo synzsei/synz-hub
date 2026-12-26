@@ -36,12 +36,15 @@ import { MoveToButton, MoveToMenu } from "@/components/task/move-to-menu";
 import { TaskDetails } from "@/components/task/task-details";
 import { useMoveTask } from "@/components/task/use-move-task";
 import { panel } from "@/components/ui/card";
+import { apiPaths } from "@/lib/api-paths";
 import { atBottom, moveTo, type Place, placeAt } from "@/lib/board";
 import type { StatusCategory } from "@/lib/project-rules";
 import { sortTasks, type TaskSort, taskSorts } from "@/lib/task-filters";
+import { useNewest } from "@/lib/use-live";
+import { useHold } from "@/lib/use-waiting";
 import { cn } from "@/lib/utils";
 import type { Status } from "@/server/data/projects";
-import type { TaskSummary } from "@/server/data/tasks";
+import type { TaskList, TaskSummary } from "@/server/data/tasks";
 
 /**
  * The Task being moved, where it would go now, and how it's being moved. It's
@@ -53,6 +56,14 @@ type Held = {
   by: "pointer" | "keyboard";
   isDropped?: boolean;
 };
+
+/** Someone else may have moved or deleted what's held, or where it's going. */
+const isLost = (
+  { key, place }: Held,
+  { tasks, statuses }: Pick<TaskList, "tasks" | "statuses">,
+) =>
+  !tasks.some((task) => task.key === key) ||
+  !statuses.some(({ id }) => id === place.statusId);
 
 const samePlace = (a: Place, b: Place) =>
   a.statusId === b.statusId && a.above === b.above && a.below === b.below;
@@ -84,6 +95,11 @@ export function TaskBoard({
   );
   const helpId = useId();
   const isReadOnly = useIsReadOnly();
+
+  const newest = useNewest<TaskList>(apiPaths.tasks(linkName, prefix));
+  useHold(
+    held !== undefined && !held.isDropped && !(newest && isLost(held, newest)),
+  );
 
   // While a Task is held, it's shown where it would go.
   const shown = useMemo(
@@ -150,17 +166,9 @@ export function TaskBoard({
     keepFocus(held, place);
   }
 
-  /** Someone else may have moved or deleted what's held, or where it's going. */
-  function isLost({ key, place }: Held) {
-    return (
-      !tasks.some((task) => task.key === key) ||
-      !statuses.some(({ id }) => id === place.statusId)
-    );
-  }
-
   function drop() {
     if (!held) return;
-    if (isLost(held)) return setHeld(undefined);
+    if (isLost(held, { tasks, statuses })) return setHeld(undefined);
     const { key, place } = held;
     const start = startPlace(key);
     if (!samePlace(place, start)) move(key, place, start.statusId);
@@ -170,13 +178,13 @@ export function TaskBoard({
     setTimeout(() => setHeld(undefined));
   }
 
-  function cancel() {
+  function cancel(keepsFocus = true) {
     if (!held) return;
-    if (isLost(held)) return setHeld(undefined);
+    if (isLost(held, { tasks, statuses })) return setHeld(undefined);
     const place = startPlace(held.key);
     setHeld(undefined);
     say("Put back", held.key, place);
-    keepFocus(held, place);
+    if (keepsFocus) keepFocus(held, place);
   }
 
   function dragMove({ active, collisions }: DragMoveEvent) {
@@ -200,7 +208,8 @@ export function TaskBoard({
       return;
     }
     if (held.by !== "keyboard") return;
-    if (event.key === "Tab" || isLost(held)) return cancel();
+    if (event.key === "Tab") return cancel();
+    if (isLost(held, { tasks, statuses })) return cancel();
     const { statusId } = held.place;
     const column = statuses.findIndex(({ id }) => id === statusId);
     const others = shown.filter((task) => task.statusId === statusId);
@@ -302,6 +311,12 @@ export function TaskBoard({
           aria-label="Board"
           // So that the arrow keys can scroll it, also without any Tasks.
           tabIndex={0}
+          // Whoever goes elsewhere can't move it by keyboard any more. In
+          // another window they can, once they're back.
+          onBlur={() => {
+            if (held?.by !== "keyboard" || held.isDropped) return;
+            if (document.hasFocus()) cancel(false);
+          }}
           onPointerDownCapture={({ target }) => {
             const card = (target as Element).closest("[data-task]");
             pressed.current = card ? getClientRect(card) : undefined;

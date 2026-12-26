@@ -1,4 +1,11 @@
-import { createProject, expect, field, newWorkspace, test } from "./fixtures";
+import {
+  createProject,
+  expect,
+  field,
+  newWorkspace,
+  settle,
+  test,
+} from "./fixtures";
 
 const SOON = { timeout: 20_000 };
 
@@ -40,4 +47,65 @@ test("an open page shows what others do, and says when it can't", async ({
   await expect(lost).toBeVisible(SOON);
   await context.setOffline(false);
   await expect(lost).toHaveCount(0, SOON);
+});
+
+test("others' changes wait while a Task is dragged, or someone types", async ({
+  page,
+  context,
+}) => {
+  const linkName = await newWorkspace(page);
+  await createProject(page, linkName, "Planting", "PLANT");
+  for (const title of ["One", "Two", "Three"]) {
+    await field(page, "New Task").fill(title);
+    await page.getByRole("button", { name: "Add Task" }).click();
+    await expect(field(page, "New Task")).toHaveValue("");
+  }
+  const other = await context.newPage();
+  await other.goto(`/${linkName}/projects/PLANT`);
+  /** Moves a Task in the other tab, and waits until this one was told. */
+  const moveMeanwhile = async (key: string, status: string) => {
+    const saved = other.waitForResponse(
+      (answer) => answer.request().method() === "PATCH" && answer.ok(),
+    );
+    await other.getByRole("button", { name: `Move ${key} to` }).click();
+    await other.getByRole("menuitemradio", { name: status }).click();
+    await saved;
+    const told = await page.waitForResponse(
+      (answer) =>
+        answer.request().method() === "GET" &&
+        answer.url().endsWith("/projects/PLANT/tasks"),
+      SOON,
+    );
+    await told.finished();
+    // Time to show it, if it didn't wait.
+    await page.waitForTimeout(300);
+  };
+  const column = (name: string) =>
+    page.getByRole("region", { name: new RegExp(`^${name} `) });
+  const cards = (name: string) =>
+    column(name).getByRole("listitem").getByRole("link");
+
+  await settle(page);
+  const [from, to] = [
+    (await cards("Todo").first().boundingBox())!,
+    (await column("In Progress").boundingBox())!,
+  ];
+  await page.mouse.move(from.x + 20, from.y + 8);
+  await page.mouse.down();
+  await page.mouse.move(to.x + 30, to.y + 60, { steps: 12 });
+  await expect(cards("In Progress")).toHaveText(["One"]);
+  await moveMeanwhile("PLANT-2", "Done");
+  await expect(cards("Todo")).toHaveText(["Two", "Three"]);
+  await page.mouse.up();
+  // Right after, and not with the next refresh.
+  await expect(cards("Done")).toHaveText(["Two"], { timeout: 2_000 });
+  await expect(cards("In Progress")).toHaveText(["One"]);
+
+  await field(page, "New Task").press("a");
+  const keys = setInterval(() => void page.keyboard.press("a"), 1_000);
+  await moveMeanwhile("PLANT-3", "Done").finally(() => clearInterval(keys));
+  await expect(cards("Todo")).toHaveText(["Three"]);
+  await expect(field(page, "New Task")).toHaveValue(/^a+$/);
+  await field(page, "New Task").blur();
+  await expect(cards("Done")).toHaveText(["Two", "Three"], { timeout: 2_000 });
 });
