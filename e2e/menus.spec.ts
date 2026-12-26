@@ -1,28 +1,19 @@
 import type { Locator, Page } from "@playwright/test";
 
 import {
+  addTasks,
+  cards,
   choose,
   createProject,
   expect,
   field,
   newWorkspace,
+  setMotion,
   settle,
   test,
 } from "./fixtures";
 
 const PHONE = { width: 375, height: 812 };
-
-async function addTasks(page: Page, ...titles: string[]) {
-  for (const title of titles) {
-    await field(page, "New Task").fill(title);
-    await page.getByRole("button", { name: "Add Task" }).click();
-    await expect(field(page, "New Task")).toHaveValue("");
-  }
-}
-
-/** Makes everything so slow that nothing can finish during the test. */
-const slowDown = (page: Page) =>
-  page.addStyleTag({ content: ":root { --motion: 60s !important }" });
 
 /** Presses the middle of something, whether or not it has appeared. */
 async function pressAt(page: Page, item: Locator) {
@@ -47,7 +38,8 @@ test("menus and search work before they have finished opening", async ({
   const linkName = await newWorkspace(page);
   await createProject(page, linkName, "Planting", "PLANT");
   await addTasks(page, "Dig the beds");
-  await slowDown(page);
+  // So slow that nothing can finish during the test.
+  await setMotion(page, "60s");
 
   const filter = page.getByRole("button", { name: "Priority" });
   const item = (name: string) =>
@@ -93,11 +85,6 @@ test("the Tasks of a board share a menu that moves them", async ({ page }) => {
   const linkName = await newWorkspace(page);
   await createProject(page, linkName, "Planting", "PLANT");
   await addTasks(page, "One", "Two");
-  const cards = (status: string) =>
-    page
-      .getByRole("region", { name: new RegExp(`^${status} `) })
-      .getByRole("listitem")
-      .getByRole("link");
   const button = (key: string) =>
     page.getByRole("button", { name: `Move ${key} to` });
   const item = (name: string) => page.getByRole("menuitemradio", { name });
@@ -107,7 +94,7 @@ test("the Tasks of a board share a menu that moves them", async ({ page }) => {
   await expect(item("Todo")).toHaveAttribute("aria-checked", "true");
   await expect(item("Done").locator("svg")).toHaveCount(1);
   await item("Done").click();
-  await expect(cards("Done")).toHaveText(["One"]);
+  await expect(cards(page, "Done")).toHaveText(["One"]);
   await expect(button("PLANT-1")).toBeFocused();
   await expect(page.getByRole("menu")).toHaveCount(0);
   await expect(button("PLANT-1")).toBeFocused();
@@ -118,7 +105,7 @@ test("the Tasks of a board share a menu that moves them", async ({ page }) => {
   await expect(item("Todo")).toBeFocused();
   await page.keyboard.type("Done");
   await page.keyboard.press("Enter");
-  await expect(cards("Done")).toHaveText(["One", "Two"]);
+  await expect(cards(page, "Done")).toHaveText(["One", "Two"]);
   await expect(button("PLANT-2")).toBeFocused();
   await expect(page.getByRole("menu")).toHaveCount(0);
 
@@ -141,7 +128,7 @@ test("the Tasks of a board share a menu that moves them", async ({ page }) => {
   await button("PLANT-2").click();
   await expectOnScreen(page.getByRole("menu"));
   await item("Todo").click();
-  await expect(cards("Todo")).toHaveText(["Two"]);
+  await expect(cards(page, "Todo")).toHaveText(["Two"]);
 });
 
 test("a menu at the bottom of the screen stays on it", async ({ page }) => {

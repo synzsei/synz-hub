@@ -6,6 +6,7 @@ import {
   expect,
   field,
   newWorkspace,
+  saveTasks,
   setMotion,
   settle,
   slowDown,
@@ -60,22 +61,12 @@ function expectSame(actual: Box, wanted: Box, by = 2) {
 async function withTask(page: Page, others = 0) {
   const linkName = await newWorkspace(page);
   await createProject(page, linkName, "Planting", "PLANT");
-  const api = `/api/workspaces/${linkName}`;
-  const titles = Array.from({ length: others }, (_, i) => `Water row ${i + 1}`);
-  titles.splice(others / 2, 0, TITLE);
-  const { members } = await (
-    await page.request.get(`${api}/projects/PLANT/tasks`)
-  ).json();
-  for (const title of titles) {
-    const created = await page.request.post(`${api}/projects/PLANT/tasks`, {
-      data: { title },
-    });
-    if (title !== TITLE) continue;
-    const { key } = await created.json();
-    await page.request.patch(`${api}/tasks/${key}`, {
-      data: { assigneeId: members[0].userId },
-    });
-  }
+  const tasks: { title: string; isMine?: boolean }[] = Array.from(
+    { length: others },
+    (_, i) => ({ title: `Water row ${i + 1}` }),
+  );
+  tasks.splice(others / 2, 0, { title: TITLE, isMine: true });
+  await saveTasks(page, linkName, "PLANT", tasks);
   await page.goto(`/${linkName}/projects/PLANT`);
   await expect(taskLink(page)).toBeVisible();
   // The shapes of a Task's page are loaded ahead.

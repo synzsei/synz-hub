@@ -1,15 +1,17 @@
-import { createProject, expect, field, newWorkspace, test } from "./fixtures";
+import {
+  addTasks,
+  createProject,
+  expect,
+  newWorkspace,
+  test,
+} from "./fixtures";
 
 test("delete a Task and its Project, restore both, and empty the Trash", async ({
   page,
 }) => {
   const linkName = await newWorkspace(page);
   await createProject(page, linkName, "Planting", "PLANT");
-  for (const title of ["Dig", "Water"]) {
-    await field(page, "New Task").fill(title);
-    await page.getByRole("button", { name: "Add Task" }).click();
-    await expect(field(page, "New Task")).toHaveValue("");
-  }
+  await addTasks(page, "Dig", "Water");
   await page.getByRole("link", { name: "Dig" }).click();
   await page.getByRole("button", { name: "Move to Trash" }).click();
   await expect(page).toHaveURL(`/${linkName}/projects/PLANT`);
