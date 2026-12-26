@@ -47,10 +47,13 @@ test("in an Archived Project a Task can only be read", () => {
     </QueryClientProvider>,
   );
   expect(
-    screen.getAllByRole("button").map(({ textContent }) => textContent),
+    screen
+      .getAllByRole("button")
+      .filter((button) => !button.matches(":disabled"))
+      .map(({ textContent }) => textContent),
   ).toEqual(["Restore Project"]);
-  for (const field of screen.getAllByRole("combobox")) {
-    expect(field.matches(":disabled")).toBe(true);
+  for (const label of ["Status", "Assignee", "Priority", "Due Date"]) {
+    expect(screen.getByLabelText(label).matches(":disabled")).toBe(true);
   }
 });
 

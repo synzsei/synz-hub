@@ -2,6 +2,7 @@ import { AxeBuilder } from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 
 import {
+  choose,
   createProject,
   expect,
   field,
@@ -118,8 +119,11 @@ async function keyboardGaps(page: Page): Promise<string[]> {
   return [...gaps, ...missed.map((html) => `not reached: ${html}`)];
 }
 
-/** Notes at every frame which backgrounds are between items, or half faded. */
-const watchBackgrounds = (page: Page) =>
+/**
+ * Notes at every frame which backgrounds are between items, which menus are
+ * smaller than they become, and which of either are half faded.
+ */
+const watchMotion = (page: Page) =>
   page.evaluate(() => {
     const moved: string[] = [];
     Object.assign(window, { moved });
@@ -128,22 +132,24 @@ const watchBackgrounds = (page: Page) =>
       return [x, y, width, height].map(Math.round).join();
     };
     const look = () => {
-      for (const background of document.querySelectorAll(
-        '[data-slot^="glide-"]',
+      for (const part of document.querySelectorAll(
+        '[data-slot^="glide-"], [data-slot="growing-surface"]',
       )) {
-        const opacity = Number(getComputedStyle(background).opacity);
+        const whole = part.parentElement!;
+        const isMenu = part.matches('[data-slot="growing-surface"]');
+        const opacity = Number(getComputedStyle(isMenu ? whole : part).opacity);
         // One that can't be seen yet, or any more.
         if (opacity < 0.01) continue;
-        const item = background.parentElement!;
-        if (opacity < 1 || place(background) !== place(item)) {
-          moved.push(`${item.textContent}: ${place(background)} at ${opacity}`);
+        if (opacity < 1 || place(part) !== place(whole)) {
+          const name = isMenu ? whole.role : whole.textContent;
+          moved.push(`${name}: ${place(part)} at ${opacity}`);
         }
       }
       requestAnimationFrame(look);
     };
     look();
   });
-const movedBackgrounds = (page: Page) =>
+const whatMoved = (page: Page) =>
   page.evaluate(() => (window as unknown as { moved: string[] }).moved);
 
 /** Keeps a picture of the page, to look at after a run on GitHub. */
@@ -247,8 +253,8 @@ test("all screens of a Workspace are accessible and fit a phone", async ({
 
   // A Task with everything that can be wide.
   await page.goto(`/${linkName}/PLANT-2`);
-  await field(page, "Assignee").selectOption({ label: "Dana Test" });
-  await field(page, "Priority").selectOption("Urgent");
+  await choose(page, "Assignee", "Dana Test");
+  await choose(page, "Priority", "Urgent");
   await field(page, "Due Date").fill("2020-02-29");
   await page.getByRole("button", { name: "Edit description" }).click();
   await field(page, "Description").fill(
@@ -267,7 +273,7 @@ test("all screens of a Workspace are accessible and fit a phone", async ({
   const saved = page.waitForResponse((answer) =>
     (answer.request().postData() ?? "").includes("dueDate"),
   );
-  await field(page, "Assignee").selectOption({ label: "Dana Test" });
+  await choose(page, "Assignee", "Dana Test");
   await field(page, "Due Date").fill(
     await page.evaluate(() => new Date().toLocaleDateString("sv")),
   );
@@ -301,6 +307,15 @@ test("all screens of a Workspace are accessible and fit a phone", async ({
   await check(page, "search");
   await page.keyboard.press("Escape");
 
+  await page.setViewportSize(PHONE);
+  await page.getByRole("button", { name: "Menu" }).click();
+  await expect(page.getByRole("dialog", { name: "Menu" })).toBeVisible();
+  await settle(page);
+  expect.soft(await tooWide(page), "menu: too wide for a phone").toEqual([]);
+  expect.soft(await problems(page), "menu: on a phone").toEqual([]);
+  await keepPicture(page, "menu of a Workspace", "phone");
+  await page.setViewportSize(COMPUTER);
+
   for (const path of ["/account", "/new-workspace"]) {
     await page.goto(path);
     await checkWithKeyboard(page, path);
@@ -329,7 +344,7 @@ test("choose dark or light, whatever the device uses", async ({ page }) => {
     page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   const LIGHT = "rgb(236, 236, 240)";
   const DARK = "rgb(11, 11, 12)";
-  const choose = async (theme: string) => {
+  const chooseTheme = async (theme: string) => {
     await page.getByRole("button", { name: "Light or dark" }).click();
     await page.getByRole("menuitemradio", { name: theme }).click();
   };
@@ -339,7 +354,7 @@ test("choose dark or light, whatever the device uses", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   expect(await background()).toBe(DARK);
 
-  await choose("Light");
+  await chooseTheme("Light");
   await expect.poll(background).toBe(LIGHT);
   // Also before React runs, or the page would flash.
   await page.route("**/*.js", (route) => route.abort());
@@ -348,7 +363,7 @@ test("choose dark or light, whatever the device uses", async ({ page }) => {
   await page.unroute("**/*.js");
 
   await page.goto("/sign-in");
-  await choose("Same as device");
+  await chooseTheme("Same as device");
   await expect.poll(background).toBe(DARK);
 });
 
@@ -364,13 +379,13 @@ test("nothing moves for those who asked their device for less", async ({
   await page.emulateMedia({ reducedMotion: "reduce" });
   expect(await speed()).toBe("0s");
 
-  // Backgrounds are only ever behind an item, and never half faded.
+  // Backgrounds are only ever behind an item, and menus as large as they get.
   const linkName = await newWorkspace(page);
   await createProject(page, linkName, "Planting", "PLANT");
   await field(page, "New Task").fill("Plant beds");
   await page.getByRole("button", { name: "Add Task" }).click();
   await expect(page.getByRole("link", { name: "Plant beds" })).toBeVisible();
-  await watchBackgrounds(page);
+  await watchMotion(page);
   /** Has backgrounds glide in the page, a menu, search and the sidebar. */
   const glideAround = async () => {
     for (const name of ["List", "Board", "List"]) {
@@ -401,18 +416,20 @@ test("nothing moves for those who asked their device for less", async ({
     await expect(pointed(page)).toHaveCount(0);
   };
   await glideAround();
-  expect(await movedBackgrounds(page)).toEqual([]);
+  expect(await whatMoved(page)).toEqual([]);
 
   // The same does show something when motion is welcome.
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await glideAround();
-  const moved = (await movedBackgrounds(page)).join("\n");
+  const moved = (await whatMoved(page)).join("\n");
   for (const item of [
     "List",
     "Plant beds",
     "Low",
     "PlantingProject",
     "Members",
+    "menu:",
+    "dialog:",
   ]) {
     expect(moved).toContain(item);
   }
@@ -425,10 +442,7 @@ test("plan and finish a Task with only the keyboard", async ({ page }) => {
     for (const key of keys) await page.keyboard.press(key);
   };
   /** Presses Tab until this has focus. */
-  const tabTo = async (
-    role: "button" | "link" | "textbox" | "combobox",
-    name: string,
-  ) => {
+  const tabTo = async (role: "button" | "link" | "textbox", name: string) => {
     const target = page
       .getByRole(role, { name, exact: true })
       .filter({ visible: true });
@@ -470,11 +484,12 @@ test("plan and finish a Task with only the keyboard", async ({ page }) => {
   await press("Enter");
   await expect(page).toHaveURL(`/${linkName}/PLANT-1`);
 
-  await tabTo("combobox", "Status");
+  await tabTo("button", "Status Todo");
+  await press("Enter");
+  await expect(page.getByRole("menuitemradio", { name: "Todo" })).toBeFocused();
   await page.keyboard.type("Done");
-  await expect(
-    field(page, "Status").getByRole("option", { selected: true }),
-  ).toHaveText("Done");
+  await press("Enter");
+  await expect(page.getByRole("button", { name: "Status Done" })).toBeFocused();
   await tabTo("textbox", "New Comment");
   await page.keyboard.type("All dug.");
   await tabTo("button", "Comment");

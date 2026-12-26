@@ -177,6 +177,41 @@
   box-shadow: inset 0 0 0 1px var(--gray);
 }
 
+/*
+ * What opens above the page grows from the box of its button to its own. The
+ * script beside it measures how far apart their sides are. `--rest` is what's
+ * left of its height to go, after what's in it has changed.
+ */
+@property --grown {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+@utility growing {
+  --grown: 1;
+  --top: calc((1 - var(--grown)) * var(--from-top, 0px));
+  --left: calc((1 - var(--grown)) * var(--from-left, 0px));
+  --right: calc((1 - var(--grown)) * var(--from-right, 0px));
+  --bottom: calc(
+    (1 - var(--grown)) * var(--from-bottom, 0px) + var(--rest, 0px)
+  );
+  opacity: calc(var(--grown) * 3);
+  transition: --grown var(--motion) ease-out;
+  &[data-starting-style],
+  &[data-ending-style] {
+    --grown: 0;
+  }
+}
+@utility growing-surface {
+  inset: var(--top) var(--right) var(--bottom) var(--left);
+}
+/* A mask, because what's clipped in another way can't be pressed. */
+@utility growing-content {
+  mask: linear-gradient(#000 0 0) var(--left) var(--top) /
+    calc(100% - var(--left) - var(--right))
+    calc(100% - var(--top) - var(--bottom)) no-repeat;
+}
+
 @layer base {
   * {
     @apply border-border;
