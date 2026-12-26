@@ -4,8 +4,10 @@ import type { Page } from "@playwright/test";
 import {
   choose,
   createProject,
+  createWorkspace,
   expect,
   field,
+  newLinkName,
   newWorkspace,
   pointed,
   test,
@@ -206,17 +208,18 @@ async function checkLooks(page: Page, screen: string) {
   expect
     .soft(await tooWide(page), `${screen}: too wide for a phone`)
     .toEqual([]);
-  await settle(page);
-  expect.soft(await problems(page), `${screen}: on a phone`).toEqual([]);
-  await keepPicture(page, screen, "phone");
-  await page.setViewportSize(COMPUTER);
-  for (const colorScheme of ["dark", "light"] as const) {
-    await page.emulateMedia({ colorScheme });
-    await settle(page);
-    expect
-      .soft(await problems(page), `${screen}: on a computer, ${colorScheme}`)
-      .toEqual([]);
-    await keepPicture(page, screen, colorScheme);
+  for (const [device, size] of [
+    ["phone", PHONE],
+    ["computer", COMPUTER],
+  ] as const) {
+    await page.setViewportSize(size);
+    for (const colorScheme of ["dark", "light"] as const) {
+      await page.emulateMedia({ colorScheme });
+      await settle(page);
+      const how = `${device} ${colorScheme}`;
+      expect.soft(await problems(page), `${screen}: ${how}`).toEqual([]);
+      await keepPicture(page, screen, how);
+    }
   }
 }
 
@@ -236,6 +239,8 @@ test("the pages before signing in are accessible and fit a phone", async ({
     "/reset-password",
     "/check-email",
     "/verify-email",
+    "/verify-email?error=invalid_token",
+    "/invitation/someone",
     "/no-such-page/at-all",
   ]) {
     await page.goto(path);
@@ -336,11 +341,29 @@ test("all screens of a Workspace are accessible and fit a phone", async ({
   await expect(page.getByRole("dialog", { name: "Menu" })).toBeVisible();
   await settle(page);
   expect.soft(await tooWide(page), "menu: too wide for a phone").toEqual([]);
-  expect.soft(await problems(page), "menu: on a phone").toEqual([]);
-  await keepPicture(page, "menu of a Workspace", "phone");
+  for (const colorScheme of ["dark", "light"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await settle(page);
+    const how = `phone ${colorScheme}`;
+    expect.soft(await problems(page), `menu: ${how}`).toEqual([]);
+    await keepPicture(page, "menu of a Workspace", how);
+  }
   await page.setViewportSize(COMPUTER);
 
-  for (const path of ["/account", "/new-workspace"]) {
+  // With two Workspaces, the first page lets someone choose.
+  await page.goto("/new-workspace");
+  await checkWithKeyboard(page, "/new-workspace");
+  await createWorkspace(page, LONG.slice(0, 50), newLinkName());
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "Your Workspaces" }),
+  ).toBeVisible();
+  await checkWithKeyboard(page, "choosing a Workspace");
+  for (const path of [
+    "/account",
+    "/invitation/someone",
+    `/${linkName}/PLANT-99`,
+  ]) {
     await page.goto(path);
     await checkWithKeyboard(page, path);
   }

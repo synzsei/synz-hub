@@ -13,6 +13,7 @@ import {
   TextField,
 } from "@/components/form";
 import { Count } from "@/components/count";
+import { EntranceNumber } from "@/components/entrance";
 import { Glide, GlideItem } from "@/components/glide";
 import { GlideToPlace } from "@/components/glide-to-place";
 import { PageHeading, SectionHeading } from "@/components/headings";
@@ -81,6 +82,7 @@ const COLORS = [
   ["bg-primary-hover", "Action, hovered"],
   ["bg-done", "Done, Progress"],
   ["bg-gray", "Not started, Canceled"],
+  ["bg-shape", "Shape of what loads"],
   ["bg-destructive", "Overdue, Urgent, delete"],
 ];
 
@@ -158,6 +160,7 @@ function Basics() {
         ))}
       </Examples>
       <Examples of="Type">
+        <span className="text-3xl font-semibold">12</span>
         <span className="text-2xl font-semibold">Task title</span>
         <span className="text-xl font-semibold">Page heading</span>
         <span className="text-lg font-semibold">Card heading</span>
@@ -563,6 +566,7 @@ function Tasks() {
           ),
         )}
       </Examples>
+      <EntranceExample />
       <Examples of="Project colors">
         {projectColors.map((color) => (
           <span key={color} className="flex items-center gap-1.5 text-sm">
@@ -593,6 +597,40 @@ function Tasks() {
         <Count count={120} of="unread" />
       </Examples>
     </>
+  );
+}
+
+/** Home itself only does this once, until the app is loaded again. */
+function EntranceExample() {
+  const [times, setTimes] = useState(0);
+
+  return (
+    <Examples of="Home's entrance">
+      <div
+        key={times}
+        data-entrance={times > 0 ? "" : undefined}
+        className="grid gap-3 sm:grid-cols-2"
+      >
+        <Card>
+          <CardContent className="flex flex-col gap-3">
+            <span className="text-3xl font-semibold">
+              <EntranceNumber>{12}</EntranceNumber>
+            </span>
+            <ProjectProgress progress={60} />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent>
+            <StatusCategories
+              counts={{ "not started": 8, active: 4, done: 27, canceled: 1 }}
+            />
+          </CardContent>
+        </Card>
+      </div>
+      <Button variant="outline" onClick={() => setTimes(times + 1)}>
+        Play it
+      </Button>
+    </Examples>
   );
 }
 
@@ -635,7 +673,8 @@ function Pages() {
       <div aria-hidden className={`${panel} flex flex-wrap items-center gap-3`}>
         <Line className="w-32 text-xl" />
         <Line className="w-48" />
-        <Control className="ml-auto w-24" />
+        <Control isSmall className="ml-auto w-20" />
+        <Control className="w-24" />
       </div>
       <Markdown people={[]}>
         {

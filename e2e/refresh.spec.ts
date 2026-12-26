@@ -109,3 +109,64 @@ test("others' changes wait while a Task is dragged, or someone types", async ({
   await field(page, "New Task").blur();
   await expect(cards("Done")).toHaveText(["Two", "Three"], { timeout: 2_000 });
 });
+
+test.describe("with a touchscreen", () => {
+  test.use({ hasTouch: true });
+
+  test("others' changes wait while a finger holds a Task", async ({ page }) => {
+    const linkName = await newWorkspace(page);
+    await createProject(page, linkName, "Planting", "PLANT");
+    for (const title of ["One", "Two"]) {
+      await field(page, "New Task").fill(title);
+      await page.getByRole("button", { name: "Add Task" }).click();
+      await expect(field(page, "New Task")).toHaveValue("");
+    }
+    await field(page, "New Task").blur();
+    await settle(page);
+    const column = (name: string) =>
+      page.getByRole("region", { name: new RegExp(`^${name} `) });
+    const cards = (name: string) =>
+      column(name).getByRole("listitem").getByRole("link");
+    const [from, to] = [
+      (await cards("Todo").first().boundingBox())!,
+      (await column("In Progress").boundingBox())!,
+    ];
+    const finger = await page.context().newCDPSession(page);
+    const touch = (type: "Start" | "Move" | "End", x?: number, y?: number) =>
+      finger.send("Input.dispatchTouchEvent", {
+        type: `touch${type}`,
+        touchPoints: x === undefined ? [] : [{ x, y: y! }],
+      });
+
+    await touch("Start", from.x + 20, from.y + 8);
+    // It takes a moment, because a swipe scrolls.
+    await expect(
+      page.getByRole("status", { name: "Moves on the board" }),
+    ).toHaveText("Picked up PLANT-1: Todo, 1 of 2.");
+    await touch("Move", to.x + 30, to.y + 60);
+    await expect(cards("In Progress")).toHaveText(["One"]);
+
+    const api = `/api/workspaces/${linkName}`;
+    const { statuses } = await (
+      await page.request.get(`${api}/projects/PLANT/tasks`)
+    ).json();
+    const done = statuses.find(({ name }: { name: string }) => name === "Done");
+    const saved = await page.request.patch(`${api}/tasks/PLANT-2`, {
+      data: { statusId: done.id },
+    });
+    expect(saved.ok()).toBe(true);
+    const told = await page.waitForResponse(
+      (answer) => answer.url().endsWith("/projects/PLANT/tasks"),
+      SOON,
+    );
+    await told.finished();
+    // Time to show it, if it didn't wait.
+    await page.waitForTimeout(300);
+    await expect(cards("Todo")).toHaveText(["Two"]);
+
+    await touch("End");
+    // Right after, and not with the next refresh.
+    await expect(cards("Done")).toHaveText(["Two"], { timeout: 2_000 });
+    await expect(cards("In Progress")).toHaveText(["One"]);
+  });
+});
