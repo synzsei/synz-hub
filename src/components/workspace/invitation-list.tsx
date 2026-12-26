@@ -1,6 +1,7 @@
 "use client";
 
 import { Message } from "@/components/form";
+import { InPlace } from "@/components/in-place";
 import { Row, Rows } from "@/components/rows";
 import { Button } from "@/components/ui/button";
 import { apiPaths } from "@/lib/api-paths";
@@ -52,7 +53,7 @@ export function InvitationList({
 
   return (
     <>
-      {outcome && <Message {...outcome} />}
+      <InPlace>{outcome && <Message {...outcome} />}</InPlace>
       {invitations.length === 0 && (
         <p className="text-sm text-muted-foreground">No pending Invitations.</p>
       )}

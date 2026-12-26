@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { PageHeading } from "@/components/headings";
 import { ConfirmButton } from "@/components/confirm-button";
 import { Message } from "@/components/form";
+import { InPlace } from "@/components/in-place";
 import { ArchiveNotice } from "@/components/project/archive-notice";
 import { EditProjectForm } from "@/components/project/edit-project-form";
 import { BackToProject } from "@/components/project/project-heading";
@@ -67,7 +68,7 @@ function ArchiveSection({ linkName, prefix }: Props) {
         It becomes read-only and leaves the sidebar and My Tasks. Search still
         finds it, and any Member can restore it.
       </p>
-      {outcome && <Message {...outcome} />}
+      <InPlace>{outcome && <Message {...outcome} />}</InPlace>
       <Button
         variant="outline"
         className="self-start"
@@ -90,7 +91,7 @@ function TrashSection({ linkName, prefix }: Props) {
         It goes to the Trash with all its Tasks. Admins and Owners can restore
         it for {TRASH_DAYS} days. After that it&apos;s gone for good.
       </p>
-      {outcome && <Message {...outcome} />}
+      <InPlace>{outcome && <Message {...outcome} />}</InPlace>
       <div>
         <ConfirmButton
           title={`Move ${name} to the Trash?`}

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 
 import { Message } from "@/components/form";
+import { InPlace } from "@/components/in-place";
 import { Button } from "@/components/ui/button";
 import { apiPaths } from "@/lib/api-paths";
 import { TRASH_DAYS } from "@/lib/trash-rules";
@@ -41,7 +42,7 @@ export function TrashTaskButton({
 
   return (
     <>
-      {outcome && <Message {...outcome} />}
+      <InPlace>{outcome && <Message {...outcome} />}</InPlace>
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="outline" size="sm" onClick={trash}>
           Move to Trash

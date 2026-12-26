@@ -4,12 +4,14 @@ import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { progress } from "../../lib/progress.ts";
 import {
   defaultStatuses,
+  NO_TASKS,
   prefixProblem,
   type ProjectColor,
   projectColors,
   projectDescriptionProblem,
   projectNameProblem,
   type StatusCategory,
+  type TaskCounts,
 } from "../../lib/project-rules.ts";
 import { getDatabase } from "../db/index.ts";
 import { project, projectPrefix, status, task } from "../db/schema.ts";
@@ -45,6 +47,8 @@ export type ListedProject = ProjectSummary & {
   description: string;
   /** Null if it has no Tasks that count. */
   progress: number | null;
+  /** Without the ones in the Trash. */
+  taskCounts: TaskCounts;
 };
 
 export type Status = { id: string; name: string; category: StatusCategory };
@@ -94,8 +98,8 @@ export function statusesOf(
     .orderBy(asc(status.position));
 }
 
-/** How many of a Project's Tasks there are in each category. */
-const taskCounts = sql<Partial<Record<StatusCategory, number>> | null>`(
+/** How many of a Project's Tasks there are in each category that has some. */
+const taskCounts = sql<Partial<TaskCounts> | null>`(
   select json_object_agg(category, count) from (
     select ${status.category} as category, count(*)
     from ${task} join ${status} on ${eq(status.id, task.statusId)}
@@ -130,6 +134,7 @@ export async function listProjects(
   return rows.map(({ taskCounts, ...row }) => ({
     ...row,
     progress: progress(taskCounts ?? {}),
+    taskCounts: { ...NO_TASKS, ...taskCounts },
   }));
 }
 

@@ -12,15 +12,18 @@ import {
   TextAreaField,
   TextField,
 } from "@/components/form";
+import { Count } from "@/components/count";
 import { Glide, GlideItem } from "@/components/glide";
 import { GlideToPlace } from "@/components/glide-to-place";
 import { PageHeading, SectionHeading } from "@/components/headings";
+import { InPlace } from "@/components/in-place";
 import { Loading } from "@/components/loading";
 import { Markdown } from "@/components/markdown";
 import { MenuField } from "@/components/menu-field";
 import { ColorField } from "@/components/project/color-field";
 import { ProjectDot } from "@/components/project/project-color";
 import { ProjectProgress } from "@/components/project/project-progress";
+import { StatusCategories } from "@/components/project/status-categories";
 import { StatusHeading } from "@/components/project/status-heading";
 import { StatusMark } from "@/components/project/status-mark";
 import { NoRows, Row, Rows } from "@/components/rows";
@@ -53,6 +56,7 @@ import { FieldSeparator } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   defaultStatuses,
+  NO_TASKS,
   projectColors,
   statusCategories,
   statusCategoryNames,
@@ -347,6 +351,9 @@ function Fields() {
 }
 
 function Forms() {
+  const [isEditing, setIsEditing] = useState(false);
+  const [hasMessage, setHasMessage] = useState(false);
+
   return (
     <>
       <SectionHeading>Forms and messages</SectionHeading>
@@ -373,6 +380,46 @@ function Forms() {
           className="w-auto grow basis-60"
         />
       </Form>
+      <Examples of="Opening in place">
+        <Button
+          variant="outline"
+          aria-pressed={hasMessage}
+          onClick={() => setHasMessage(!hasMessage)}
+        >
+          Show a message
+        </Button>
+      </Examples>
+      <InPlace>
+        {hasMessage && <Message>What&apos;s below makes room.</Message>}
+      </InPlace>
+      <InPlace
+        isOpen={isEditing}
+        closed={
+          <div className="flex items-center gap-3">
+            <p>Dig the beds</p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsEditing(true)}
+            >
+              Edit in place
+            </Button>
+          </div>
+        }
+      >
+        <Form
+          submitLabel="Save in place"
+          onCancel={() => setIsEditing(false)}
+          onSubmit={async () => setIsEditing(false)}
+        >
+          <TextField
+            label="Opened in place"
+            name="a"
+            autoFocus
+            defaultValue="Dig the beds"
+          />
+        </Form>
+      </InPlace>
       <Message>The Invitation is on its way.</Message>
       <Message kind="error">Couldn&apos;t save that. Try again.</Message>
     </>
@@ -439,6 +486,7 @@ function Floating() {
 
 function Tasks() {
   const [statusId, setStatusId] = useState("Todo");
+  const [done, setDone] = useState(3);
   const assignee = { name: "Dana Rivers" };
   const today = useToday();
 
@@ -493,6 +541,15 @@ function Tasks() {
           </span>
         ))}
       </Examples>
+      <Examples of="How Tasks are spread over them">
+        {[{ "not started": 8, active: 4, done: 27, canceled: 1 }, NO_TASKS].map(
+          (counts, i) => (
+            <div key={i} className="w-64">
+              <StatusCategories counts={counts} />
+            </div>
+          ),
+        )}
+      </Examples>
       <Examples of="Project colors">
         {projectColors.map((color) => (
           <span key={color} className="flex items-center gap-1.5 text-sm">
@@ -506,6 +563,21 @@ function Tasks() {
         <ProjectProgress progress={0} />
         <ProjectProgress progress={60} />
         <ProjectProgress progress={100} />
+      </Examples>
+      <Examples of="Changing numbers">
+        <ProjectProgress progress={done * 10} />
+        <Count count={done} of="done" />
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setDone(done < 10 ? done + 1 : 0)}
+        >
+          One more
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => setDone(0)}>
+          None
+        </Button>
+        <Count count={120} of="unread" />
       </Examples>
     </>
   );

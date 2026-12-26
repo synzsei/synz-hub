@@ -3,6 +3,7 @@
 import { ConfirmButton } from "@/components/confirm-button";
 import { Message } from "@/components/form";
 import { PageHeading } from "@/components/headings";
+import { InPlace } from "@/components/in-place";
 import { ProjectDot } from "@/components/project/project-color";
 import { NoRows, Row, Rows } from "@/components/rows";
 import { Button } from "@/components/ui/button";
@@ -87,7 +88,7 @@ export function Trash({ linkName }: { linkName: string }) {
         Deleted Projects and Tasks stay here for {TRASH_DAYS} days. Then
         they&apos;re gone for good.
       </p>
-      {outcome && <Message {...outcome} />}
+      <InPlace>{outcome && <Message {...outcome} />}</InPlace>
       {items.length === 0 && <NoRows>Nothing in the Trash.</NoRows>}
       <Rows aria-label="Trash">
         {items.map((item) => (

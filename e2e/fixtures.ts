@@ -44,12 +44,13 @@ export async function linkFromEmail(to: string, nth = 1): Promise<string> {
 
 /**
  * A field on the page you see. Next.js keeps earlier pages, but hidden. The menu
- * of a field has the same label.
+ * of a field has the same label. What is still fading away can't be used any
+ * more, which `inert` says.
  */
 export const field = (page: Page, label: string) =>
   page
     .getByLabel(label, { exact: true })
-    .and(page.locator(":not([role=menu])"))
+    .and(page.locator(":not([role=menu], [inert], [inert] *)"))
     .filter({ visible: true });
 
 /** Chooses from the menu of a field that's saved at once. */
@@ -123,7 +124,10 @@ export async function createWorkspace(
   await field(page, "Link name").fill(linkName);
   await page.getByRole("button", { name: "Create Workspace" }).click();
   await expect(page).toHaveURL(`/${linkName}`);
-  await expect(page.getByRole("heading", { name })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Switch Workspace" }),
+  ).toContainText(name);
 }
 
 /** Waits until nothing glides any more. One glide may take over from another. */

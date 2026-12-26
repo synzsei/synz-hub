@@ -3,6 +3,7 @@
 import { Popover } from "@base-ui/react/popover";
 import {
   CircleUserIcon,
+  HouseIcon,
   InboxIcon,
   ListChecksIcon,
   MenuIcon,
@@ -113,6 +114,9 @@ function SidebarLinks({
       }}
     >
       <nav aria-label="Workspace">
+        <SidebarLink href={home} icon={HouseIcon}>
+          Home
+        </SidebarLink>
         <SidebarLink href={`${home}/inbox`} icon={InboxIcon}>
           Inbox
           <UnreadCount linkName={linkName} />

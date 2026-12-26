@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 
 import { Glide, GlideItem } from "@/components/glide";
+import { InPlace } from "@/components/in-place";
 import { ArchiveNotice } from "@/components/project/archive-notice";
 import { ProjectProgress } from "@/components/project/project-progress";
 import { ReadOnly } from "@/components/read-only";
@@ -126,11 +127,13 @@ export function ProjectTasks({
         />
         <Progress list={list} />
       </div>
-      {filters.isFiltered && (
-        <p role="status" className="text-sm text-muted-foreground">
-          {shown.tasks.length} of {list.tasks.length} Tasks fit the filters.
-        </p>
-      )}
+      <InPlace>
+        {filters.isFiltered && (
+          <p role="status" className="text-sm text-muted-foreground">
+            {shown.tasks.length} of {list.tasks.length} Tasks fit the filters.
+          </p>
+        )}
+      </InPlace>
       <View
         linkName={linkName}
         prefix={prefix}

@@ -138,6 +138,9 @@
   /* A Task's title on its own page. */
   --text-2xl: 1.625rem;
   --text-2xl--line-height: 1.2;
+  /* A number to read at a glance, on Home. */
+  --text-3xl: 2.75rem;
+  --text-3xl--line-height: 1.1;
 
   --spacing-control: var(--control);
   --spacing-control-sm: var(--control-sm);
