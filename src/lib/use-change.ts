@@ -6,6 +6,8 @@ import {
 } from "@tanstack/react-query";
 import { useLayoutEffect, useRef, useState } from "react";
 
+import { useIsWaiting } from "@/lib/use-waiting";
+
 type Method = "POST" | "PATCH" | "DELETE";
 
 /** What a change does to the data at one address of the API. */
@@ -82,17 +84,52 @@ const reload = (
   refetchType: "active" | "none" = "active",
 ) => client.invalidateQueries({ refetchType });
 
-/** The data at an address with all changes that aren't saved yet. */
-export function useUnsaved<T>(path: string, saved: T): T {
-  const edits = useMutationState({
-    filters: { mutationKey: CHANGE, status: "pending" },
-    select: ({ state }) => (state.variables as Change).edits ?? [],
+/**
+ * What to show of the newest data at an address: with all changes that aren't
+ * saved yet, and without others' while those have to wait.
+ */
+export function useShown<T>(path: string, newest: T): T {
+  const isWaiting = useIsWaiting();
+  const changes = useMutationState({
+    filters: { mutationKey: CHANGE },
+    select: ({ mutationId, state }) => ({
+      id: mutationId,
+      status: state.status,
+      // Right when it's made, it doesn't know its change yet.
+      edits: (state.variables as Change | undefined)?.edits ?? [],
+    }),
   });
-  return edits
-    .flat()
-    .filter((edit) => edit.path === path)
-    .reduce((data, { apply }) => apply(data) as T, saved);
+  const pending = changes.filter(({ status }) => status === "pending");
+  const [last, setLast] = useState({ path, data: newest, pending });
+
+  let data = last.data;
+  if (!isWaiting || last.path !== path) data = newest;
+  else {
+    // The viewer's own changes don't wait. One that was just saved goes on
+    // being shown. What it did beyond its edits only the newest data can tell.
+    for (const { id } of last.pending) {
+      const saved = changes.find((change) => change.id === id);
+      if (saved?.status !== "success") continue;
+      const isEdited = saved.edits.some((edit) => edit.path === path);
+      data = isEdited ? withEdits(data, path, [saved]) : newest;
+    }
+  }
+  const ids = (changes: typeof pending) => changes.map(({ id }) => id).join();
+  if (
+    data !== last.data ||
+    path !== last.path ||
+    ids(pending) !== ids(last.pending)
+  ) {
+    setLast({ path, data, pending });
+  }
+  return withEdits(data, path, pending);
 }
+
+const withEdits = <T>(data: T, path: string, changes: { edits: Edit[] }[]): T =>
+  changes
+    .flatMap(({ edits }) => edits)
+    .filter((edit) => edit.path === path)
+    .reduce((data, { apply }) => apply(data) as T, data);
 
 /** Only what differs, so edits to different fields by two people both survive. */
 export function changedFields<Fields extends Record<string, string>>(

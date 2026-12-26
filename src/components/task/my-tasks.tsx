@@ -1,8 +1,9 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
+import { GlideToPlace } from "@/components/glide-to-place";
 import { ProjectDot } from "@/components/project/project-color";
 import { StatusMark } from "@/components/project/status-mark";
 import { NoRows, Row, Rows } from "@/components/rows";
@@ -32,6 +33,7 @@ export function MyTasks({ linkName }: { linkName: string }) {
   const { chosen, sort } = filters;
   const withFinished = useSearchParams().get("finished") === "show";
   const today = useToday();
+  const list = useRef<HTMLUListElement>(null);
   /** The key of the Task whose fields are open. */
   const [open, setOpen] = useState<string>();
 
@@ -86,11 +88,15 @@ export function MyTasks({ linkName }: { linkName: string }) {
             : "Nothing to do. Tasks assigned to you show up here."}
         </NoRows>
       )}
-      <Rows aria-label="My Tasks">
+      <Rows ref={list} aria-label="My Tasks">
         {shown.map((task) => {
           const isEditing = task.key === open;
           return (
-            <Row key={task.key} className="flex flex-col gap-3">
+            <Row
+              key={task.key}
+              data-glides={task.key}
+              className="flex flex-col gap-3"
+            >
               <div className="flex items-center gap-2">
                 <ProjectDot color={task.project.color} />
                 <span className="sr-only">{task.project.name}</span>
@@ -134,6 +140,7 @@ export function MyTasks({ linkName }: { linkName: string }) {
           );
         })}
       </Rows>
+      <GlideToPlace holder={list} />
     </>
   );
 }

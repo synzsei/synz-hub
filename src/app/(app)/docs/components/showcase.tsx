@@ -295,6 +295,18 @@ function Places() {
       >
         Put the last one first
       </Button>
+      <Button
+        variant="outline"
+        onClick={() =>
+          setNames(
+            names.includes("Weed")
+              ? names.filter((name) => name !== "Weed")
+              : [names[0], "Weed", ...names.slice(1)],
+          )
+        }
+      >
+        {names.includes("Weed") ? "Remove" : "Add"} one
+      </Button>
     </Examples>
   );
 }

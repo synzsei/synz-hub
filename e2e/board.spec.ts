@@ -5,8 +5,10 @@ import {
   expect,
   field,
   newWorkspace,
+  placesSeen,
   settle,
   test,
+  watch,
 } from "./fixtures";
 
 const column = (page: Page, name: string) =>
@@ -159,34 +161,6 @@ test("cards part where a dragged Task would land, and close up behind it", async
   await expect(cards(page, "Todo")).toHaveText(["Two", "Three", "One"]);
 });
 
-/** Notes at every frame where on the board a Task can be seen. */
-const watchTask = (page: Page, title: string) =>
-  page.evaluate((title) => {
-    const seen = new Set<string>();
-    Object.assign(window, { seen });
-    const board = document.querySelector('[aria-label="Board"]')!;
-    const look = () => {
-      // Something else is watched now.
-      if ((window as unknown as { seen: unknown }).seen !== seen) return;
-      const from = board.getBoundingClientRect();
-      for (const element of document.querySelectorAll("a, p")) {
-        if (element.textContent !== title) continue;
-        if (!element.checkVisibility({ opacityProperty: true })) continue;
-        const { x, y } = element.getBoundingClientRect();
-        seen.add([x - from.x, y - from.y].map(Math.round).join());
-      }
-      requestAnimationFrame(look);
-    };
-    look();
-  }, title);
-/** How many places it was seen in, once nothing moves any more. */
-async function placesSeen(page: Page) {
-  await settle(page);
-  return page.evaluate(
-    () => (window as unknown as { seen: Set<string> }).seen.size,
-  );
-}
-
 test("Tasks glide however they're moved, but not with less motion", async ({
   page,
 }) => {
@@ -209,11 +183,14 @@ test("Tasks glide however they're moved, but not with less motion", async ({
       title: string,
       action: () => Promise<unknown>,
     ) => {
-      await watchTask(page, title);
+      await watch(page, title);
       await action();
       const places = await placesSeen(page);
       expect
-        .soft(places > 2, `${title} glides, ${reducedMotion}: ${places} places`)
+        .soft(
+          places.length > 2,
+          `${title} glides, ${reducedMotion}: ${places.join(" ")}`,
+        )
         .toBe(reducedMotion === "no-preference");
     };
 
@@ -260,6 +237,71 @@ test("Tasks glide however they're moved, but not with less motion", async ({
     });
     await page.mouse.up();
   }
+});
+
+test("a Task that's still gliding can be opened, and grabbed where it is", async ({
+  page,
+}) => {
+  const linkName = await newWorkspace(page);
+  await createProject(page, linkName, "Planting", "PLANT");
+  await addTasks(page, "One", "Two");
+  await page.addStyleTag({ content: ":root { --motion: 20s !important }" });
+  const link = page.getByRole("link", { name: "One" });
+
+  /** Has it glide somewhere, and says where it is on its way, a moment later. */
+  async function glide(status: string) {
+    const start = (await link.boundingBox())!;
+    await page.getByRole("button", { name: "Move PLANT-1 to" }).click();
+    await page.getByRole("menuitemradio", { name: status }).click();
+    await expect
+      .poll(async () => Math.abs((await link.boundingBox())!.x - start.x))
+      .toBeGreaterThan(100);
+    return (await link.boundingBox())!;
+  }
+
+  const { x, y } = await glide("Done");
+  await page.mouse.move(x + 15, y + 8);
+  await page.mouse.down();
+  // Meanwhile the card glides on.
+  await page.waitForTimeout(500);
+  await page.mouse.move(x + 40, y + 20, { steps: 3 });
+  const copy = page.locator("p", { hasText: /^One$/ });
+  const seen = (await copy.boundingBox())!;
+  expect(Math.abs(seen.x - (x + 25))).toBeLessThan(15);
+  expect(Math.abs(seen.y - (y + 12))).toBeLessThan(15);
+  const goal = (await column(page, "In Review").boundingBox())!;
+  await page.mouse.move(goal.x + 40, goal.y + 60, { steps: 5 });
+  await page.mouse.up();
+  await expect(cards(page, "In Review")).toHaveText(["One"]);
+
+  const later = await glide("Todo");
+  await page.mouse.click(later.x + 15, later.y + 8);
+  await expect(page).toHaveURL(`/${linkName}/PLANT-1`);
+});
+
+test("nothing is lost of what's typed right after a drop", async ({ page }) => {
+  const linkName = await newWorkspace(page);
+  await createProject(page, linkName, "Planting", "PLANT");
+  await addTasks(page, "One");
+  await drag(
+    page,
+    cards(page, "Todo").first(),
+    column(page, "In Progress"),
+    60,
+  );
+  // Faster than a test can press keys, or it would only fail now and then.
+  await field(page, "New Task").evaluate((field) => {
+    const type = () => document.execCommand("insertText", false, "Two");
+    addEventListener("mouseup", () =>
+      setTimeout(() => {
+        field.focus();
+        setTimeout(type, 10);
+      }),
+    );
+  });
+  await page.mouse.up();
+  await expect(field(page, "New Task")).toHaveValue("Two");
+  await expect(cards(page, "In Progress")).toHaveText(["One"]);
 });
 
 test("a Task that's moved stays in sight on a board longer than the screen", async ({

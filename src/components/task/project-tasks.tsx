@@ -1,8 +1,15 @@
 "use client";
 
-import { useLayoutEffect, useMemo, useState } from "react";
+import {
+  type RefObject,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import { Glide, GlideItem } from "@/components/glide";
+import { GlideToPlace } from "@/components/glide-to-place";
 import { InPlace } from "@/components/in-place";
 import { ArchiveNotice } from "@/components/project/archive-notice";
 import { ProjectProgress } from "@/components/project/project-progress";
@@ -46,6 +53,8 @@ export type ShownTasks = {
   /** Those that aren't filtered out, in Board Order. */
   tasks: TaskSummary[];
   sort: TaskSort | null;
+  /** What holds the Tasks. It's shared, so that they glide from one to the other. */
+  holder: RefObject<HTMLDivElement | null>;
 };
 
 /** A Project's Tasks, as a board or a list, with a form to add one. */
@@ -65,6 +74,7 @@ export function ProjectTasks({
   const list = useLive<Tasks>(apiPaths.tasks(linkName, prefix));
   const filters = useTaskFilters(useChoices(list));
   const today = useToday();
+  const holder = useRef<HTMLDivElement>(null);
   const shown = useMemo(() => {
     const { chosen } = filters;
     const statusOf = new Map(
@@ -141,8 +151,10 @@ export function ProjectTasks({
         prefix={prefix}
         sort={filters.sort}
         allStatuses={list.statuses}
+        holder={holder}
         {...shown}
       />
+      <GlideToPlace holder={holder} />
     </ReadOnly>
   );
 }

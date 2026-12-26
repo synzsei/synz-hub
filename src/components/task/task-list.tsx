@@ -1,8 +1,9 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useState } from "react";
 
 import { Message } from "@/components/form";
+import { GlideToPlace } from "@/components/glide-to-place";
 import { InPlace } from "@/components/in-place";
 import { StatusHeading } from "@/components/project/status-heading";
 import { useIsReadOnly } from "@/components/read-only";
@@ -24,18 +25,28 @@ export function TaskList({
   allStatuses,
   tasks,
   sort,
+  holder,
 }: ShownTasks) {
   const { move, outcome } = useMoveTask(linkName, prefix);
+  /** The last Task that was moved here. */
+  const [moved, setMoved] = useState<string>();
   const id = useId();
   const isReadOnly = useIsReadOnly();
 
   return (
     <MoveToMenu
       statuses={allStatuses}
-      onMove={(key, statusId) => move(key, atBottom(statusId))}
+      onMove={(key, statusId) => {
+        move(key, atBottom(statusId));
+        setMoved(key);
+      }}
     >
       <InPlace>{outcome && <Message {...outcome} />}</InPlace>
-      <div className="flex flex-col gap-2">
+      <div
+        ref={holder}
+        // A Task that comes from the board starts further to the right.
+        className="relative flex flex-col gap-2 overflow-x-clip"
+      >
         {statuses.map((status) => {
           const inStatus = sortTasks(
             tasks.filter(({ statusId }) => statusId === status.id),
@@ -44,6 +55,7 @@ export function TaskList({
           return (
             <section
               key={status.id}
+              data-glides={status.id}
               aria-labelledby={`${id}-${status.id}`}
               className={panel}
             >
@@ -54,7 +66,11 @@ export function TaskList({
               />
               <Rows within="panel" className="*:py-1.5">
                 {inStatus.map((task) => (
-                  <Row key={task.key} className="flex items-center gap-2">
+                  <Row
+                    key={task.key}
+                    data-glides={task.key}
+                    className="flex items-center gap-2"
+                  >
                     <TaskLink
                       href={`/${linkName}/${task.key}`}
                       statusId={status.id}
@@ -82,6 +98,7 @@ export function TaskList({
           );
         })}
       </div>
+      <GlideToPlace holder={holder} moved={moved} />
     </MoveToMenu>
   );
 }
