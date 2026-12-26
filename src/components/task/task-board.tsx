@@ -14,7 +14,6 @@ import {
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
-import Link from "next/link";
 import {
   memo,
   type KeyboardEvent,
@@ -32,6 +31,7 @@ import { InPlace } from "@/components/in-place";
 import { StatusHeading } from "@/components/project/status-heading";
 import { useIsReadOnly } from "@/components/read-only";
 import type { ShownTasks } from "@/components/task/project-tasks";
+import { TaskLink } from "@/components/task/growing-task";
 import { MoveToButton, MoveToMenu } from "@/components/task/move-to-menu";
 import { TaskDetails } from "@/components/task/task-details";
 import { useMoveTask } from "@/components/task/use-move-task";
@@ -309,6 +309,7 @@ export function TaskBoard({
           ref={board}
           role="group"
           aria-label="Board"
+          data-sideways
           // So that the arrow keys can scroll it, also without any Tasks.
           tabIndex={0}
           // Whoever goes elsewhere can't move it by keyboard any more. In
@@ -512,10 +513,11 @@ const CardContent = memo(function CardContent({
   return (
     <>
       <div className="flex items-start gap-1">
-        <Link
+        <TaskLink
           href={`/${linkName}/${task.key}`}
+          statusId={status.id}
+          data-title
           draggable={false}
-          prefetch={false}
           aria-describedby={isReadOnly ? undefined : helpId}
           onKeyDown={(event) => {
             if (!isReadOnly) onKeyDown(event, task.key);
@@ -523,7 +525,7 @@ const CardContent = memo(function CardContent({
           className="min-w-0 flex-1 font-medium hover:underline"
         >
           {task.title}
-        </Link>
+        </TaskLink>
         {!isReadOnly && (
           <MoveToButton taskKey={task.key} statusId={status.id} />
         )}

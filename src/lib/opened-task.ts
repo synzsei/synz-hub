@@ -1,0 +1,171 @@
+/*
+ * What's known of a Task's card between opening it and coming back, so that it
+ * can grow into the Task's page and that can shrink into it again.
+ */
+
+/** A card or a page's card, as it was when someone pressed a link on it. */
+export type Seen = {
+  box: DOMRect;
+  radius: string;
+  title: { text: string; box: DOMRect; size: number; isOneLine: boolean };
+  /** Looks the same anywhere, but isn't on the page yet. */
+  copy: HTMLElement;
+};
+
+type Opened = {
+  /** The address of the Task, and of the page that it was opened from, with filters. */
+  task: string;
+  from: string;
+  statusId?: string;
+  card: Seen;
+  /** How far the page was scrolled, and how wide it was. */
+  scrolled: number;
+  width: number;
+};
+
+type Return = {
+  /** The address of the page that someone goes back to. */
+  to: string;
+  opened: Opened;
+  /** Whether the Task's card should still be where it was. */
+  isInPlace: boolean;
+  /** The card of the Task's page. */
+  page?: Seen;
+};
+
+let lastOpened: Opened | undefined;
+/** Whether the page that's being opened is the one of that Task. */
+let isOpening = false;
+let returning: Return | undefined;
+
+/** The part of a card that has the Task's title, and nothing else. */
+export const titleIn = (card: Element) =>
+  card.querySelector<HTMLElement>("[data-title]");
+
+/** Whether text has one line, and is all there. */
+export const isOneLine = (text: HTMLElement) =>
+  text.offsetHeight < 1.5 * parseFloat(getComputedStyle(text).lineHeight) &&
+  text.scrollWidth <= text.clientWidth;
+
+function see(card: HTMLElement): Seen | undefined {
+  const title = titleIn(card);
+  if (!title) return;
+  const box = card.getBoundingClientRect();
+  const { padding, borderRadius } = getComputedStyle(card);
+  const copy = card.cloneNode(true) as HTMLElement;
+  copy.inert = true;
+  Object.assign(copy.style, {
+    position: "absolute",
+    margin: "0",
+    // Or its title would be cut off while it glides in from outside.
+    contentVisibility: "visible",
+    // Its list gives it these.
+    padding,
+    listStyle: "none",
+    width: `${box.width}px`,
+    height: `${box.height}px`,
+  });
+  return {
+    box,
+    radius: borderRadius,
+    title: {
+      text: title.textContent,
+      box: title.getBoundingClientRect(),
+      size: parseFloat(getComputedStyle(title).fontSize),
+      isOneLine: isOneLine(title),
+    },
+    copy,
+  };
+}
+
+/** Call this when someone follows a link to a Task on a card. */
+export function openFrom(link: HTMLAnchorElement, statusId?: string) {
+  const card = see(link.closest("li")!);
+  if (!card) return;
+  lastOpened = {
+    task: link.pathname,
+    from: location.pathname + location.search,
+    statusId,
+    card,
+    scrolled: scrollY,
+    width: innerWidth,
+  };
+  isOpening = true;
+}
+
+/**
+ * Call this when someone follows the link from a Task's page to its Project. It
+ * leads to all Tasks, which is another place than the filtered ones.
+ */
+export function returnFrom(link: HTMLAnchorElement, statusId: string) {
+  if (
+    lastOpened?.task !== location.pathname ||
+    lastOpened.from !== link.pathname
+  ) {
+    return;
+  }
+  returning = {
+    to: link.pathname,
+    opened: lastOpened,
+    isInPlace:
+      lastOpened.statusId === statusId && lastOpened.width === innerWidth,
+    page: see(link.closest<HTMLElement>('[data-slot="card"]')!),
+  };
+}
+
+/** The card that the page which shows now was opened from, if it's a Task's. */
+export const openedCard = () =>
+  isOpening && lastOpened?.task === location.pathname
+    ? lastOpened.card
+    : undefined;
+
+/** How someone comes back to the page that shows now, if they do. */
+export const returnedFrom = () =>
+  returning?.to === location.pathname ? returning : undefined;
+
+/**
+ * Scrolls a page to where it was when someone opened the Task they come back
+ * from: a new page starts at its top.
+ */
+export function returnToPlace() {
+  const back = returnedFrom();
+  if (!back) return;
+  const { opened, isInPlace } = back;
+  const before = scrollY;
+  scrollTo(0, opened.scrolled);
+  const card = isInPlace && cardOf(opened.task);
+  if (card) {
+    // Others may have changed what's around it.
+    const { x, y } = card.getBoundingClientRect();
+    scrollBy(0, y - opened.card.box.y);
+    const board = card.closest("[data-sideways]");
+    if (board) board.scrollLeft += x - opened.card.box.x;
+  }
+  // What fades away below the page stays where it is on the screen.
+  const leaving = document.querySelector<HTMLElement>(
+    '[data-slot="leaving-shapes"]',
+  );
+  if (leaving) leaving.style.marginTop = `${scrollY - before}px`;
+}
+
+/**
+ * A Task's card on the page. Next.js keeps others, but hidden, and copies are
+ * inert.
+ */
+const cardOf = (task: string) =>
+  [
+    ...document.querySelectorAll(
+      `li a[href="${CSS.escape(task)}"]:not([inert] *)`,
+    ),
+  ]
+    .find((link) => link.checkVisibility())
+    ?.closest("li");
+
+/**
+ * Forgets who's on their way once the page is there, or another one is on its
+ * way instead.
+ */
+export function arrive(isThere: boolean) {
+  if (isThere || !openedCard()) isOpening = false;
+  if (isThere || !returnedFrom()) returning = undefined;
+}

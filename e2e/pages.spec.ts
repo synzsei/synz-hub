@@ -5,7 +5,9 @@ import {
   expect,
   field,
   newWorkspace,
+  setMotion,
   settle,
+  slowDown,
   test,
 } from "./fixtures";
 
@@ -15,27 +17,6 @@ const heading = (page: Page, name: string) =>
   page.getByRole("heading", { name, exact: true, level: 1 });
 const shapes = (page: Page) =>
   page.locator('[data-slot="shapes"]').filter({ visible: true });
-
-/** Makes every page that's opened from now on arrive this much later. */
-async function slowDown(page: Page, time: number) {
-  await page.route(/[?&]_rsc=/, async (route) => {
-    const headers = route.request().headers();
-    // What's loaded ahead isn't a page that someone opens.
-    const isAhead = Object.keys(headers).some((name) =>
-      /^next-router-(segment-)?prefetch$/.test(name),
-    );
-    if (!isAhead) await new Promise((done) => setTimeout(done, time));
-    // Next.js no longer wants a page once someone goes to another.
-    await route.continue().catch(() => {});
-  });
-}
-
-/** Makes everything that moves take this long. */
-const setMotion = (page: Page, time: string) =>
-  page.evaluate(
-    (time) => document.documentElement.style.setProperty("--motion", time),
-    time,
-  );
 
 /** Where a page's first card or panel begins. */
 const firstCard = (page: Locator) =>

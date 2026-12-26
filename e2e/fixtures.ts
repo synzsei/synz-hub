@@ -178,6 +178,27 @@ export async function placesSeen(page: Page) {
   ]);
 }
 
+/** Makes every page that's opened from now on arrive this much later. */
+export async function slowDown(page: Page, time: number) {
+  await page.route(/[?&]_rsc=/, async (route) => {
+    const headers = route.request().headers();
+    // What's loaded ahead isn't a page that someone opens.
+    const isAhead = Object.keys(headers).some((name) =>
+      /^next-router-(segment-)?prefetch$/.test(name),
+    );
+    if (!isAhead) await new Promise((done) => setTimeout(done, time));
+    // Next.js no longer wants a page once someone goes to another.
+    await route.continue().catch(() => {});
+  });
+}
+
+/** Makes everything that moves take this long. */
+export const setMotion = (page: Page, time: string) =>
+  page.evaluate(
+    (time) => document.documentElement.style.setProperty("--motion", time),
+    time,
+  );
+
 /** The backgrounds of what's chosen in a group, and of what's under the mouse. */
 export const chosen = (group: Page | Locator) =>
   group.locator('[data-slot="glide-chosen"]');

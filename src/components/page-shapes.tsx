@@ -2,6 +2,11 @@ import { Fragment } from "react";
 
 import { Shapes } from "@/components/page";
 import { PageCard } from "@/components/section-card";
+import {
+  GrowingCard,
+  GrowingTitle,
+  ShrinkingCard,
+} from "@/components/task/growing-task";
 import { Card, CardContent, panel } from "@/components/ui/card";
 import { defaultStatuses, projectColors } from "@/lib/project-rules";
 import { cn } from "@/lib/utils";
@@ -163,6 +168,7 @@ export function HomeShapes() {
 export function ProjectShapes() {
   return (
     <Shapes>
+      <ShrinkingCard />
       <Heading>
         <Line className="w-24 text-sm" />
       </Heading>
@@ -226,15 +232,17 @@ export function TaskShapes() {
   return (
     <Shapes>
       <div className="pt-4">
-        <PageCard>
+        <GrowingCard>
           <div className="flex items-center gap-2 text-sm">
             <Dot />
             <Line className="w-20" />
             <Line className="w-14" />
           </div>
           <div className="flex items-start justify-between gap-3">
-            <Line className="w-64 min-w-0 shrink text-2xl" />
-            <Control isSmall className="w-20" />
+            <GrowingTitle>
+              <Line className="w-64 min-w-0 shrink text-2xl" />
+            </GrowingTitle>
+            <Control isSmall className="w-18.25" />
           </div>
           <div className="flex flex-wrap gap-3 *:flex-1 *:basis-44">
             {some(4, LABELS, (width) => (
@@ -261,7 +269,7 @@ export function TaskShapes() {
               ))}
             </div>
           </div>
-        </PageCard>
+        </GrowingCard>
       </div>
     </Shapes>
   );

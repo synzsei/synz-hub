@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useId, useState } from "react";
 
 import { Message } from "@/components/form";
@@ -9,6 +8,7 @@ import { InPlace } from "@/components/in-place";
 import { StatusHeading } from "@/components/project/status-heading";
 import { useIsReadOnly } from "@/components/read-only";
 import { Row, Rows } from "@/components/rows";
+import { TaskLink } from "@/components/task/growing-task";
 import { MoveToButton, MoveToMenu } from "@/components/task/move-to-menu";
 import type { ShownTasks } from "@/components/task/project-tasks";
 import { TaskDetails } from "@/components/task/task-details";
@@ -43,7 +43,8 @@ export function TaskList({
     >
       <InPlace>{outcome && <Message {...outcome} />}</InPlace>
       <div
-        ref={holder} // A Task that comes from the board starts further to the right.
+        ref={holder}
+        // A Task that comes from the board starts further to the right.
         className="relative flex flex-col gap-2 overflow-x-clip"
       >
         {statuses.map((status) => {
@@ -70,21 +71,23 @@ export function TaskList({
                     data-glides={task.key}
                     className="flex items-center gap-2"
                   >
-                    <Link
+                    <TaskLink
                       href={`/${linkName}/${task.key}`}
-                      prefetch={false}
+                      statusId={status.id}
                       className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 hover:underline"
                     >
                       <span className="shrink-0 text-sm text-muted-foreground">
                         {task.key}
                       </span>
-                      <span className="min-w-0 font-medium">{task.title}</span>
+                      <span data-title className="min-w-0 font-medium">
+                        {task.title}
+                      </span>
                       <TaskDetails
                         task={task}
                         category={status.category}
                         className="ml-auto"
                       />
-                    </Link>
+                    </TaskLink>
                     {!isReadOnly && (
                       <MoveToButton taskKey={task.key} statusId={status.id} />
                     )}
