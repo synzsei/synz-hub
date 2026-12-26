@@ -8,7 +8,6 @@ import {
   field,
   newWorkspace,
   pointed,
-  settle,
   test,
 } from "./fixtures";
 
@@ -166,6 +165,17 @@ async function check(page: Page, screen: string) {
   ).toHaveCount(0);
   await checkLooks(page, screen);
 }
+
+/**
+ * Waits until colors are what they become, and menus have appeared. A change
+ * that is cut short is over too.
+ */
+const settle = (page: Page) =>
+  page.evaluate(() =>
+    Promise.allSettled(
+      document.getAnimations().map(({ finished }) => finished),
+    ),
+  );
 
 async function checkLooks(page: Page, screen: string) {
   await page.setViewportSize(PHONE);

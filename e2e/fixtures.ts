@@ -161,14 +161,3 @@ export async function expectBehind(background: Locator, item: Locator) {
     }
   }).toPass({ timeout: 10_000 });
 }
-
-/**
- * Waits until colors are what they become, and menus have appeared. A change
- * that is cut short is over too.
- */
-export const settle = (page: Page) =>
-  page.evaluate(() =>
-    Promise.allSettled(
-      document.getAnimations().map(({ finished }) => finished),
-    ),
-  );
