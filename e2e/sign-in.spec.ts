@@ -4,6 +4,7 @@ import {
   expect,
   field,
   googleAnswers,
+  holdStart,
   linkFromEmail,
   newEmail,
   signIn,
@@ -54,6 +55,24 @@ test("an unverified User stays on the check-email page and can ask again", async
   await expect(
     page.getByRole("heading", { name: "Name your first Workspace" }),
   ).toBeVisible();
+});
+
+test("a form that's sent while the app still starts isn't lost", async ({
+  page,
+}) => {
+  const email = newEmail();
+  await page.goto("/sign-up");
+  await signUp(page, email, "correct-horse");
+  await page.goto(await linkFromEmail(email));
+  await page.getByRole("link", { name: "Your account" }).click();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL("/sign-in");
+
+  const start = await holdStart(page);
+  await page.goto("/sign-in?next=%2Faccount", { waitUntil: "commit" });
+  await signIn(page, email, "correct-horse");
+  start();
+  await expect(page).toHaveURL("/account");
 });
 
 test("reset a forgotten password", async ({ page }) => {

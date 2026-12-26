@@ -219,3 +219,14 @@ export async function expectBehind(background: Locator, item: Locator) {
     }
   }).toPass({ timeout: 10_000 });
 }
+
+/** Keeps React from starting, until what this returns is called. */
+export async function holdStart(page: Page) {
+  let start = () => {};
+  const started = new Promise<void>((done) => (start = done));
+  await page.route("**/*.js", async (route) => {
+    await started;
+    await route.continue();
+  });
+  return () => start();
+}

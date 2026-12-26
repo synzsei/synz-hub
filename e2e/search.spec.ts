@@ -1,4 +1,11 @@
-import { createProject, expect, field, newWorkspace, test } from "./fixtures";
+import {
+  createProject,
+  expect,
+  field,
+  holdStart,
+  newWorkspace,
+  test,
+} from "./fixtures";
 
 test("find a Task by a word in a Comment, by keyboard", async ({ page }) => {
   const linkName = await newWorkspace(page);
@@ -36,12 +43,7 @@ test("the shortcut for search also works while the app still starts", async ({
   page,
 }) => {
   const linkName = await newWorkspace(page);
-  let start = () => {};
-  const started = new Promise<void>((done) => (start = done));
-  await page.route("**/*.js", async (route) => {
-    await started;
-    await route.continue();
-  });
+  const start = await holdStart(page);
   await page.goto(`/${linkName}/members`, { waitUntil: "commit" });
   await expect(page.getByRole("button", { name: "Search" })).toBeVisible();
   await page.keyboard.press("ControlOrMeta+k");
