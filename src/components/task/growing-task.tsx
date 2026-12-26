@@ -8,12 +8,14 @@ import { glideTiming, motionTime } from "@/lib/motion";
 import {
   isOneLine,
   openedCard,
+  openedFrom,
   openFrom,
   returnedFrom,
   type Seen,
   titleIn,
 } from "@/lib/opened-task";
 import { cn } from "@/lib/utils";
+import type { TaskSummary } from "@/server/data/tasks";
 
 /*
  * A Task's card grows into its page, and shrinks into its card again on the way
@@ -23,11 +25,10 @@ import { cn } from "@/lib/utils";
 
 /** Leads to a Task from its card or row, whose title has `data-title`. */
 export function TaskLink({
-  statusId,
+  task,
   ...props
 }: Omit<React.ComponentProps<typeof Link>, "prefetch" | "onNavigate"> & {
-  /** Where the page can shrink into the card again. */
-  statusId?: string;
+  task: TaskSummary;
 }) {
   const link = useRef<HTMLAnchorElement>(null);
   return (
@@ -35,7 +36,7 @@ export function TaskLink({
       ref={link}
       // There can be hundreds. The sidebar loads what they share.
       prefetch={false}
-      onNavigate={() => openFrom(link.current!, statusId)}
+      onNavigate={() => openFrom(link.current!, task)}
       {...props}
     />
   );
@@ -50,6 +51,15 @@ function useOnArrival<T>(read: () => T | undefined) {
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useLayoutEffect(() => setValue(read()), [read]);
   return value;
+}
+
+/**
+ * Where a Task's page leads back to: its Project, with the filters and sort it
+ * was opened from.
+ */
+export function useWayBack(project: string) {
+  const from = useOnArrival(openedFrom);
+  return from?.split("?")[0] === project ? from : project;
 }
 
 /** The Task's page that someone left, and the card it shrinks into. */

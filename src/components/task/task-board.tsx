@@ -526,7 +526,7 @@ const CardContent = memo(function CardContent({
       <div className="flex items-start gap-1">
         <TaskLink
           href={`/${linkName}/${task.key}`}
-          statusId={status.id}
+          task={task}
           data-title
           draggable={false}
           aria-describedby={isReadOnly ? undefined : helpId}

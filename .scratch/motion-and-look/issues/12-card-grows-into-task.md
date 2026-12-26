@@ -40,3 +40,5 @@ Opening a Task from the board or a list makes its card grow into the Task's page
 - Dragging with 500 Tasks: typical 17 ms, worst 17 to 33 ms (3 runs). The board's JavaScript is 448.8 kB, and was 448.7 kB.
 - For 10: a card or row has to stay an `li` with its `TaskLink`, and `data-title` has to be on what holds the title and nothing else. The board's `data-sideways` marks what scrolls sideways.
 - For 13: `growing-task.spec.ts` covers this. `slowDown` and `setMotion` moved from `pages.spec.ts` to the fixtures.
+
+2026-12-26, later: Going back to the Project now keeps its filters and sort, as the User decided, so what's above about a filtered board no longer goes. The page shrinks into its card or row there too. It still only fades in if the Task no longer fits the filters, or if its change gives it another place in the sort. That and the test are in ticket 13. `TaskLink` takes the `task` instead of its `statusId`.

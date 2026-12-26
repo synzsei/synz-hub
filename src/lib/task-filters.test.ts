@@ -8,6 +8,7 @@ import {
   readFilters,
   readSort,
   sortTasks,
+  staysInPlace,
   withParam,
 } from "@/lib/task-filters";
 import type { Priority } from "@/lib/task-rules";
@@ -123,4 +124,45 @@ test("sorting keeps Board Order where Tasks are equal", () => {
   expect(sorted("newest")).toBe("dcba");
   expect(sorted("oldest")).toBe("abcd");
   expect(sorted("updated")).toBe("badc");
+});
+
+test("a Task that changed is still in its place if its filters and sort agree", () => {
+  const before = {
+    ...task,
+    priority: "high" as Priority,
+    dueDate: "2027-03-10" as string | null,
+    status: { id: "s1", ...todo } as { id: string } & (
+      typeof todo | typeof done
+    ),
+    createdAt: "01",
+    updatedAt: "01",
+  };
+  const stays = (address: string, changes: Partial<typeof before>) =>
+    staysInPlace(
+      { ...before, statusId: "s1" },
+      { ...before, ...changes },
+      params(address),
+      "2027-03-10",
+    );
+
+  const everything = {
+    priority: "low" as Priority,
+    dueDate: null,
+    assignee: { userId: "u1" },
+    updatedAt: "02",
+  };
+  expect(stays("", everything)).toBe(true);
+  expect(stays("", { status: { id: "s2", ...done } })).toBe(false);
+
+  expect(stays("priority=high&due=today", { updatedAt: "02" })).toBe(true);
+  expect(stays("priority=high&priority=low", everything)).toBe(true);
+  expect(stays("priority=high", everything)).toBe(false);
+  expect(stays("due=today", everything)).toBe(false);
+  expect(stays("status=Todo", everything)).toBe(true);
+
+  expect(stays("sort=newest", everything)).toBe(true);
+  for (const sort of ["priority", "due", "updated"]) {
+    expect(stays(`sort=${sort}`, {})).toBe(true);
+    expect(stays(`sort=${sort}`, everything)).toBe(false);
+  }
 });

@@ -15,10 +15,13 @@ export function TrashTaskButton({
   linkName,
   taskKey,
   prefix,
+  wayBack,
 }: {
   linkName: string;
   taskKey: string;
   prefix: string;
+  /** Its Project, as it was left. */
+  wayBack: string;
 }) {
   const router = useRouter();
   const { change, outcome } = useInstantChange();
@@ -36,7 +39,7 @@ export function TrashTaskButton({
           }),
         },
       ],
-      leave: () => router.replace(`/${linkName}/projects/${prefix}`),
+      leave: () => router.replace(wayBack),
     });
   }
 

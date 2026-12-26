@@ -179,6 +179,52 @@ for (const view of ["Board", "List"]) {
   });
 }
 
+test("a page shrinks into its card among filtered Tasks, if it's still there", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1000, height: 500 });
+  const linkName = await withTask(page, 24);
+  // Those of nobody go, so the Task is first.
+  await page.getByRole("button", { name: "Assignee" }).click();
+  await page.getByRole("menuitemcheckbox", { name: "Dana Test" }).click();
+  await page.keyboard.press("Escape");
+  await field(page, "Sort by").selectOption("Due Date");
+  await expect(page.getByText("1 of 25 Tasks fit")).toBeVisible();
+  await settle(page);
+  await slowDown(page, 1000);
+  const start = await boxOf(card(page));
+
+  await taskLink(page).click();
+  await expect(title(page)).toBeVisible();
+  await setMotion(page, "50ms");
+  await back(page).click();
+  await expect(growing(page)).toBeVisible();
+  await page.waitForTimeout(300);
+  expectSame(await boxOf(growing(page)), start);
+  await expect(taskLink(page)).toBeVisible();
+  expectSame(await boxOf(card(page)), start);
+
+  // Someone else's now, so it's no longer among them.
+  await taskLink(page).click();
+  await expect(title(page)).toBeVisible();
+  await choose(page, "Assignee", "Nobody");
+  await back(page).click();
+  await expect(shapes(page)).toBeVisible();
+  await expect(growing(page)).toHaveCount(0);
+  await expect(page.getByText("0 of 25 Tasks fit")).toBeVisible();
+
+  // Still among them, but the sort has it elsewhere.
+  await page.goto(`/${linkName}/projects/PLANT?priority=none&sort=due`);
+  await taskLink(page).click();
+  await expect(title(page)).toBeVisible();
+  await field(page, "Due Date").fill("2027-05-01");
+  await expect(field(page, "Due Date")).toBeEnabled();
+  await back(page).click();
+  await expect(shapes(page)).toBeVisible();
+  await expect(growing(page)).toHaveCount(0);
+  await expect(taskLink(page)).toBeVisible();
+});
+
 test("a page doesn't shrink into a card that isn't there", async ({ page }) => {
   const linkName = await withTask(page);
   await slowDown(page, 700);

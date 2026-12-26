@@ -9,6 +9,7 @@ import { MarkdownField } from "@/components/markdown-field";
 import { ArchiveNotice } from "@/components/project/archive-notice";
 import { ProjectDot } from "@/components/project/project-color";
 import { ReadOnly, useIsReadOnly } from "@/components/read-only";
+import { useWayBack } from "@/components/task/growing-task";
 import { MoveTaskForm } from "@/components/task/move-task-form";
 import { TaskFields } from "@/components/task/task-fields";
 import { TaskTimeline } from "@/components/task/task-timeline";
@@ -42,6 +43,7 @@ export function TaskView({ linkName, taskKey, viewer }: Props) {
 
   const { isArchived } = task.project;
   const projectLink = useRef<HTMLAnchorElement>(null);
+  const wayBack = useWayBack(`/${linkName}/projects/${task.project.prefix}`);
 
   return (
     <ReadOnly isReadOnly={isArchived}>
@@ -51,11 +53,9 @@ export function TaskView({ linkName, taskKey, viewer }: Props) {
             <ProjectDot color={task.project.color} />
             <TextLink
               className="min-w-0 truncate"
-              href={`/${linkName}/projects/${task.project.prefix}`}
+              href={wayBack}
               ref={projectLink}
-              onNavigate={() =>
-                returnFrom(projectLink.current!, task.status.id)
-              }
+              onNavigate={() => returnFrom(projectLink.current!, task)}
             >
               {task.project.name}
             </TextLink>
@@ -82,6 +82,7 @@ export function TaskView({ linkName, taskKey, viewer }: Props) {
                 linkName={linkName}
                 taskKey={taskKey}
                 prefix={task.project.prefix}
+                wayBack={wayBack}
               />
             </>
           )}

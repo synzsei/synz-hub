@@ -102,6 +102,7 @@ export function MyTasks({ linkName }: { linkName: string }) {
                 <span className="sr-only">{task.project.name}</span>
                 <TaskLink
                   href={`/${linkName}/${task.key}`}
+                  task={task}
                   className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 hover:underline"
                 >
                   <span className="shrink-0 text-sm text-muted-foreground">
