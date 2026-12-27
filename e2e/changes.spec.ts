@@ -58,15 +58,17 @@ async function setup(page: Page) {
       priority: ["low", "none", "high"][i],
     });
   }
-  return { linkName, userId, change, tasks, statuses };
+  return { linkName, change, tasks, statuses };
 }
 
-test("Tasks glide in a Project's list, and from there to the board and back", async ({
-  page,
-}) => {
-  const { linkName, change, statuses } = await setup(page);
-  await page.goto(`/${linkName}/projects/PLANT`);
-  for (const mode of modes) {
+// Each mode has tests of its own, or they'd take too long on GitHub, which is far
+// from the database.
+for (const mode of modes) {
+  test(`Tasks glide in a Project's list, and from there to the board and back: ${mode}`, async ({
+    page,
+  }) => {
+    const { linkName } = await setup(page);
+    await page.goto(`/${linkName}/projects/PLANT`);
     await page.emulateMedia({ reducedMotion: mode });
     const button = (name: string) =>
       page.getByRole("button", { name, exact: true });
@@ -120,32 +122,28 @@ test("Tasks glide in a Project's list, and from there to the board and back", as
         await expect(page.getByRole("group", { name: "Board" })).toBeVisible();
       },
     );
+  });
 
-    // As it was, for the next round.
-    const [{ id: statusId }] = await statuses();
-    await change("PLANT-1", { statusId, above: null, below: "PLANT-2" });
-  }
-});
+  test(`others' changes glide in My Tasks and the Inbox: ${mode}`, async ({
+    page,
+  }) => {
+    const { linkName, change, tasks, statuses } = await setup(page);
+    // The Inbox gets whatever this holds.
+    let ids: number[] = [];
+    await page.route("**/notifications", (route) =>
+      route.fulfill({
+        json: ids.map((id) => ({
+          id,
+          reason: "assigned",
+          by: null,
+          task: { key: `PLANT-${id}`, title: ["One", "Two"][id - 1] },
+          commentId: null,
+          at: "2027-01-05T10:00:00.000Z",
+          isRead: true,
+        })),
+      }),
+    );
 
-test("others' changes glide in My Tasks and the Inbox", async ({ page }) => {
-  const { linkName, userId, change, tasks, statuses } = await setup(page);
-  // The Inbox gets whatever this holds.
-  let ids: number[] = [];
-  await page.route("**/notifications", (route) =>
-    route.fulfill({
-      json: ids.map((id) => ({
-        id,
-        reason: "assigned",
-        by: null,
-        task: { key: `PLANT-${id}`, title: ["One", "Two"][id - 1] },
-        commentId: null,
-        at: "2027-01-05T10:00:00.000Z",
-        isRead: true,
-      })),
-    }),
-  );
-
-  for (const mode of modes) {
     await page.emulateMedia({ reducedMotion: mode });
     await page.goto(`/${linkName}/my-tasks`);
     await expect(links(page)).toHaveCount(3);
@@ -183,13 +181,5 @@ test("others' changes glide in My Tasks and the Inbox", async ({ page }) => {
         await expect(links(page)).toHaveCount(2, SOON);
       },
     );
-    ids = [];
-
-    // As it was, for the next round.
-    const [{ id: statusId }] = await statuses();
-    await change("PLANT-2", { assigneeId: userId });
-    for (const key of ["PLANT-2", "PLANT-3"]) {
-      await change(key, { statusId, above: null, below: null });
-    }
-  }
-});
+  });
+}

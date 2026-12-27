@@ -118,6 +118,8 @@ test("the Tasks of a board share a menu that moves them", async ({ page }) => {
   await expect(
     page.getByRole("status", { name: "Moves on the board" }),
   ).toHaveText("");
+  // Letting go on the menu would pick what's there, if it was held for a while.
+  await page.mouse.move(5, 5);
   await page.mouse.up();
   await page.keyboard.press("Escape");
   // Until it's closed it's still at the other Task, off a phone's screen.
