@@ -34,14 +34,11 @@ const saveMine = (
 const card = (page: Page, name: string) =>
   page.getByRole("region", { name, exact: true });
 
-test("Home shows what needs the viewer, and leads there", async ({
-  page,
-  context,
-}) => {
+test("Home shows what needs the viewer", async ({ page }) => {
   const linkName = await newWorkspace(page);
   await createProject(page, linkName, "Attic", "ATTIC");
   await createProject(page, linkName, "Planting", "PLANT");
-  await saveMine(page, linkName, "ATTIC", [
+  const attic = saveMine(page, linkName, "ATTIC", [
     { title: "Sort the boxes", dueDate: "2020-01-01" },
   ]);
   const [, , , trashed] = await saveMine(page, linkName, "PLANT", [
@@ -58,10 +55,11 @@ test("Home shows what needs the viewer, and leads there", async ({
     { title: "Today's", dueDate: day(0) },
   ]);
   const api = `/api/workspaces/${linkName}`;
-  await page.request.delete(`${api}/tasks/${trashed}`);
-  await page.request.patch(`${api}/projects/ATTIC`, {
-    data: { isArchived: true },
-  });
+  await attic;
+  await Promise.all([
+    page.request.delete(`${api}/tasks/${trashed}`),
+    page.request.patch(`${api}/projects/ATTIC`, { data: { isArchived: true } }),
+  ]);
 
   // It's the first link in the sidebar.
   const first = page.getByRole("navigation").getByRole("link").first();
@@ -97,13 +95,29 @@ test("Home shows what needs the viewer, and leads there", async ({
   await expect(categories.getByRole("link")).toHaveCount(0);
   const projects = card(page, "Projects").getByRole("link");
   await expect(projects).toHaveText(["Planting10% done"]);
+});
+
+test("Home leads to what it shows, and stays up to date", async ({
+  page,
+  context,
+}) => {
+  const linkName = await newWorkspace(page);
+  await createProject(page, linkName, "Planting", "PLANT");
+  await saveMine(page, linkName, "PLANT", [
+    { title: "Order seeds", dueDate: "2020-03-05" },
+    { title: "Dig the beds", dueDate: "2020-02-29" },
+    { title: "Third", dueDate: day(3) },
+  ]);
+  const first = page.getByRole("navigation").getByRole("link").first();
+  const open = card(page, "Open Tasks");
+  await first.click();
 
   // Each leads to what it's about.
-  await projects.click();
+  await card(page, "Projects").getByRole("link").click();
   await expect(page).toHaveURL(`/${linkName}/projects/PLANT`);
   await first.click();
   await open.getByRole("link", { name: "Third" }).click();
-  await expect(page).toHaveURL(`/${linkName}/PLANT-10`);
+  await expect(page).toHaveURL(`/${linkName}/PLANT-3`);
   await first.click();
   // Beside the Tasks, which have links of their own.
   await open
@@ -121,7 +135,7 @@ test("Home shows what needs the viewer, and leads there", async ({
   await first.click();
   const other = await context.newPage();
   for (const key of ["PLANT-1", "PLANT-2"]) {
-    await other.request.patch(`${api}/tasks/${key}`, {
+    await other.request.patch(`/api/workspaces/${linkName}/tasks/${key}`, {
       data: { dueDate: null },
     });
   }

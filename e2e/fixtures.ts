@@ -138,13 +138,18 @@ export async function saveTasks(
   const api = `/api/workspaces/${linkName}`;
   const list = await page.request.get(`${api}/projects/${prefix}/tasks`);
   const { members, statuses } = await list.json();
+  // One after another, so that their keys follow each other too.
   const keys: string[] = [];
-  for (const { title, dueDate, status, isMine } of tasks) {
+  for (const { title } of tasks) {
     const created = await page.request.post(`${api}/projects/${prefix}/tasks`, {
       data: { title },
     });
-    const { key } = await created.json();
-    keys.push(key);
+    keys.push((await created.json()).key);
+  }
+  const fillIn = async (
+    key: string,
+    { dueDate, status, isMine }: (typeof tasks)[number],
+  ) => {
     const data = {
       ...(isMine && { assigneeId: members[0].userId }),
       ...(dueDate && { dueDate }),
@@ -153,10 +158,11 @@ export async function saveTasks(
           .id,
       }),
     };
-    if (Object.keys(data).length === 0) continue;
+    if (Object.keys(data).length === 0) return;
     const saved = await page.request.patch(`${api}/tasks/${key}`, { data });
     expect(saved.ok()).toBe(true);
-  }
+  };
+  await Promise.all(tasks.map((task, i) => fillIn(keys[i], task)));
   return keys;
 }
 
