@@ -1,11 +1,15 @@
 "use client";
 
+import { useRef } from "react";
+
 import { Form, TextField } from "@/components/form";
+import { InPlace } from "@/components/in-place";
 import { Markdown } from "@/components/markdown";
 import { MarkdownField } from "@/components/markdown-field";
 import { ArchiveNotice } from "@/components/project/archive-notice";
 import { ProjectDot } from "@/components/project/project-color";
 import { ReadOnly, useIsReadOnly } from "@/components/read-only";
+import { useWayBack } from "@/components/task/growing-task";
 import { MoveTaskForm } from "@/components/task/move-task-form";
 import { TaskFields } from "@/components/task/task-fields";
 import { TaskTimeline } from "@/components/task/task-timeline";
@@ -14,6 +18,9 @@ import { Button } from "@/components/ui/button";
 import { PageCard } from "@/components/section-card";
 import { TextLink } from "@/components/text-link";
 import { apiPaths } from "@/lib/api-paths";
+import { dayAt } from "@/lib/days";
+import { noteReturn } from "@/lib/opened-task";
+import { placeSince } from "@/lib/task-filters";
 import {
   TASK_DESCRIPTION_MAX_LENGTH,
   TASK_TITLE_MAX_LENGTH,
@@ -37,6 +44,8 @@ export function TaskView({ linkName, taskKey, viewer }: Props) {
   };
 
   const { isArchived } = task.project;
+  const projectLink = useRef<HTMLAnchorElement>(null);
+  const wayBack = useWayBack(`/${linkName}/projects/${task.project.prefix}`);
 
   return (
     <ReadOnly isReadOnly={isArchived}>
@@ -46,7 +55,19 @@ export function TaskView({ linkName, taskKey, viewer }: Props) {
             <ProjectDot color={task.project.color} />
             <TextLink
               className="min-w-0 truncate"
-              href={`/${linkName}/projects/${task.project.prefix}`}
+              href={wayBack}
+              ref={projectLink}
+              onNavigate={() =>
+                noteReturn(projectLink.current!, (shown, params) =>
+                  placeSince(
+                    shown,
+                    task,
+                    params,
+                    dayAt(new Date()),
+                    isArchived,
+                  ),
+                )
+              }
             >
               {task.project.name}
             </TextLink>
@@ -73,6 +94,7 @@ export function TaskView({ linkName, taskKey, viewer }: Props) {
                 linkName={linkName}
                 taskKey={taskKey}
                 prefix={task.project.prefix}
+                wayBack={wayBack}
               />
             </>
           )}
@@ -91,10 +113,12 @@ function Title({ linkName, task }: EditProps) {
   const { isOpen, isSaving, open, close, save } = useInPlaceForm();
 
   return (
-    <>
-      {(!isOpen || isSaving) && (
+    <InPlace
+      isOpen={isOpen}
+      isKept={isSaving}
+      closed={
         <div className="flex items-start gap-3">
-          <h1 className="min-w-0 flex-1 text-2xl font-semibold">
+          <h1 data-title className="min-w-0 flex-1 text-2xl font-semibold">
             {task.title}
           </h1>
           {!isReadOnly && (
@@ -103,33 +127,31 @@ function Title({ linkName, task }: EditProps) {
             </Button>
           )}
         </div>
-      )}
-      {isOpen && (
-        <Form
-          submitLabel="Save title"
-          onCancel={close}
-          hidden={isSaving}
-          onSubmit={async ({ title }) =>
-            taskTitleProblem(title) ??
-            save(
-              change(
-                { title },
-                taskEdits(linkName, task, { title: title.trim() }),
-              ),
-            )
-          }
-        >
-          <TextField
-            label="Title"
-            name="title"
-            autoComplete="off"
-            autoFocus
-            maxLength={TASK_TITLE_MAX_LENGTH}
-            defaultValue={task.title}
-          />
-        </Form>
-      )}
-    </>
+      }
+    >
+      <Form
+        submitLabel="Save title"
+        onCancel={close}
+        onSubmit={async ({ title }) =>
+          taskTitleProblem(title) ??
+          save(
+            change(
+              { title },
+              taskEdits(linkName, task, { title: title.trim() }),
+            ),
+          )
+        }
+      >
+        <TextField
+          label="Title"
+          name="title"
+          autoComplete="off"
+          autoFocus
+          maxLength={TASK_TITLE_MAX_LENGTH}
+          defaultValue={task.title}
+        />
+      </Form>
+    </InPlace>
   );
 }
 
@@ -140,8 +162,10 @@ function Description({ linkName, task }: EditProps) {
   const { isOpen, isSaving, open, close, save } = useInPlaceForm();
 
   return (
-    <>
-      {(!isOpen || isSaving) && (
+    <InPlace
+      isOpen={isOpen}
+      isKept={isSaving}
+      closed={
         <section aria-label="Description" className="flex flex-col gap-3">
           {task.description.trim() ? (
             <Markdown people={task.mentions}>{task.description}</Markdown>
@@ -159,34 +183,33 @@ function Description({ linkName, task }: EditProps) {
             </Button>
           )}
         </section>
-      )}
-      {isOpen && (
-        <Form
-          submitLabel="Save description"
-          onCancel={close}
-          hidden={isSaving}
-          onSubmit={({ description }) =>
-            save(
-              change(
-                { description },
-                taskEdits(linkName, task, {
-                  description,
-                  mentions: [...task.mentions, ...knownMembers()],
-                }),
-              ),
-            )
-          }
-        >
-          <MarkdownField
-            linkName={linkName}
-            mentions={task.mentions}
-            label="Description"
-            name="description"
-            maxLength={TASK_DESCRIPTION_MAX_LENGTH}
-            defaultValue={task.description}
-          />
-        </Form>
-      )}
-    </>
+      }
+    >
+      <Form
+        submitLabel="Save description"
+        onCancel={close}
+        onSubmit={({ description }) =>
+          save(
+            change(
+              { description },
+              taskEdits(linkName, task, {
+                description,
+                mentions: [...task.mentions, ...knownMembers()],
+              }),
+            ),
+          )
+        }
+      >
+        <MarkdownField
+          linkName={linkName}
+          mentions={task.mentions}
+          label="Description"
+          name="description"
+          autoFocus
+          maxLength={TASK_DESCRIPTION_MAX_LENGTH}
+          defaultValue={task.description}
+        />
+      </Form>
+    </InPlace>
   );
 }

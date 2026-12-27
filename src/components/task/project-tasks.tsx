@@ -1,18 +1,21 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { type RefObject, useMemo, useRef, useState } from "react";
 
 import { Glide, GlideItem } from "@/components/glide";
+import { GlideToPlace } from "@/components/glide-to-place";
+import { InPlace } from "@/components/in-place";
 import { ArchiveNotice } from "@/components/project/archive-notice";
 import { ProjectProgress } from "@/components/project/project-progress";
 import { ReadOnly } from "@/components/read-only";
+import { useReturnToPlace } from "@/components/task/growing-task";
 import { CreateTaskForm } from "@/components/task/create-task-form";
 import { TaskBoard } from "@/components/task/task-board";
 import { TaskFilterBar } from "@/components/task/task-filter-bar";
 import { TaskList } from "@/components/task/task-list";
 import { apiPaths } from "@/lib/api-paths";
 import { progress } from "@/lib/progress";
-import type { StatusCategory } from "@/lib/project-rules";
+import type { TaskCounts } from "@/lib/project-rules";
 import {
   type ProjectView,
   projectViews,
@@ -44,6 +47,8 @@ export type ShownTasks = {
   /** Those that aren't filtered out, in Board Order. */
   tasks: TaskSummary[];
   sort: TaskSort | null;
+  /** What holds the Tasks. It's shared, so that they glide from one to the other. */
+  holder: RefObject<HTMLDivElement | null>;
 };
 
 /** A Project's Tasks, as a board or a list, with a form to add one. */
@@ -62,6 +67,8 @@ export function ProjectTasks({
   const list = useLive<Tasks>(apiPaths.tasks(linkName, prefix));
   const filters = useTaskFilters(useChoices(list));
   const today = useToday();
+  const holder = useRef<HTMLDivElement>(null);
+  useReturnToPlace(holder);
   const shown = useMemo(() => {
     const { chosen } = filters;
     const statusOf = new Map(
@@ -126,18 +133,22 @@ export function ProjectTasks({
         />
         <Progress list={list} />
       </div>
-      {filters.isFiltered && (
-        <p role="status" className="text-sm text-muted-foreground">
-          {shown.tasks.length} of {list.tasks.length} Tasks fit the filters.
-        </p>
-      )}
+      <InPlace>
+        {filters.isFiltered && (
+          <p role="status" className="text-sm text-muted-foreground">
+            {shown.tasks.length} of {list.tasks.length} Tasks fit the filters.
+          </p>
+        )}
+      </InPlace>
       <View
         linkName={linkName}
         prefix={prefix}
         sort={filters.sort}
         allStatuses={list.statuses}
+        holder={holder}
         {...shown}
       />
+      <GlideToPlace holder={holder} />
     </ReadOnly>
   );
 }
@@ -166,7 +177,7 @@ function useChoices({ statuses, members, tasks }: Tasks) {
 }
 
 function Progress({ list: { statuses, tasks } }: { list: Tasks }) {
-  const counts: Partial<Record<StatusCategory, number>> = {};
+  const counts: Partial<TaskCounts> = {};
   for (const { id, category } of statuses) {
     const count = tasks.filter(({ statusId }) => statusId === id).length;
     counts[category] = (counts[category] ?? 0) + count;

@@ -3,6 +3,7 @@
 import { useLayoutEffect, useState } from "react";
 
 import { Form, Message, TextAreaField, TextField } from "@/components/form";
+import { InPlace } from "@/components/in-place";
 import { ColorField } from "@/components/project/color-field";
 import { apiPaths } from "@/lib/api-paths";
 import {
@@ -53,7 +54,7 @@ export function EditProjectForm({
         setSaved(true);
       }}
     >
-      {saved && <Message>The changes are saved.</Message>}
+      <InPlace>{saved && <Message>The changes are saved.</Message>}</InPlace>
       <div key={key} onChange={edit} className="contents">
         <TextField
           label="Name"

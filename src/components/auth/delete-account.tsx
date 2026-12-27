@@ -37,7 +37,7 @@ function NextStep({ email, hasPassword, signedInJustNow, onlyOwnerOf }: Props) {
           You&apos;re the only Owner of these Workspaces. Make someone else an
           Owner, or delete the Workspace first:
         </p>
-        <ul className="list-disc pl-5">
+        <ul className="flex list-disc flex-col gap-1.5 pl-5">
           {onlyOwnerOf.map(({ name, linkName }) => (
             <li key={linkName}>
               <TextLink href={`/${linkName}/members`}>{name}</TextLink>

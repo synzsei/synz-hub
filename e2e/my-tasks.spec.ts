@@ -1,4 +1,11 @@
-import { createProject, expect, field, newWorkspace, test } from "./fixtures";
+import {
+  choose,
+  createProject,
+  expect,
+  field,
+  newWorkspace,
+  test,
+} from "./fixtures";
 
 test("My Tasks shows what's assigned to the viewer, and edits it in place", async ({
   page,
@@ -11,7 +18,7 @@ test("My Tasks shows what's assigned to the viewer, and edits it in place", asyn
   const saved = page.waitForResponse(
     (answer) => answer.request().method() === "PATCH",
   );
-  await field(page, "Assignee").selectOption("Dana Test");
+  await choose(page, "Assignee", "Dana Test");
   await saved;
 
   await page.getByRole("link", { name: "My Tasks" }).click();
@@ -20,7 +27,7 @@ test("My Tasks shows what's assigned to the viewer, and edits it in place", asyn
   await page.getByRole("button", { name: "Edit PLANT-1" }).click();
   await field(page, "Due Date").fill("2020-02-29");
   await expect(tasks.getByRole("link")).toContainText("Overdue: Feb 29, 2020");
-  await field(page, "Status").selectOption("Done");
+  await choose(page, "Status", "Done");
   await page.getByRole("button", { name: "Close PLANT-1" }).click();
   await expect(tasks.getByRole("link")).toHaveCount(0);
   await page.getByRole("button", { name: "Show 1 finished" }).click();

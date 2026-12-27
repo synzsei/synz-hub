@@ -32,6 +32,7 @@ export function MarkdownField({
   label,
   name,
   maxLength,
+  autoFocus,
   defaultValue = "",
   mentions = NOBODY,
 }: {
@@ -39,6 +40,7 @@ export function MarkdownField({
   label: string;
   name: string;
   maxLength: number;
+  autoFocus?: boolean;
   defaultValue?: string;
   /** Those mentioned in the default value. */
   mentions?: Person[];
@@ -67,6 +69,7 @@ export function MarkdownField({
         <TextAreaField
           label={label}
           maxLength={maxLength}
+          autoFocus={autoFocus}
           value={text}
           {...suggestions.field}
         />

@@ -1,9 +1,11 @@
 "use client";
 
 import {
+  type CollisionDetection,
   DndContext,
   DragOverlay,
   type DragMoveEvent,
+  getClientRect,
   MouseSensor,
   pointerWithin,
   TouchSensor,
@@ -12,7 +14,6 @@ import {
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
-import Link from "next/link";
 import {
   memo,
   type KeyboardEvent,
@@ -23,24 +24,46 @@ import {
   useRef,
   useState,
 } from "react";
+import { flushSync } from "react-dom";
 
-import { Message } from "@/components/form";
+import { Outcome } from "@/components/form";
+import { countAbove, GlideToPlace } from "@/components/glide-to-place";
 import { StatusHeading } from "@/components/project/status-heading";
 import { useIsReadOnly } from "@/components/read-only";
 import type { ShownTasks } from "@/components/task/project-tasks";
-import { MoveToMenu } from "@/components/task/move-to-menu";
+import { TaskLink } from "@/components/task/growing-task";
+import { MoveToButton, MoveToMenu } from "@/components/task/move-to-menu";
 import { TaskDetails } from "@/components/task/task-details";
 import { useMoveTask } from "@/components/task/use-move-task";
 import { panel } from "@/components/ui/card";
+import { apiPaths } from "@/lib/api-paths";
 import { atBottom, moveTo, type Place, placeAt } from "@/lib/board";
-import { motionTime } from "@/lib/motion";
+import type { StatusCategory } from "@/lib/project-rules";
 import { sortTasks, type TaskSort, taskSorts } from "@/lib/task-filters";
+import { useNewest } from "@/lib/use-live";
+import { useHold } from "@/lib/use-waiting";
 import { cn } from "@/lib/utils";
 import type { Status } from "@/server/data/projects";
-import type { TaskSummary } from "@/server/data/tasks";
+import type { TaskList, TaskSummary } from "@/server/data/tasks";
 
-/** The Task being moved, where it would go now, and how it's being moved. */
-type Held = { key: string; place: Place; by: "pointer" | "keyboard" };
+/**
+ * The Task being moved, where it would go now, and how it's being moved. It's
+ * dropped until the board shows the change by itself, a moment later.
+ */
+type Held = {
+  key: string;
+  place: Place;
+  by: "pointer" | "keyboard";
+  isDropped?: boolean;
+};
+
+/** Someone else may have moved or deleted what's held, or where it's going. */
+const isLost = (
+  { key, place }: Held,
+  { tasks, statuses }: Pick<TaskList, "tasks" | "statuses">,
+) =>
+  !tasks.some((task) => task.key === key) ||
+  !statuses.some(({ id }) => id === place.statusId);
 
 const samePlace = (a: Place, b: Place) =>
   a.statusId === b.statusId && a.above === b.above && a.below === b.below;
@@ -53,18 +76,30 @@ export function TaskBoard({
   allStatuses,
   tasks,
   sort,
+  holder: board,
 }: ShownTasks) {
   const { move, outcome } = useMoveTask(linkName, prefix);
   const [held, setHeld] = useState<Held>();
-  const [landing, setLanding] = useState({ duration: 0, easing: "linear" });
+  /** The last Task that was moved here, in any way. */
+  const [moved, setMoved] = useState<string>();
   const [announcement, setAnnouncement] = useState("");
-  const board = useRef<HTMLDivElement>(null);
-  /** What has focus on a card that's moving to another column. */
-  const refocus = useRef<{ key: string; statusId: string; control: string }>(
+  const lifted = useRef<HTMLDivElement>(null);
+  /** Where the card under the pointer was drawn when it was pressed. */
+  const pressed = useRef<ReturnType<typeof getClientRect>>(undefined);
+  /**
+   * What has focus on a card that's moving. Without a control, the mouse moves
+   * it, and it only has to be in sight.
+   */
+  const refocus = useRef<{ key: string; statusId: string; control?: string }>(
     undefined,
   );
   const helpId = useId();
   const isReadOnly = useIsReadOnly();
+
+  const newest = useNewest<TaskList>(apiPaths.tasks(linkName, prefix));
+  useHold(
+    held !== undefined && !held.isDropped && !(newest && isLost(held, newest)),
+  );
 
   // While a Task is held, it's shown where it would go.
   const shown = useMemo(
@@ -77,12 +112,16 @@ export function TaskBoard({
   useLayoutEffect(() => {
     if (!refocus.current) return;
     const { key, statusId, control } = refocus.current;
-    const moved = board.current?.querySelector<HTMLElement>(
-      `[data-status="${statusId}"] [data-task="${key}"] ${control}`,
+    // It went to where a filter hides it. Whenever it's back, that's old news.
+    if (!tasks.some((task) => task.key === key)) refocus.current = undefined;
+    const card = board.current?.querySelector<HTMLElement>(
+      `[data-status="${statusId}"] [data-glides="${key}"]`,
     );
-    if (!moved) return;
+    if (!card) return;
     refocus.current = undefined;
-    moved.focus();
+    if (control) card.querySelector<HTMLElement>(control)?.focus();
+    // What still had the focus doesn't scroll. Tests have no page to scroll.
+    card.scrollIntoView?.({ block: "nearest" });
   });
 
   /** Says where a Task is, for people who can't see it move. */
@@ -109,14 +148,18 @@ export function TaskBoard({
     return placeIn(key, statusId, at);
   }
 
-  const keepFocus = (key: string, { statusId }: Place) => {
-    refocus.current = { key, statusId, control: "a" };
+  const keepFocus = (
+    { key, by }: Pick<Held, "key" | "by">,
+    { statusId }: Place,
+  ) => {
+    const control = by === "keyboard" ? "a" : undefined;
+    refocus.current = { key, statusId, control };
   };
 
   function pickUp(key: string, by: Held["by"]) {
     const place = startPlace(key);
     setHeld({ key, place, by });
-    setLanding({ ...landing, duration: motionTime() });
+    setMoved(key);
     say("Picked up", key, place);
   }
 
@@ -125,51 +168,59 @@ export function TaskBoard({
     setHeld({ ...held, place });
     if (held.by !== "keyboard") return;
     say("Moved", held.key, place);
-    keepFocus(held.key, place);
-  }
-
-  /** Someone else may have moved or deleted what's held, or where it's going. */
-  function isLost({ key, place }: Held) {
-    return (
-      !tasks.some((task) => task.key === key) ||
-      !statuses.some(({ id }) => id === place.statusId)
-    );
+    keepFocus(held, place);
   }
 
   function drop() {
     if (!held) return;
-    if (isLost(held)) return setHeld(undefined);
+    if (isLost(held, { tasks, statuses })) return setHeld(undefined);
     const { key, place } = held;
     const start = startPlace(key);
-    if (!samePlace(place, start)) move(key, place, start.statusId);
-    say("Dropped", key, place);
-    // A moment later, once the board shows the change by itself.
+    if (samePlace(place, start)) return putBack("Dropped");
+    move(key, place, start.statusId);
+    flushSync(() => setHeld({ ...held, isDropped: true }));
+    latest.current.leaveAt("Dropped", held, place);
     setTimeout(() => setHeld(undefined));
   }
 
-  function cancel() {
+  /** Leaves what's held where it is without it, which others may have changed. */
+  function putBack(verb: string, keepsFocus = true) {
     if (!held) return;
-    if (isLost(held)) return setHeld(undefined);
-    const place = startPlace(held.key);
-    setHeld(undefined);
-    say("Put back", held.key, place);
-    if (held.by === "keyboard") keepFocus(held.key, place);
+    // Now, so that what others did meanwhile shows before it's said.
+    flushSync(() => setHeld(undefined));
+    latest.current.leaveAt(verb, held, undefined, keepsFocus);
   }
 
-  function dragMove({ active, over, delta, activatorEvent }: DragMoveEvent) {
+  const cancel = (keepsFocus?: boolean) => putBack("Put back", keepsFocus);
+
+  /**
+   * Says where a Task is that was just let go, and gives it back its focus.
+   * Unless it's gone, or a filter hides it now.
+   */
+  function leaveAt(
+    verb: string,
+    { key, by }: Held,
+    place: Place | undefined,
+    keepsFocus = true,
+  ) {
+    if (!tasks.some((task) => task.key === key)) return;
+    const at = place ?? startPlace(key);
+    if (!statuses.some(({ id }) => id === at.statusId)) return;
+    say(verb, key, at);
+    if (keepsFocus) keepFocus({ key, by }, at);
+  }
+
+  function dragMove({ active, collisions }: DragMoveEvent) {
+    const over = collisions?.[0];
     if (!over) return;
-    const start =
-      "touches" in activatorEvent
-        ? (activatorEvent as TouchEvent).touches[0]
-        : (activatorEvent as MouseEvent);
     const statusId = String(over.id);
     const cards = [
       ...board.current!.querySelectorAll<HTMLElement>(
-        `[data-status="${statusId}"] [data-task]`,
+        `[data-status="${statusId}"] [data-glides]`,
       ),
-    ].filter((card) => card.dataset.task !== active.id);
-    const y = start.clientY + delta.y;
-    hold(placeIn(String(active.id), statusId, countAbove(cards, y)));
+    ].filter((card) => card.dataset.glides !== active.id);
+    const position = countAbove(cards, over.data!.y);
+    hold(placeIn(String(active.id), statusId, position));
   }
 
   function keyDown(event: KeyboardEvent, key: string) {
@@ -180,7 +231,8 @@ export function TaskBoard({
       return;
     }
     if (held.by !== "keyboard") return;
-    if (event.key === "Tab" || isLost(held)) return cancel();
+    if (event.key === "Tab") return cancel();
+    if (isLost(held, { tasks, statuses })) return cancel();
     const { statusId } = held.place;
     const column = statuses.findIndex(({ id }) => id === statusId);
     const others = shown.filter((task) => task.statusId === statusId);
@@ -209,18 +261,19 @@ export function TaskBoard({
 
   // The latest version, behind a function that never changes, so that moving
   // one Task doesn't draw all the others again.
-  const latest = useRef({ keyDown, move });
+  const latest = useRef({ keyDown, leaveAt });
   useLayoutEffect(() => {
-    latest.current = { keyDown, move };
+    latest.current = { keyDown, leaveAt };
   });
   const onKeyDown = useCallback(
     (event: KeyboardEvent, key: string) => latest.current.keyDown(event, key),
     [],
   );
-  const onMove = useCallback((key: string, statusId: string) => {
-    latest.current.move(key, atBottom(statusId));
-    refocus.current = { key, statusId, control: "select" };
-  }, []);
+  const moveFromMenu = (key: string, statusId: string) => {
+    move(key, atBottom(statusId));
+    refocus.current = { key, statusId, control: "button" };
+    setMoved(key);
+  };
 
   const sensors = useSensors(
     // A click that barely moves still opens the Task.
@@ -230,12 +283,24 @@ export function TaskBoard({
       activationConstraint: { delay: 200, tolerance: 8 },
     }),
   );
+  // A card that's still gliding is grabbed where it's seen, not where it belongs,
+  // and glides on until the drag starts.
+  const measuring = useMemo(
+    () => ({
+      draggable: {
+        measure: (card: HTMLElement) => pressed.current ?? getClientRect(card),
+      },
+    }),
+    [],
+  );
   const dragged =
-    held?.by === "pointer" && tasks.find(({ key }) => key === held.key);
+    held?.by === "pointer" &&
+    !held.isDropped &&
+    tasks.find(({ key }) => key === held.key);
 
   return (
-    <>
-      {outcome && <Message {...outcome} />}
+    <MoveToMenu statuses={allStatuses} onMove={moveFromMenu}>
+      <Outcome of={outcome} />
       {sort && !isReadOnly && (
         <p className="text-sm text-muted-foreground">{sortedHint(sort)}</p>
       )}
@@ -249,15 +314,16 @@ export function TaskBoard({
       <DndContext
         id={helpId}
         sensors={sensors}
-        collisionDetection={pointerWithin}
+        measuring={measuring}
+        collisionDetection={columnUnderPointer}
         onDragStart={({ active }) => pickUp(String(active.id), "pointer")}
         onDragMove={dragMove}
         onDragEnd={() => {
-          ignoreNextClick();
+          letGo();
           drop();
         }}
         onDragCancel={() => {
-          ignoreNextClick();
+          letGo();
           cancel();
         }}
         accessibility={{ announcements: SILENT }}
@@ -266,52 +332,96 @@ export function TaskBoard({
           ref={board}
           role="group"
           aria-label="Board"
+          data-sideways
           // So that the arrow keys can scroll it, also without any Tasks.
           tabIndex={0}
-          className="-mx-(--gutter) -mb-6 flex grow gap-2 overflow-x-auto px-(--gutter) pb-4 focus-visible:-outline-offset-2"
+          // Whoever goes elsewhere can't move it by keyboard any more. In
+          // another window they can, once they're back.
+          onBlur={() => {
+            if (held?.by !== "keyboard" || held.isDropped) return;
+            if (document.hasFocus()) cancel(false);
+          }}
+          onPointerDownCapture={({ target }) => {
+            const card = (target as Element).closest("[data-task]");
+            pressed.current = card ? getClientRect(card) : undefined;
+          }}
+          className="isolate -mx-(--gutter) -mb-6 flex grow gap-2 overflow-x-auto overflow-y-hidden px-(--gutter) pb-4 focus-visible:-outline-offset-2"
         >
           {statuses.map((status) => (
             <Column
               key={status.id}
               status={status}
-              statuses={allStatuses}
               tasks={columns.get(status.id) ?? NONE}
               held={held?.place.statusId === status.id ? held : undefined}
               linkName={linkName}
               helpId={helpId}
               onKeyDown={onKeyDown}
-              onMove={onMove}
             />
           ))}
         </div>
-        <DragOverlay dropAnimation={landing}>
+        {/* Its card glides on from here, so this one can go at once. */}
+        <DragOverlay dropAnimation={null}>
           {dragged && (
-            <div className="cursor-grabbing rounded-lg border border-primary bg-muted px-3 py-2 shadow-float">
-              <p className="font-medium">{dragged.title}</p>
-              <p className="text-sm text-muted-foreground">{dragged.key}</p>
+            <div
+              ref={lifted}
+              className="h-full cursor-grabbing rounded-lg bg-muted py-1.5 pr-1.5 pl-2.5 shadow-float outline-2 -outline-offset-2 outline-primary"
+            >
+              {/* As wide as beside the menu, so that it breaks the same. */}
+              <p className="min-h-6 pr-7 font-medium pointer-coarse:min-h-9 pointer-coarse:pr-10">
+                {dragged.title}
+              </p>
+              <CardDetails
+                task={dragged}
+                category={
+                  allStatuses.find(({ id }) => id === dragged.statusId)!
+                    .category
+                }
+              />
             </div>
           )}
         </DragOverlay>
       </DndContext>
-    </>
+      <GlideToPlace holder={board} moved={moved} lifted={lifted} />
+    </MoveToMenu>
   );
 }
+
+/**
+ * Also says how high on the screen the pointer is. The distance that events
+ * have counts what the page scrolled too.
+ */
+const columnUnderPointer: CollisionDetection = (args) =>
+  pointerWithin(args).map(({ id }) => ({
+    id,
+    data: { y: args.pointerCoordinates!.y },
+  }));
 
 const sortedHint = (sort: TaskSort) =>
   `Sorted by ${taskSorts[sort]}. You can move Tasks between columns. To reorder them in one, sort by Board Order.`;
 
 /**
  * Letting go of a dragged card also counts as a click on its link, which would
- * open the Task.
+ * open the Task. And for a moment, dnd-kit goes on undoing every selection. In
+ * a field that someone types in by then, that would lose a key.
  */
-function ignoreNextClick() {
-  const ignore = (event: MouseEvent) => {
+function letGo() {
+  const ignoreClick = (event: MouseEvent) => {
     event.preventDefault();
     event.stopPropagation();
   };
-  window.addEventListener("click", ignore, { capture: true, once: true });
-  // The click comes at once, or not at all.
-  setTimeout(() => window.removeEventListener("click", ignore, true), 50);
+  const keepCaret = (event: Event) => {
+    if (document.activeElement?.matches("input, textarea")) {
+      event.stopPropagation();
+    }
+  };
+  window.addEventListener("click", ignoreClick, { capture: true, once: true });
+  window.addEventListener("selectionchange", keepCaret, true);
+  // The click comes at once, or not at all. dnd-kit takes as long to stop, and
+  // it began before this.
+  setTimeout(() => {
+    window.removeEventListener("click", ignoreClick, true);
+    window.removeEventListener("selectionchange", keepCaret, true);
+  }, 50);
 }
 
 /** The board says these itself, the same way for every way of moving. */
@@ -324,24 +434,10 @@ const SILENT = {
 
 const NONE: TaskSummary[] = [];
 
-/** How many cards have their middle above a height on the screen. */
-function countAbove(cards: HTMLElement[], y: number): number {
-  let [low, high] = [0, cards.length];
-  while (low < high) {
-    const middle = (low + high) >> 1;
-    const { top, height } = cards[middle].getBoundingClientRect();
-    if (top + height / 2 < y) low = middle + 1;
-    else high = middle;
-  }
-  return low;
-}
-
 type CardProps = {
-  statuses: Status[];
   linkName: string;
   helpId: string;
   onKeyDown: (event: KeyboardEvent, key: string) => void;
-  onMove: (key: string, statusId: string) => void;
 };
 
 type ColumnProps = CardProps & {
@@ -370,13 +466,15 @@ const Column = memo(function Column({
       )}
     >
       <StatusHeading id={id} status={status} count={tasks.length} />
-      <ul>
+      <ul className="relative">
         {tasks.map((task) => (
           <Card
             key={task.key}
             task={task}
             status={status}
-            heldBy={task.key === held?.key ? held.by : undefined}
+            heldBy={
+              task.key === held?.key && !held.isDropped ? held.by : undefined
+            }
             {...card}
           />
         ))}
@@ -416,13 +514,17 @@ const Card = memo(function Card({
     <li
       ref={setNodeRef}
       data-task={task.key}
+      data-glides={heldBy === "pointer" ? undefined : task.key}
       {...listeners}
       className={cn(
         !isReadOnly && "cursor-grab",
-        "group touch-manipulation rounded-lg bg-muted py-1.5 pr-1.5 pl-2.5 select-none [contain-intrinsic-size:auto_3.5rem] [content-visibility:auto] not-last:mb-1 hover:bg-accent",
-        // With a pointer, the Task itself is under it, so a line is enough.
+        "group relative touch-manipulation rounded-lg bg-muted py-1.5 pr-1.5 pl-2.5 select-none not-last:mb-1 hover:bg-accent",
+        // Far down, only cards near the screen are drawn. For a moment they're
+        // as high as this says, so those above aren't left out.
+        "nth-[n+20]:[contain-intrinsic-size:auto_3.5rem] nth-[n+20]:[content-visibility:auto]",
+        // With a pointer, the Task itself is under it, and this is its gap.
         heldBy === "pointer" &&
-          "h-[3px] overflow-hidden bg-primary p-0 *:opacity-0 hover:bg-primary",
+          "bg-transparent *:opacity-0 hover:bg-transparent",
         heldBy === "keyboard" &&
           "bg-accent outline-2 -outline-offset-2 outline-primary",
       )}
@@ -436,21 +538,20 @@ const Card = memo(function Card({
 const CardContent = memo(function CardContent({
   task,
   status,
-  statuses,
   linkName,
   helpId,
   onKeyDown,
-  onMove,
 }: CardContentProps) {
   const isReadOnly = useIsReadOnly();
 
   return (
     <>
       <div className="flex items-start gap-1">
-        <Link
+        <TaskLink
           href={`/${linkName}/${task.key}`}
+          task={task}
+          data-title
           draggable={false}
-          prefetch={false}
           aria-describedby={isReadOnly ? undefined : helpId}
           onKeyDown={(event) => {
             if (!isReadOnly) onKeyDown(event, task.key);
@@ -458,25 +559,32 @@ const CardContent = memo(function CardContent({
           className="min-w-0 flex-1 font-medium hover:underline"
         >
           {task.title}
-        </Link>
+        </TaskLink>
         {!isReadOnly && (
-          <MoveToMenu
-            taskKey={task.key}
-            statusId={status.id}
-            statuses={statuses}
-            onMove={onMove}
-          />
+          <MoveToButton taskKey={task.key} statusId={status.id} />
         )}
       </div>
-      <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-        <span className="shrink-0">{task.key}</span>
-        <TaskDetails
-          task={task}
-          category={status.category}
-          isOnBoard
-          className="grow gap-x-1.5"
-        />
-      </div>
+      <CardDetails task={task} category={status.category} />
     </>
   );
 });
+
+function CardDetails({
+  task,
+  category,
+}: {
+  task: TaskSummary;
+  category: StatusCategory;
+}) {
+  return (
+    <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+      <span className="shrink-0">{task.key}</span>
+      <TaskDetails
+        task={task}
+        category={category}
+        isOnBoard
+        className="grow gap-x-1.5"
+      />
+    </div>
+  );
+}

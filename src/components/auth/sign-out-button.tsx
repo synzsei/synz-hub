@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { Message } from "@/components/form";
+import { InPlace } from "@/components/in-place";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
 
@@ -23,11 +24,13 @@ export function SignOutButton() {
 
   return (
     <div className="flex flex-col items-start gap-3">
-      {state === "failed" && (
-        <Message kind="error">
-          Couldn&apos;t sign you out. Please try again.
-        </Message>
-      )}
+      <InPlace>
+        {state === "failed" && (
+          <Message kind="error">
+            Couldn&apos;t sign you out. Please try again.
+          </Message>
+        )}
+      </InPlace>
       <Button
         variant="outline"
         disabled={state === "pending"}

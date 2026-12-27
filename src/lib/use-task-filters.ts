@@ -16,7 +16,7 @@ export type TaskFilters<Name extends string> = {
   chosen: Filters<Name>;
   sort: TaskSort | null;
   isFiltered: boolean;
-  choose: (name: Name, values: string[]) => void;
+  choose: (name: Name, value: string, isChosen: boolean) => void;
   sortBy: (sort: TaskSort | null) => void;
   clear: () => void;
   /** Changes any other part of the address. */
@@ -31,12 +31,16 @@ export function useTaskFilters<Name extends string>(
   const pathname = usePathname();
   const chosen = useMemo(() => readFilters(params, choices), [params, choices]);
 
-  // Next.js notices this, without asking the server for the page again.
-  const go = (params: URLSearchParams) =>
+  // Next.js notices this, without asking the server for the page again. That
+  // takes a moment, so the address may already be ahead of `params`.
+  const change = (to: (now: URLSearchParams) => URLSearchParams) =>
     window.history.replaceState(
       null,
       "",
-      `${pathname}?${params}`.replace(/\?$/, ""),
+      `${pathname}?${to(new URLSearchParams(window.location.search))}`.replace(
+        /\?$/,
+        "",
+      ),
     );
 
   return {
@@ -44,14 +48,21 @@ export function useTaskFilters<Name extends string>(
     chosen,
     sort: readSort(params),
     isFiltered: isFiltered(chosen),
-    choose: (name, values) => go(withParam(params, name, values)),
-    set: (name, values) => go(withParam(params, name, values)),
-    sortBy: (sort) => go(withParam(params, "sort", sort ? [sort] : [])),
+    choose: (name, value, isChosen) =>
+      change((now) => {
+        const others = readFilters(now, choices)[name].filter(
+          (other) => other !== value,
+        );
+        return withParam(now, name, isChosen ? [...others, value] : others);
+      }),
+    set: (name, values) => change((now) => withParam(now, name, values)),
+    sortBy: (sort) =>
+      change((now) => withParam(now, "sort", sort ? [sort] : [])),
     clear: () =>
-      go(
+      change((now) =>
         Object.keys(choices).reduce(
           (params, name) => withParam(params, name, []),
-          new URLSearchParams(params),
+          now,
         ),
       ),
   };

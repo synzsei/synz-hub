@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 
-import { Message } from "@/components/form";
+import { Outcome } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { apiPaths } from "@/lib/api-paths";
 import { TRASH_DAYS } from "@/lib/trash-rules";
@@ -14,10 +14,13 @@ export function TrashTaskButton({
   linkName,
   taskKey,
   prefix,
+  wayBack,
 }: {
   linkName: string;
   taskKey: string;
   prefix: string;
+  /** Its Project, as it was left. */
+  wayBack: string;
 }) {
   const router = useRouter();
   const { change, outcome } = useInstantChange();
@@ -35,13 +38,13 @@ export function TrashTaskButton({
           }),
         },
       ],
-      leave: () => router.replace(`/${linkName}/projects/${prefix}`),
+      leave: () => router.replace(wayBack),
     });
   }
 
   return (
     <>
-      {outcome && <Message {...outcome} />}
+      <Outcome of={outcome} />
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="outline" size="sm" onClick={trash}>
           Move to Trash

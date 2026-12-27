@@ -30,6 +30,16 @@ export const statusCategoryNames: Record<StatusCategory, string> = {
   canceled: "Canceled",
 };
 
+/** How many Tasks there are in each category. */
+export type TaskCounts = Record<StatusCategory, number>;
+
+export const NO_TASKS: TaskCounts = {
+  "not started": 0,
+  active: 0,
+  done: 0,
+  canceled: 0,
+};
+
 /** What a new Project's workflow looks like, in order. */
 export const defaultStatuses: { name: string; category: StatusCategory }[] = [
   { name: "Todo", category: "not started" },

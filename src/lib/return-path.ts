@@ -15,6 +15,16 @@ export function safeReturnPath(value: string | string[] | undefined): string {
   }
 }
 
+/**
+ * Where to go once an email is verified, without being signed in. That's when
+ * the link is opened a second time, which verifies nothing new.
+ */
+export function signInOnceVerified(returnPath: string): string {
+  const query = new URLSearchParams({ message: "email-verified" });
+  if (returnPath !== "/") query.set("next", returnPath);
+  return `/sign-in?${query}`;
+}
+
 /** Adds the return path to an address, leaving it out when it's just the home page. */
 export function withReturnPath(path: string, returnPath: string): string {
   if (returnPath === "/") return path;

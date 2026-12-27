@@ -54,8 +54,8 @@ test("sign up, name a first Workspace, add another, switch and rename", async ({
   await page.getByRole("menuitem", { name: "First Place" }).click();
   await expect(page).toHaveURL(`/${first}`);
   await expect(
-    page.getByRole("heading", { name: "First Place" }),
-  ).toBeVisible();
+    page.getByRole("button", { name: "Switch Workspace" }),
+  ).toContainText("First Place");
 
   await page.getByRole("link", { name: "Settings" }).click();
   await field(page, "Name").fill("Better Place");
@@ -223,6 +223,6 @@ test("deleting a Workspace sends everyone who had it open somewhere else", async
   // Its next refresh finds nothing.
   await expect(otherTab).toHaveURL(`/${kept}`, { timeout: 30_000 });
   await expect(
-    otherTab.getByRole("heading", { name: "Kept Place" }),
-  ).toBeVisible();
+    otherTab.getByRole("button", { name: "Switch Workspace" }),
+  ).toContainText("Kept Place");
 });

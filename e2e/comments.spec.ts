@@ -1,4 +1,11 @@
-import { createProject, expect, field, newWorkspace, test } from "./fixtures";
+import {
+  choose,
+  createProject,
+  expect,
+  field,
+  newWorkspace,
+  test,
+} from "./fixtures";
 
 test("write, edit and delete a Comment between the changes to a Task", async ({
   page,
@@ -21,7 +28,7 @@ test("write, edit and delete a Comment between the changes to a Task", async ({
   await page.getByRole("button", { name: "Comment", exact: true }).click();
   await expect(timeline.last().locator("strong")).toHaveText("dry");
   await expect(field(page, "New Comment")).toHaveValue("");
-  await field(page, "Status").selectOption("Done");
+  await choose(page, "Status", "Done");
   await expect(timeline.last()).toContainText(
     "Dana Test moved this from Todo to Done",
   );

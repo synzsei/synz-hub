@@ -95,6 +95,9 @@ const board = () =>
         .map((link) => link.textContent!.replace("Task ", "")),
     ]),
   );
+/** The button that opens a Task's menu. */
+const moveTo = (key: string) =>
+  screen.getByRole("button", { name: `Move ${key} to` });
 const press = (key: string) =>
   fireEvent.keyDown(document.activeElement!, { key });
 const focus = (name: string) => screen.getByRole("link", { name }).focus();
@@ -171,14 +174,11 @@ test("Escape puts a Task back, and nothing is sent", async () => {
 
 test("the menu moves a Task to the bottom, and a refusal brings it back", async () => {
   const { sent, refuse } = setup();
-  const menu = screen.getByRole("combobox", { name: "Move WEB-1 to" });
-  menu.focus();
-  fireEvent.change(menu, { target: { value: "s3" } });
+  fireEvent.click(moveTo("WEB-1"));
+  fireEvent.click(await screen.findByRole("menuitemradio", { name: "Done" }));
 
   await waitFor(() => expect(board().Done).toEqual(["WEB-3", "WEB-1"]));
-  expect(document.activeElement).toBe(
-    screen.getByRole("combobox", { name: "Move WEB-1 to" }),
-  );
+  await waitFor(() => expect(document.activeElement).toBe(moveTo("WEB-1")));
   await waitFor(() => expect(sent).toHaveLength(1));
 
   await refuse();
@@ -186,7 +186,7 @@ test("the menu moves a Task to the bottom, and a refusal brings it back", async 
   expect(board().Todo).toEqual(["WEB-1", "WEB-2"]);
 });
 
-test("a refresh doesn't interrupt a move", async () => {
+test("others' changes wait while a Task is held, and show once it's dropped", async () => {
   const { sent, refresh } = setup();
   focus("Task WEB-1");
   press(" ");
@@ -199,17 +199,85 @@ test("a refresh doesn't interrupt a move", async () => {
     tasks: [first, { ...second, statusId: "s2" }, third],
   });
   expect(board()).toEqual({
-    Todo: [],
-    "In Review": ["WEB-2", "WEB-1"],
+    Todo: ["WEB-2"],
+    "In Review": ["WEB-1"],
     Done: ["WEB-3"],
   });
-  press("ArrowUp");
   press(" ");
   await waitFor(() =>
-    expect(sent).toMatchObject([
-      { fields: { statusId: "s2", above: null, below: "WEB-2" } },
-    ]),
+    expect(board()).toEqual({
+      Todo: [],
+      "In Review": ["WEB-2", "WEB-1"],
+      Done: ["WEB-3"],
+    }),
   );
+  expect(sent).toMatchObject([
+    { fields: { statusId: "s2", above: null, below: null } },
+  ]);
+});
+
+test("others' changes show once a Task is put back, also by going elsewhere", async () => {
+  const { refresh } = setup();
+  const [first, second, third] = list.tasks;
+  focus("Task WEB-1");
+  press(" ");
+  press("ArrowRight");
+  await refresh({ ...list, tasks: [first, third] });
+  expect(board().Todo).toEqual(["WEB-2"]);
+  press("Escape");
+  expect(board().Todo).toEqual(["WEB-1"]);
+
+  press(" ");
+  press("ArrowRight");
+  await refresh({ ...list, tasks: [first, second, third] });
+  expect(board().Todo).toEqual([]);
+  const field = screen.getByRole("textbox");
+  act(() => field.focus());
+  expect(said()).toBe("Put back WEB-1: Todo, 1 of 2.");
+  expect(board().Todo).toEqual(["WEB-1", "WEB-2"]);
+  expect(document.activeElement).toBe(field);
+});
+
+test.each([
+  ["Escape", "Put back"],
+  [" ", "Dropped"],
+])(
+  "a Task that someone else moved while it was held keeps the focus: %j",
+  async (key, verb) => {
+    const { sent, refresh } = setup();
+    focus("Task WEB-1");
+    press(" ");
+    const [first, second, third] = list.tasks;
+    await refresh({
+      ...list,
+      tasks: [second, { ...first, statusId: "s3" }, third],
+    });
+    press(key);
+    await waitFor(() => expect(board().Done).toEqual(["WEB-1", "WEB-3"]));
+    expect(said()).toBe(`${verb} WEB-1: Done, 1 of 2.`);
+    expect(document.activeElement).toHaveProperty("textContent", "Task WEB-1");
+    expect(sent).toEqual([]);
+  },
+);
+
+test("a Task that moves to a hidden Status doesn't get the focus later", async () => {
+  const { sent, refresh } = setup("?status=Todo&status=In+Review");
+  fireEvent.click(moveTo("WEB-1"));
+  fireEvent.click(await screen.findByRole("menuitemradio", { name: "Done" }));
+  await waitFor(() => expect(sent).toHaveLength(1));
+  await waitFor(() => expect(board().Todo).toEqual(["WEB-2"]));
+
+  // Showing it again is another matter, a while later.
+  focus("Task WEB-2");
+  fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+  // The page only notices the address when it's drawn again.
+  const [first, second, third] = list.tasks;
+  await refresh({
+    ...list,
+    tasks: [first, second, { ...third, title: "New" }],
+  });
+  await waitFor(() => expect(board().Done).toEqual(["New", "WEB-1"]));
+  expect(document.activeElement).toHaveProperty("textContent", "Task WEB-2");
 });
 
 test("a Task that disappears while it's held is let go", async () => {
@@ -225,6 +293,16 @@ test("a Task that disappears while it's held is let go", async () => {
   expect(said()).toBe("Picked up WEB-2: Todo, 1 of 1.");
   await act(async () => {});
   expect(sent).toEqual([]);
+});
+
+test("a deleted Status goes at once, also with a held Task in it", async () => {
+  const { refresh } = setup();
+  focus("Task WEB-1");
+  press(" ");
+  press("ArrowRight");
+  const [todo, , done] = list.statuses;
+  await refresh({ ...list, statuses: [todo, done] });
+  expect(Object.keys(board())).toEqual(["Todo", "Done"]);
 });
 
 test("on a sorted board only the Status can change", async () => {
@@ -256,8 +334,16 @@ test("on a filtered board a Task goes next to those that are shown", async () =>
     "2 of 3 Tasks fit the filters.",
   );
   // The menu still leads everywhere.
-  const menu = screen.getByRole("combobox", { name: "Move WEB-1 to" });
-  expect(menu.textContent).toBe("TodoIn ReviewDone");
+  fireEvent.click(moveTo("WEB-1"));
+  const choices = await screen.findAllByRole("menuitemradio");
+  expect(choices.map(({ textContent }) => textContent)).toEqual([
+    "Todo",
+    "In Review",
+    "Done",
+  ]);
+  expect(choices[0].getAttribute("aria-checked")).toBe("true");
+  press("Escape");
+  await waitFor(() => expect(document.activeElement).toBe(moveTo("WEB-1")));
   focus("Task WEB-1");
   press(" ");
   press("ArrowRight");
@@ -274,7 +360,7 @@ test("on a filtered board a Task goes next to those that are shown", async () =>
 test("in an Archived Project nothing can be moved or added", () => {
   setup("", true);
   expect(board().Todo).toEqual(["WEB-1", "WEB-2"]);
-  expect(screen.queryByRole("combobox", { name: /^Move/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: /^Move/ })).toBeNull();
   expect(screen.queryByRole("textbox")).toBeNull();
   focus("Task WEB-1");
   press(" ");

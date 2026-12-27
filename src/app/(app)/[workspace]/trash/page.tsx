@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { LiveData } from "@/components/live-data";
+import { Page } from "@/components/page";
 import { Trash } from "@/components/workspace/trash";
 import { apiPaths } from "@/lib/api-paths";
 import { requireUser } from "@/server/auth/session";
@@ -19,16 +20,18 @@ export default async function TrashPage({ params }: Props) {
   const { linkName } = workspace;
 
   return (
-    <LiveData
-      data={{
-        [apiPaths.workspace(linkName)]: workspace,
-        [apiPaths.trash(linkName)]: await listTrash(
-          await requireUser(),
-          linkName,
-        ),
-      }}
-    >
-      <Trash linkName={linkName} />
-    </LiveData>
+    <Page>
+      <LiveData
+        data={{
+          [apiPaths.workspace(linkName)]: workspace,
+          [apiPaths.trash(linkName)]: await listTrash(
+            await requireUser(),
+            linkName,
+          ),
+        }}
+      >
+        <Trash linkName={linkName} />
+      </LiveData>
+    </Page>
   );
 }

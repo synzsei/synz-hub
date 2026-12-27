@@ -8,7 +8,7 @@ export function Rows({
   within,
   className,
   ...props
-}: React.ComponentPropsWithoutRef<"ul"> & {
+}: React.ComponentProps<"ul"> & {
   /** Whether the order means something, which screen readers then say. */
   isOrdered?: boolean;
   /**
@@ -17,13 +17,14 @@ export function Rows({
    */
   within?: "panel" | "card";
 }) {
-  const List = isOrdered ? "ol" : "ul";
+  // They take the same props.
+  const List = (isOrdered ? "ol" : "ul") as "ul";
 
   return (
     <Glide
       render={<List {...props} />}
       className={cn(
-        "*:px-2.5 *:py-2 empty:hidden",
+        "relative *:px-2.5 *:py-2 empty:hidden",
         !within && panel,
         within === "card" && "-mx-2.5",
         className,

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { font } from "@/app/font";
-import { ThemeScript } from "@/components/theme";
+import { EarlyScript } from "@/components/early-script";
 
 import "./globals.css";
 
@@ -15,7 +15,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     // The script changes this element before React knows it.
     <html lang="en" className={font.variable} suppressHydrationWarning>
       <head>
-        <ThemeScript />
+        <EarlyScript />
       </head>
       <body>{children}</body>
     </html>

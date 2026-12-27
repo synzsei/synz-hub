@@ -1,7 +1,11 @@
 import { getSessionCookie } from "better-auth/cookies";
 import { type NextRequest, NextResponse } from "next/server";
 
-import { withReturnPath } from "@/lib/return-path";
+import {
+  safeReturnPath,
+  signInOnceVerified,
+  withReturnPath,
+} from "@/lib/return-path";
 
 const PUBLIC_PATHS = [
   "/sign-in",
@@ -17,7 +21,18 @@ const PUBLIC_PATHS = [
  * first check: requireUser() checks the session itself on every page.
  */
 export function proxy(request: NextRequest) {
-  const { pathname, search } = request.nextUrl;
+  const { pathname, search, searchParams } = request.nextUrl;
+  // The page does the same, but by then an empty one shows first.
+  if (
+    pathname === "/verify-email" &&
+    !searchParams.get("error") &&
+    !getSessionCookie(request)
+  ) {
+    const returnPath = safeReturnPath(searchParams.get("next") ?? undefined);
+    return NextResponse.redirect(
+      new URL(signInOnceVerified(returnPath), request.url),
+    );
+  }
   if (PUBLIC_PATHS.includes(pathname) || pathname.startsWith("/invitation/")) {
     return NextResponse.next();
   }

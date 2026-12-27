@@ -1,6 +1,6 @@
 "use client";
 
-import { Message } from "@/components/form";
+import { Outcome } from "@/components/form";
 import { Row, Rows } from "@/components/rows";
 import { Button } from "@/components/ui/button";
 import { apiPaths } from "@/lib/api-paths";
@@ -52,7 +52,7 @@ export function InvitationList({
 
   return (
     <>
-      {outcome && <Message {...outcome} />}
+      <Outcome of={outcome} />
       {invitations.length === 0 && (
         <p className="text-sm text-muted-foreground">No pending Invitations.</p>
       )}

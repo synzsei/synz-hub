@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Form, SelectField } from "@/components/form";
+import { InPlace } from "@/components/in-place";
 import { Button } from "@/components/ui/button";
 import { apiPaths } from "@/lib/api-paths";
 import { useChange } from "@/lib/use-change";
@@ -29,40 +30,42 @@ export function MoveTaskForm({
   );
 
   if (others.length === 0) return null;
-  if (!isOpen) {
-    return (
-      <Button
-        variant="outline"
-        size="sm"
-        className="self-start"
-        onClick={() => setIsOpen(true)}
-      >
-        Move to another Project
-      </Button>
-    );
-  }
   return (
-    <Form
-      submitLabel="Move Task"
-      onCancel={() => setIsOpen(false)}
-      onSubmit={async (values) => {
-        const problem = await move({ prefix: values.prefix });
-        if (problem) return problem;
-        setIsOpen(false);
-        // The page's old address leads to the new one.
-        router.refresh();
-      }}
+    <InPlace
+      isOpen={isOpen}
+      closed={
+        <Button
+          variant="outline"
+          size="sm"
+          className="self-start"
+          onClick={() => setIsOpen(true)}
+        >
+          Move to another Project
+        </Button>
+      }
     >
-      <SelectField label="Move to" name="prefix">
-        {others.map(({ prefix, name }) => (
-          <option key={prefix} value={prefix}>
-            {name}
-          </option>
-        ))}
-      </SelectField>
-      <p className="text-sm text-muted-foreground">
-        The Task gets a new key. The old one still leads to it.
-      </p>
-    </Form>
+      <Form
+        submitLabel="Move Task"
+        onCancel={() => setIsOpen(false)}
+        onSubmit={async (values) => {
+          const problem = await move({ prefix: values.prefix });
+          if (problem) return problem;
+          setIsOpen(false);
+          // The page's old address leads to the new one.
+          router.refresh();
+        }}
+      >
+        <SelectField label="Move to" name="prefix">
+          {others.map(({ prefix, name }) => (
+            <option key={prefix} value={prefix}>
+              {name}
+            </option>
+          ))}
+        </SelectField>
+        <p className="text-sm text-muted-foreground">
+          The Task gets a new key. The old one still leads to it.
+        </p>
+      </Form>
+    </InPlace>
   );
 }

@@ -5,6 +5,7 @@ import {
   expectBehind,
   field,
   pointed,
+  settle,
   signIn,
   test,
 } from "./fixtures";
@@ -61,5 +62,24 @@ test("mention someone in a Comment, who gets a Notification that leads there", a
   await expect(alex).toHaveURL(new RegExp(`/acme-studio/${prefix}-1#comment-`));
   await expect(comment(alex)).toBeVisible();
   await expect(inbox).toHaveText("Inbox");
+
+  // On a phone, a title that breaks beside its button would fit without it. It
+  // stays as it is while someone looks at it.
+  await field(page, "New Comment").fill("Shall we ask @Alex");
+  await expect(page.getByRole("listbox").getByRole("option")).toHaveCount(1);
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "Comment", exact: true }).click();
+  await alex.setViewportSize({ width: 430, height: 932 });
+  await alex.goto("/acme-studio/inbox");
+  const read = row.getByRole("button", { name: /^Mark as read/ });
+  await expect(read).toHaveCount(1, { timeout: 30_000 });
+  const height = async () => (await row.first().boundingBox())!.height;
+  const before = await height();
+  await read.click();
+  await expect(read).toHaveCount(0);
+  await settle(alex);
+  expect(await height()).toBe(before);
+  await alex.reload();
+  await expect.poll(height).toBeLessThan(before);
   await context.close();
 });

@@ -3,6 +3,7 @@
 import { useState, useSyncExternalStore } from "react";
 
 import { Form, Message, TextField } from "@/components/form";
+import { InPlace } from "@/components/in-place";
 import { authClient } from "@/lib/auth-client";
 import { authErrorMessage } from "@/lib/auth-errors";
 import { withReturnPath } from "@/lib/return-path";
@@ -18,11 +19,13 @@ export function ResendForm({ returnPath }: { returnPath: string }) {
 
   return (
     <div className="flex flex-col gap-4">
-      {sent && (
-        <Message>
-          If that email still needs verifying, a new link is on its way.
-        </Message>
-      )}
+      <InPlace>
+        {sent && (
+          <Message>
+            If that email still needs verifying, a new link is on its way.
+          </Message>
+        )}
+      </InPlace>
       <Form
         submitLabel="Send another email"
         onSubmit={async ({ email }) => {

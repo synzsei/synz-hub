@@ -42,9 +42,22 @@ export async function linkFromEmail(to: string, nth = 1): Promise<string> {
   return link!;
 }
 
-/** A field on the page you see. Next.js keeps earlier pages, but hidden. */
+/**
+ * A field on the page you see. Next.js keeps earlier pages, but hidden. The menu
+ * of a field has the same label. What is still fading away can't be used any
+ * more, which `inert` says.
+ */
 export const field = (page: Page, label: string) =>
-  page.getByLabel(label, { exact: true }).filter({ visible: true });
+  page
+    .getByLabel(label, { exact: true })
+    .and(page.locator(":not([role=menu], [inert], [inert] *)"))
+    .filter({ visible: true });
+
+/** Chooses from the menu of a field that's saved at once. */
+export async function choose(page: Page, label: string, option: string) {
+  await field(page, label).click();
+  await page.getByRole("menuitemradio", { name: option, exact: true }).click();
+}
 
 export async function signUp(page: Page, email: string, password: string) {
   await field(page, "Name").fill("Dana Test");
@@ -101,6 +114,64 @@ export async function createProject(
   await expect(page.getByRole("heading", { name })).toBeVisible();
 }
 
+/** Adds Tasks with the form of the Project that's open. */
+export async function addTasks(page: Page, ...titles: string[]) {
+  for (const title of titles) {
+    await field(page, "New Task").fill(title);
+    await page.getByRole("button", { name: "Add Task" }).click();
+    await expect(field(page, "New Task")).toHaveValue("");
+  }
+}
+
+/** Saves Tasks without the form, and returns their keys. */
+export async function saveTasks(
+  page: Page,
+  linkName: string,
+  prefix: string,
+  tasks: {
+    title: string;
+    dueDate?: string;
+    status?: string;
+    isMine?: boolean;
+  }[],
+) {
+  const api = `/api/workspaces/${linkName}`;
+  const list = await page.request.get(`${api}/projects/${prefix}/tasks`);
+  const { members, statuses } = await list.json();
+  // One after another, so that their keys follow each other too.
+  const keys: string[] = [];
+  for (const { title } of tasks) {
+    const created = await page.request.post(`${api}/projects/${prefix}/tasks`, {
+      data: { title },
+    });
+    keys.push((await created.json()).key);
+  }
+  const fillIn = async (
+    key: string,
+    { dueDate, status, isMine }: (typeof tasks)[number],
+  ) => {
+    const data = {
+      ...(isMine && { assigneeId: members[0].userId }),
+      ...(dueDate && { dueDate }),
+      ...(status && {
+        statusId: statuses.find(({ name }: { name: string }) => name === status)
+          .id,
+      }),
+    };
+    if (Object.keys(data).length === 0) return;
+    const saved = await page.request.patch(`${api}/tasks/${key}`, { data });
+    expect(saved.ok()).toBe(true);
+  };
+  await Promise.all(tasks.map((task, i) => fillIn(keys[i], task)));
+  return keys;
+}
+
+/** A column of the board, or a Status of the list, and the Tasks in it. */
+export const column = (page: Page, name: string) =>
+  page.getByRole("region", { name: new RegExp(`^${name} `) });
+export const cards = (page: Page, name: string) =>
+  column(page, name).getByRole("listitem").getByRole("link");
+
 /** Fills in the form that creates a Workspace. */
 export async function createWorkspace(
   page: Page,
@@ -111,8 +182,84 @@ export async function createWorkspace(
   await field(page, "Link name").fill(linkName);
   await page.getByRole("button", { name: "Create Workspace" }).click();
   await expect(page).toHaveURL(`/${linkName}`);
-  await expect(page.getByRole("heading", { name })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Switch Workspace" }),
+  ).toContainText(name);
 }
+
+/**
+ * Waits until nothing glides any more. One glide may take over from another.
+ * Shapes breathe as long as they show, so it doesn't end before they're gone.
+ */
+export const settle = (page: Page) =>
+  page.evaluate(async () => {
+    for (;;) {
+      const moving = document
+        .getAnimations()
+        .filter(({ playState }) => playState !== "finished");
+      if (moving.length === 0) return;
+      await Promise.allSettled(moving.map(({ finished }) => finished));
+    }
+  });
+
+/**
+ * Notes at every frame where a text can be seen, and how clearly. On the board,
+ * that's from where the board starts, because a message can push it down.
+ */
+export const watch = (page: Page, text: string) =>
+  page.evaluate((text) => {
+    const seen = new Set<string>();
+    Object.assign(window, { seen });
+    const look = () => {
+      // Something else is watched now.
+      if ((window as unknown as { seen: unknown }).seen !== seen) return;
+      const board = document.querySelector('[aria-label="Board"]');
+      const from = board?.getBoundingClientRect() ?? { x: 0, y: -scrollY };
+      for (const element of document.querySelectorAll("a, a span, p")) {
+        if (element.textContent !== text) continue;
+        if (!element.checkVisibility({ opacityProperty: true })) continue;
+        const { x, y } = element.getBoundingClientRect();
+        let opacity = 1;
+        for (let e: Element | null = element; e; e = e.parentElement) {
+          opacity *= Number(getComputedStyle(e).opacity);
+        }
+        const place = [x - from.x, y - from.y].map(Math.round);
+        seen.add([...place, opacity.toFixed(1)].join());
+      }
+      requestAnimationFrame(look);
+    };
+    look();
+  }, text);
+
+/** All the ways it was seen in, once nothing moves any more. */
+export async function placesSeen(page: Page) {
+  await settle(page);
+  return page.evaluate(() => [
+    ...(window as unknown as { seen: Set<string> }).seen,
+  ]);
+}
+
+/** Makes every page that's opened from now on arrive this much later. */
+export async function slowDown(page: Page, time: number) {
+  await page.route(/[?&]_rsc=/, async (route) => {
+    const headers = route.request().headers();
+    // What's loaded ahead isn't a page that someone opens.
+    const isAhead = Object.keys(headers).some((name) =>
+      /^next-router-(segment-)?prefetch$/.test(name),
+    );
+    if (!isAhead) await new Promise((done) => setTimeout(done, time));
+    // Next.js no longer wants a page once someone goes to another.
+    await route.continue().catch(() => {});
+  });
+}
+
+/** Makes everything that moves take this long. */
+export const setMotion = (page: Page, time: string) =>
+  page.evaluate(
+    (time) => document.documentElement.style.setProperty("--motion", time),
+    time,
+  );
 
 /** The backgrounds of what's chosen in a group, and of what's under the mouse. */
 export const chosen = (group: Page | Locator) =>
@@ -132,4 +279,15 @@ export async function expectBehind(background: Locator, item: Locator) {
       expect(actual![side]).toBeCloseTo(wanted![side], 0);
     }
   }).toPass({ timeout: 10_000 });
+}
+
+/** Keeps React from starting, until what this returns is called. */
+export async function holdStart(page: Page) {
+  let start = () => {};
+  const started = new Promise<void>((done) => (start = done));
+  await page.route("**/*.js", async (route) => {
+    await started;
+    await route.continue();
+  });
+  return () => start();
 }

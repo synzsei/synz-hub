@@ -1,7 +1,6 @@
 "use client";
 
 import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react";
-import { useLayoutEffect } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -11,29 +10,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  applyTheme,
-  chooseTheme,
-  type Theme,
-  themes,
-  themeScript,
-  useTheme,
-} from "@/lib/theme";
-
-/** Goes in the document's head, to show the page in the chosen Theme at once. */
-export function ThemeScript() {
-  // When React draws the whole document again, it drops the script's attribute.
-  useLayoutEffect(() => applyTheme(), []);
-
-  return (
-    <script
-      // Only the server's one runs, and React warns about any other.
-      type={typeof window === "undefined" ? "text/javascript" : "text/plain"}
-      suppressHydrationWarning
-      dangerouslySetInnerHTML={{ __html: themeScript }}
-    />
-  );
-}
+import { chooseTheme, type Theme, themes, useTheme } from "@/lib/theme";
 
 const NAMES: Record<Theme, string> = {
   device: "Same as device",

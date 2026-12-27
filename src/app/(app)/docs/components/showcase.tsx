@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowUpIcon, ChevronDownIcon } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Avatar } from "@/components/avatar";
 import { ConfirmButton } from "@/components/confirm-button";
@@ -12,18 +12,29 @@ import {
   TextAreaField,
   TextField,
 } from "@/components/form";
+import { Count } from "@/components/count";
+import { EntranceNumber } from "@/components/entrance";
 import { Glide, GlideItem } from "@/components/glide";
+import { GlideToPlace } from "@/components/glide-to-place";
 import { PageHeading, SectionHeading } from "@/components/headings";
-import { Loading } from "@/components/loading";
+import { InPlace } from "@/components/in-place";
 import { Markdown } from "@/components/markdown";
+import { MenuField } from "@/components/menu-field";
+import { Control, Line } from "@/components/page-shapes";
 import { ColorField } from "@/components/project/color-field";
 import { ProjectDot } from "@/components/project/project-color";
 import { ProjectProgress } from "@/components/project/project-progress";
+import { StatusCategories } from "@/components/project/status-categories";
 import { StatusHeading } from "@/components/project/status-heading";
 import { StatusMark } from "@/components/project/status-mark";
 import { NoRows, Row, Rows } from "@/components/rows";
 import { SectionCard } from "@/components/section-card";
-import { MoveToMenu } from "@/components/task/move-to-menu";
+import {
+  GrowingCard,
+  GrowingTitle,
+  ShrinkingCard,
+} from "@/components/task/growing-task";
+import { MoveToButton, MoveToMenu } from "@/components/task/move-to-menu";
 import { PriorityLabel } from "@/components/task/priority-label";
 import { DueDate, TaskDetails } from "@/components/task/task-details";
 import { TextLink } from "@/components/text-link";
@@ -49,14 +60,18 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { FieldSeparator } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { motionTime } from "@/lib/motion";
+import { see, type Seen } from "@/lib/opened-task";
 import {
   defaultStatuses,
+  NO_TASKS,
   projectColors,
   statusCategories,
   statusCategoryNames,
 } from "@/lib/project-rules";
 import { priorities } from "@/lib/task-rules";
 import { useToday } from "@/lib/use-today";
+import { cn } from "@/lib/utils";
 
 /** Each color with what it's for. The classes are whole, so Tailwind finds them. */
 const COLORS = [
@@ -74,6 +89,7 @@ const COLORS = [
   ["bg-primary-hover", "Action, hovered"],
   ["bg-done", "Done, Progress"],
   ["bg-gray", "Not started, Canceled"],
+  ["bg-shape", "Shape of what loads"],
   ["bg-destructive", "Overdue, Urgent, delete"],
 ];
 
@@ -87,7 +103,10 @@ const FILLED = [
 const VARIANTS = ["default", "outline", "ghost", "destructive"] as const;
 const YEARS_AGO = "2020-02-29";
 const YEARS_AHEAD = "2099-02-28";
-const STATUSES = defaultStatuses.map(({ name }) => ({ id: name, name }));
+const STATUSES = defaultStatuses.map((status) => ({
+  id: status.name,
+  ...status,
+}));
 
 /**
  * Shows every component in all its states. Those that a pointer or the keyboard
@@ -148,6 +167,7 @@ function Basics() {
         ))}
       </Examples>
       <Examples of="Type">
+        <span className="text-3xl font-semibold">12</span>
         <span className="text-2xl font-semibold">Task title</span>
         <span className="text-xl font-semibold">Page heading</span>
         <span className="text-lg font-semibold">Card heading</span>
@@ -253,7 +273,51 @@ function Buttons() {
           </GlideItem>
         </Glide>
       </Examples>
+      <Places />
     </>
+  );
+}
+
+/** Items that glide to where a change puts them, as on the board. */
+function Places() {
+  const [names, setNames] = useState(["Dig", "Plant", "Water"]);
+  const holder = useRef<HTMLDivElement>(null);
+
+  return (
+    <Examples of="Gliding to a place">
+      <div ref={holder}>
+        <ul className="relative flex gap-1 max-sm:flex-col">
+          {names.map((name) => (
+            <li
+              key={name}
+              data-glides={name}
+              className="rounded-lg bg-muted px-3 py-1"
+            >
+              {name}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <GlideToPlace holder={holder} moved={names[0]} />
+      <Button
+        variant="outline"
+        onClick={() => setNames([names.at(-1)!, ...names.slice(0, -1)])}
+      >
+        Put the last one first
+      </Button>
+      <Button
+        variant="outline"
+        onClick={() =>
+          setNames(
+            names.includes("Weed")
+              ? names.filter((name) => name !== "Weed")
+              : [names[0], "Weed", ...names.slice(1)],
+          )
+        }
+      >
+        {names.includes("Weed") ? "Remove" : "Add"} one
+      </Button>
+    </Examples>
   );
 }
 
@@ -261,6 +325,17 @@ function Fields() {
   const options = STATUSES.map(({ name }) => (
     <option key={name}>{name}</option>
   ));
+  const [statusId, setStatusId] = useState(STATUSES[0].id);
+  const menu = {
+    value: statusId,
+    choices: STATUSES.map(({ id, name, category }) => ({
+      value: id,
+      name,
+      mark: <StatusMark category={category} />,
+    })),
+    onChoose: setStatusId,
+  };
+
   return (
     <>
       <SectionHeading>Fields</SectionHeading>
@@ -281,19 +356,14 @@ function Fields() {
         <SelectField label="Choice" name="a">
           {options}
         </SelectField>
-        <SelectField
-          label="Choice with a mark"
-          name="a"
-          mark={<StatusMark category="not started" />}
-        >
-          {options}
-        </SelectField>
         <SelectField label="Focused choice" name="a" data-shown="focus">
           {options}
         </SelectField>
         <SelectField label="Disabled choice" name="a" disabled>
           {options}
         </SelectField>
+        <MenuField label="Choice saved at once" {...menu} />
+        <MenuField label="Disabled menu" disabled {...menu} />
         <TextAreaField label="Long text" defaultValue="Weed first." />
         <TextAreaField label="Disabled long text" disabled />
       </div>
@@ -304,6 +374,9 @@ function Fields() {
 }
 
 function Forms() {
+  const [isEditing, setIsEditing] = useState(false);
+  const [hasMessage, setHasMessage] = useState(false);
+
   return (
     <>
       <SectionHeading>Forms and messages</SectionHeading>
@@ -330,6 +403,46 @@ function Forms() {
           className="w-auto grow basis-60"
         />
       </Form>
+      <Examples of="Opening in place">
+        <Button
+          variant="outline"
+          aria-pressed={hasMessage}
+          onClick={() => setHasMessage(!hasMessage)}
+        >
+          Show a message
+        </Button>
+      </Examples>
+      <InPlace>
+        {hasMessage && <Message>What&apos;s below makes room.</Message>}
+      </InPlace>
+      <InPlace
+        isOpen={isEditing}
+        closed={
+          <div className="flex items-center gap-3">
+            <p>Dig the beds</p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsEditing(true)}
+            >
+              Edit in place
+            </Button>
+          </div>
+        }
+      >
+        <Form
+          submitLabel="Save in place"
+          onCancel={() => setIsEditing(false)}
+          onSubmit={async () => setIsEditing(false)}
+        >
+          <TextField
+            label="Opened in place"
+            name="a"
+            autoFocus
+            defaultValue="Dig the beds"
+          />
+        </Form>
+      </InPlace>
       <Message>The Invitation is on its way.</Message>
       <Message kind="error">Couldn&apos;t save that. Try again.</Message>
     </>
@@ -396,6 +509,7 @@ function Floating() {
 
 function Tasks() {
   const [statusId, setStatusId] = useState("Todo");
+  const [done, setDone] = useState(3);
   const assignee = { name: "Dana Rivers" };
   const today = useToday();
 
@@ -436,11 +550,11 @@ function Tasks() {
           isOnBoard
         />
         <MoveToMenu
-          taskKey="WEB-1"
-          statusId={statusId}
           statuses={STATUSES}
           onMove={(_, chosen) => setStatusId(chosen)}
-        />
+        >
+          <MoveToButton taskKey="WEB-1" statusId={statusId} />
+        </MoveToMenu>
       </Examples>
       <Examples of="Status Categories">
         {statusCategories.map((category) => (
@@ -450,6 +564,17 @@ function Tasks() {
           </span>
         ))}
       </Examples>
+      <Examples of="How Tasks are spread over them">
+        {[{ "not started": 8, active: 4, done: 27, canceled: 1 }, NO_TASKS].map(
+          (counts, i) => (
+            <div key={i} className="w-64">
+              <StatusCategories counts={counts} />
+            </div>
+          ),
+        )}
+      </Examples>
+      <GrowingExample />
+      <EntranceExample />
       <Examples of="Project colors">
         {projectColors.map((color) => (
           <span key={color} className="flex items-center gap-1.5 text-sm">
@@ -464,7 +589,116 @@ function Tasks() {
         <ProjectProgress progress={60} />
         <ProjectProgress progress={100} />
       </Examples>
+      <Examples of="Changing numbers">
+        <ProjectProgress progress={done * 10} />
+        <Count count={done} of="done" />
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setDone(done < 10 ? done + 1 : 0)}
+        >
+          One more
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => setDone(0)}>
+          None
+        </Button>
+        <Count count={120} of="unread" />
+      </Examples>
     </>
+  );
+}
+
+/** A Task does this on its way to its page and back, with another card. */
+function GrowingExample() {
+  const example = useRef<HTMLDivElement>(null);
+  const [card, setCard] = useState<Seen>();
+  const [isOpen, setIsOpen] = useState(false);
+  /** The large card, while it shrinks. */
+  const [page, setPage] = useState<Seen>();
+
+  useEffect(() => {
+    if (!page) return;
+    const moving = example.current!.getAnimations({ subtree: true });
+    const end = () => setPage(undefined);
+    Promise.all(moving.map(({ finished }) => finished)).then(end, end);
+  }, [page]);
+
+  function toggle() {
+    const seen = see(
+      example.current!.querySelector<HTMLElement>(
+        isOpen ? '[data-slot="card"]' : '[data-slot="example-card"]',
+      )!,
+    );
+    if (!isOpen) setCard(seen);
+    setPage(isOpen && motionTime() > 0 ? seen : undefined);
+    setIsOpen(!isOpen);
+  }
+
+  return (
+    <Examples of="A Task's card">
+      <div ref={example} className="w-full">
+        {isOpen ? (
+          <GrowingCard example={card}>
+            <div className="flex">
+              <GrowingTitle example={card} />
+            </div>
+            <p>It becomes the page of its Task.</p>
+            <p>WEB-1</p>
+          </GrowingCard>
+        ) : (
+          <div
+            data-slot="example-card"
+            className={cn(
+              "w-56 rounded-lg bg-muted px-2.5 py-1.5",
+              page && "opacity-0",
+            )}
+          >
+            <p data-title className="font-medium">
+              Dig the beds
+            </p>
+            <p className="text-sm text-muted-foreground">WEB-1</p>
+          </div>
+        )}
+        {card && page && <ShrinkingCard example={{ card, page }} />}
+      </div>
+      <Button variant="outline" onClick={toggle}>
+        {isOpen ? "Close the card" : "Open the card"}
+      </Button>
+    </Examples>
+  );
+}
+
+/** Home itself only does this once, until the app is loaded again. */
+function EntranceExample() {
+  const [times, setTimes] = useState(0);
+
+  return (
+    <Examples of="Home's entrance">
+      <div
+        key={times}
+        data-entrance={times > 0 ? "" : undefined}
+        className="grid gap-3 sm:grid-cols-2"
+      >
+        <Card>
+          <CardContent className="flex flex-col gap-3">
+            <span className="text-3xl font-semibold">
+              <EntranceNumber>{12}</EntranceNumber>
+            </span>
+            <ProjectProgress progress={60} />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent>
+            <StatusCategories
+              counts={{ "not started": 8, active: 4, done: 27, canceled: 1 }}
+            />
+          </CardContent>
+        </Card>
+      </div>
+      <Button variant="outline" onClick={() => setTimes(times + 1)}>
+        Play it
+      </Button>
+    </Examples>
   );
 }
 
@@ -503,7 +737,12 @@ function Pages() {
         </CardContent>
         <CardFooter>And what else there is to do.</CardFooter>
       </Card>
-      <Loading />
+      <div aria-hidden className={`${panel} flex flex-wrap items-center gap-3`}>
+        <Line className="w-32 text-xl" />
+        <Line className="w-48" />
+        <Control isSmall className="ml-auto w-20" />
+        <Control className="w-24" />
+      </div>
       <Markdown people={[]}>
         {
           "### Written by Members\n\nWith **bold** words, `code`, [links](https://example.com) and\n\n- lists\n- of things\n\n> and what others said."

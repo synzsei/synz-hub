@@ -84,6 +84,7 @@ export type Task = {
   assignee: Person | null;
   priority: Priority;
   dueDate: string | null;
+  updatedAt: string;
   project: ProjectSummary;
   /** What the Status can be changed to. */
   statuses: Status[];
@@ -113,6 +114,7 @@ export async function requireTask(
       assigneeId: task.assigneeId,
       priority: task.priority,
       dueDate: task.dueDate,
+      updatedAt: task.updatedAt,
     })
     .from(taskKey)
     .innerJoin(task, eq(task.id, taskKey.taskId))
@@ -343,10 +345,8 @@ export async function getTask(
   key: string,
 ): Promise<Task> {
   const workspace = await requireMember(caller, linkName);
-  const { id, projectId, statusId, assigneeId, ...fields } = await requireTask(
-    workspace,
-    key,
-  );
+  const { id, projectId, statusId, assigneeId, updatedAt, ...fields } =
+    await requireTask(workspace, key);
   const [[current], statuses, members, users] = await Promise.all([
     getDatabase()
       .select({
@@ -364,7 +364,15 @@ export async function getTask(
   ]);
   const mentions = peopleMentioned(fields.description, users);
   const status = statuses.find((status) => status.id === statusId)!;
-  return { ...current, ...fields, mentions, status, statuses, members };
+  return {
+    ...current,
+    ...fields,
+    updatedAt: updatedAt.toISOString(),
+    mentions,
+    status,
+    statuses,
+    members,
+  };
 }
 
 type TaskInput = {

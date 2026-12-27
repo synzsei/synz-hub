@@ -1,6 +1,7 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useCallback, useSyncExternalStore } from "react";
 
-import { useUnsaved } from "@/lib/use-change";
+import { useShown } from "@/lib/use-change";
 
 /** The server answered, but not with the data. */
 export class ReadFailed extends Error {
@@ -26,12 +27,25 @@ export async function read(path: string, signal?: AbortSignal) {
  * to <LiveData>, so there's nothing to wait for. It's loaded again every 10
  * seconds while the page is visible (see <QueryProvider>), and after every
  * change made with a hook from use-change.ts. Until then the change is already
- * part of it.
+ * part of it. Others' changes wait while someone types or holds a Task.
  */
 export function useLive<T>(path: string): T {
   const { data } = useSuspenseQuery<T>({
     queryKey: [path],
     queryFn: () => read(path),
   });
-  return useUnsaved(path, data);
+  return useShown(path, data);
+}
+
+/** What the server said last, also while that has to wait. */
+export function useNewest<T>(path: string): T | undefined {
+  const client = useQueryClient();
+  return useSyncExternalStore(
+    useCallback(
+      (onChange) => client.getQueryCache().subscribe(onChange),
+      [client],
+    ),
+    () => client.getQueryData<T>([path]),
+    () => undefined,
+  );
 }

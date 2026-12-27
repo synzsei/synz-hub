@@ -1,4 +1,11 @@
-import { createProject, expect, field, newWorkspace, test } from "./fixtures";
+import {
+  createProject,
+  expect,
+  field,
+  holdStart,
+  newWorkspace,
+  test,
+} from "./fixtures";
 
 test("find a Task by a word in a Comment, by keyboard", async ({ page }) => {
   const linkName = await newWorkspace(page);
@@ -30,4 +37,22 @@ test("find a Task by a word in a Comment, by keyboard", async ({ page }) => {
   await field(page, "Search").fill("plant");
   await results.filter({ hasText: "Project" }).click();
   await expect(page).toHaveURL(`/${linkName}/projects/PLANT`);
+});
+
+test("the shortcut for search also works while the app still starts", async ({
+  page,
+}) => {
+  const linkName = await newWorkspace(page);
+  const start = await holdStart(page);
+  await page.goto(`/${linkName}/members`, { waitUntil: "commit" });
+  await expect(page.getByRole("button", { name: "Search" })).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+k");
+  start();
+  await expect(page.getByRole("combobox", { name: "Search" })).toBeFocused();
+
+  // It was only pressed once.
+  await page.keyboard.press("Escape");
+  await page.getByRole("link", { name: "Settings" }).click();
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });

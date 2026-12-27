@@ -1,13 +1,14 @@
 "use client";
 
-import Link from "next/link";
-import { useId } from "react";
+import { useId, useState } from "react";
 
-import { Message } from "@/components/form";
+import { Outcome } from "@/components/form";
+import { GlideToPlace } from "@/components/glide-to-place";
 import { StatusHeading } from "@/components/project/status-heading";
 import { useIsReadOnly } from "@/components/read-only";
 import { Row, Rows } from "@/components/rows";
-import { MoveToMenu } from "@/components/task/move-to-menu";
+import { TaskLink } from "@/components/task/growing-task";
+import { MoveToButton, MoveToMenu } from "@/components/task/move-to-menu";
 import type { ShownTasks } from "@/components/task/project-tasks";
 import { TaskDetails } from "@/components/task/task-details";
 import { useMoveTask } from "@/components/task/use-move-task";
@@ -23,15 +24,28 @@ export function TaskList({
   allStatuses,
   tasks,
   sort,
+  holder,
 }: ShownTasks) {
   const { move, outcome } = useMoveTask(linkName, prefix);
+  /** The last Task that was moved here. */
+  const [moved, setMoved] = useState<string>();
   const id = useId();
   const isReadOnly = useIsReadOnly();
 
   return (
-    <>
-      {outcome && <Message {...outcome} />}
-      <div className="flex flex-col gap-2">
+    <MoveToMenu
+      statuses={allStatuses}
+      onMove={(key, statusId) => {
+        move(key, atBottom(statusId));
+        setMoved(key);
+      }}
+    >
+      <Outcome of={outcome} />
+      <div
+        ref={holder}
+        // A Task that comes from the board starts further to the right.
+        className="relative flex flex-col gap-2 overflow-x-clip"
+      >
         {statuses.map((status) => {
           const inStatus = sortTasks(
             tasks.filter(({ statusId }) => statusId === status.id),
@@ -40,6 +54,7 @@ export function TaskList({
           return (
             <section
               key={status.id}
+              data-glides={status.id}
               aria-labelledby={`${id}-${status.id}`}
               className={panel}
             >
@@ -50,31 +65,30 @@ export function TaskList({
               />
               <Rows within="panel" className="*:py-1.5">
                 {inStatus.map((task) => (
-                  <Row key={task.key} className="flex items-center gap-2">
-                    <Link
+                  <Row
+                    key={task.key}
+                    data-glides={task.key}
+                    className="flex items-center gap-2"
+                  >
+                    <TaskLink
                       href={`/${linkName}/${task.key}`}
-                      prefetch={false}
+                      task={task}
                       className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 hover:underline"
                     >
                       <span className="shrink-0 text-sm text-muted-foreground">
                         {task.key}
                       </span>
-                      <span className="min-w-0 font-medium">{task.title}</span>
+                      <span data-title className="min-w-0 font-medium">
+                        {task.title}
+                      </span>
                       <TaskDetails
                         task={task}
                         category={status.category}
                         className="ml-auto"
                       />
-                    </Link>
+                    </TaskLink>
                     {!isReadOnly && (
-                      <MoveToMenu
-                        taskKey={task.key}
-                        statusId={status.id}
-                        statuses={allStatuses}
-                        onMove={(key, statusId) =>
-                          move(key, atBottom(statusId))
-                        }
-                      />
+                      <MoveToButton taskKey={task.key} statusId={status.id} />
                     )}
                   </Row>
                 ))}
@@ -83,6 +97,7 @@ export function TaskList({
           );
         })}
       </div>
-    </>
+      <GlideToPlace holder={holder} moved={moved} />
+    </MoveToMenu>
   );
 }

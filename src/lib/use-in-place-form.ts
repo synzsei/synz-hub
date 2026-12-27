@@ -1,16 +1,16 @@
 import { useState } from "react";
 
 /**
- * For a form that opens in place of what it edits. While it's being saved, the
- * page already shows the new version. If that fails, the form comes back with
- * everything that was typed.
+ * For a form that opens in place of what it edits, with `InPlace`. While it's
+ * being saved, the page already shows the new version. If that fails, the form
+ * comes back with everything that was typed.
  */
 export function useInPlaceForm() {
   const [state, setState] = useState<"closed" | "open" | "saving">("closed");
 
   return {
-    /** Whether to have the form on the page, maybe hidden. */
-    isOpen: state !== "closed",
+    isOpen: state === "open",
+    /** The form has to be kept, because it may have to come back. */
     isSaving: state === "saving",
     open: () => setState((state) => (state === "closed" ? "open" : state)),
     close: () => setState("closed"),

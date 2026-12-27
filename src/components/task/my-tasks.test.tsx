@@ -96,9 +96,8 @@ test.each([
 test("a Task is edited in the list, and stays there until that's over", async () => {
   const sent = setup();
   fireEvent.click(screen.getByRole("button", { name: /Edit ?WEB-1/ }));
-  fireEvent.change(screen.getByRole("combobox", { name: "Status" }), {
-    target: { value: "WEB2" },
-  });
+  fireEvent.click(screen.getByLabelText("Status"));
+  fireEvent.click(await screen.findByRole("menuitemradio", { name: "Done" }));
   await waitFor(() => expect(shown()[1]).toBe("WEB-1TaskJan 1, 2020"));
   expect(sent).toEqual([
     ["/api/workspaces/acme/tasks/WEB-1", { statusId: "WEB2" }],

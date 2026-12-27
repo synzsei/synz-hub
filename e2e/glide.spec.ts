@@ -1,7 +1,9 @@
-import type { Locator, Page } from "@playwright/test";
+import type { Locator } from "@playwright/test";
 
 import { seedPassword } from "../src/server/db/seed";
 import {
+  addTasks,
+  choose,
   chosen,
   createProject,
   expect,
@@ -9,17 +11,10 @@ import {
   field,
   newWorkspace,
   pointed,
+  setMotion,
   signIn,
   test,
 } from "./fixtures";
-
-async function addTasks(page: Page, ...titles: string[]) {
-  for (const title of titles) {
-    await field(page, "New Task").fill(title);
-    await page.getByRole("button", { name: "Add Task" }).click();
-    await expect(field(page, "New Task")).toHaveValue("");
-  }
-}
 
 /** Waits until the only background in a group is behind this. */
 async function expectOnlyBehind(group: Locator, item: Locator) {
@@ -93,7 +88,7 @@ test("a fainter background follows the mouse over the rows of lists", async ({
   const saved = page.waitForResponse((answer) =>
     (answer.request().postData() ?? "").includes("assignee"),
   );
-  await field(page, "Assignee").selectOption({ label: "Dana Test" });
+  await choose(page, "Assignee", "Dana Test");
   await saved;
   await page.goto(`/${linkName}/my-tasks`);
   await expectToFollow("Dig the beds");
@@ -185,4 +180,21 @@ test("one background follows the mouse and the keys in suggestions for a Mention
   await expectOnlyBehind(suggestions, options.nth(1));
   await expect(options.nth(1)).toHaveAttribute("aria-selected", "true");
   await holdArrowDown(suggestions, "[aria-selected=true]");
+});
+
+test("a page that was left during a glide has its background in place later", async ({
+  page,
+}) => {
+  const linkName = await newWorkspace(page);
+  await createProject(page, linkName, "Planting", "PLANT");
+  const open = (name: string) =>
+    page.getByRole("navigation").getByRole("link", { name }).click();
+  await setMotion(page, "3s");
+  await page.getByRole("button", { name: "List" }).click();
+  await open("Home");
+  await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
+  await open("Planting");
+  await expect(page.getByRole("heading", { name: "Planting" })).toBeVisible();
+  const view = page.getByRole("group", { name: "View" });
+  await expectBehind(chosen(view), view.getByRole("button", { name: "List" }));
 });

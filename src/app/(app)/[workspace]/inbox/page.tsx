@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { LiveData } from "@/components/live-data";
+import { Page } from "@/components/page";
 import { Inbox } from "@/components/workspace/inbox";
 import { apiPaths } from "@/lib/api-paths";
 import { requireUser } from "@/server/auth/session";
@@ -20,8 +21,10 @@ export default async function InboxPage({ params }: Props) {
   const notifications = await listNotifications(await requireUser(), linkName);
 
   return (
-    <LiveData data={{ [apiPaths.notifications(linkName)]: notifications }}>
-      <Inbox linkName={linkName} />
-    </LiveData>
+    <Page>
+      <LiveData data={{ [apiPaths.notifications(linkName)]: notifications }}>
+        <Inbox linkName={linkName} />
+      </LiveData>
+    </Page>
   );
 }

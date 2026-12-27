@@ -6,6 +6,7 @@ import {
   isFiltered,
   priorityChoices,
   readFilters,
+  placeSince,
   readSort,
   sortTasks,
   withParam,
@@ -123,4 +124,48 @@ test("sorting keeps Board Order where Tasks are equal", () => {
   expect(sorted("newest")).toBe("dcba");
   expect(sorted("oldest")).toBe("abcd");
   expect(sorted("updated")).toBe("badc");
+});
+
+test("a Task that changed is in the same place, another, or none", () => {
+  const before = {
+    ...task,
+    priority: "high" as Priority,
+    dueDate: "2027-03-10" as string | null,
+    status: { id: "s1", ...todo } as { id: string } & (
+      typeof todo | typeof done
+    ),
+    createdAt: "01",
+    updatedAt: "01",
+  };
+  const place = (address: string, changes: Partial<typeof before>) =>
+    placeSince(
+      { ...before, statusId: "s1" },
+      { ...before, ...changes },
+      params(address),
+      "2027-03-10",
+    );
+
+  const everything = {
+    priority: "low" as Priority,
+    dueDate: null,
+    assignee: { userId: "u1" },
+    updatedAt: "02",
+  };
+  expect(place("", everything)).toBe("same");
+  expect(place("", { status: { id: "s2", ...done } })).toBe("other");
+
+  expect(place("priority=high&due=today", { updatedAt: "02" })).toBe("same");
+  expect(place("priority=high&priority=low", everything)).toBe("same");
+  expect(place("priority=high", everything)).toBe("hidden");
+  expect(place("due=today", everything)).toBe("hidden");
+  expect(place("status=Todo", everything)).toBe("same");
+  expect(place("status=Todo", { status: { id: "s2", ...done } })).toBe(
+    "hidden",
+  );
+
+  expect(place("sort=newest", everything)).toBe("same");
+  for (const sort of ["priority", "due", "updated"]) {
+    expect(place(`sort=${sort}`, {})).toBe("same");
+    expect(place(`sort=${sort}`, everything)).toBe("other");
+  }
 });

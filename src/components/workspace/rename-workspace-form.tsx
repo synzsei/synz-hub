@@ -3,6 +3,7 @@
 import { useLayoutEffect, useState } from "react";
 
 import { Form, Message, TextField } from "@/components/form";
+import { InPlace } from "@/components/in-place";
 import { apiPaths } from "@/lib/api-paths";
 import { useChange } from "@/lib/use-change";
 import { useDraft } from "@/lib/use-draft";
@@ -47,7 +48,7 @@ export function RenameWorkspaceForm({
         setSaved(true);
       }}
     >
-      {saved && <Message>The new name is saved.</Message>}
+      <InPlace>{saved && <Message>The new name is saved.</Message>}</InPlace>
       <TextField
         key={key}
         label="Name"

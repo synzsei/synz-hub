@@ -1,1 +1,1 @@
-export { Loading as default } from "@/components/loading";
+export { ProjectSettingsShapes as default } from "@/components/page-shapes";

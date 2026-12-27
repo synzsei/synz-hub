@@ -1,17 +1,18 @@
 "use client";
 
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
+import { GlideToPlace } from "@/components/glide-to-place";
 import { ProjectDot } from "@/components/project/project-color";
 import { StatusMark } from "@/components/project/status-mark";
 import { NoRows, Row, Rows } from "@/components/rows";
+import { TaskLink } from "@/components/task/growing-task";
 import { TaskDetails } from "@/components/task/task-details";
 import { TaskFields } from "@/components/task/task-fields";
 import { TaskFilterBar } from "@/components/task/task-filter-bar";
 import { Button } from "@/components/ui/button";
-import { apiPaths } from "@/lib/api-paths";
+import { InPlace } from "@/components/in-place";
 import {
   dueChoices,
   fitsFilters,
@@ -20,30 +21,23 @@ import {
 } from "@/lib/task-filters";
 import type { StatusCategory } from "@/lib/project-rules";
 import { isOpen } from "@/lib/task-rules";
-import { useLive } from "@/lib/use-live";
+import { type MyTask, useMyTasks } from "@/lib/use-my-tasks";
 import { useTaskFilters } from "@/lib/use-task-filters";
 import { useToday } from "@/lib/use-today";
 import type { MyTasks as Tasks } from "@/server/data/tasks";
 
 /** Every Task assigned to the viewer, across Projects. */
 export function MyTasks({ linkName }: { linkName: string }) {
-  const { projects, tasks, members } = useLive<Tasks>(
-    apiPaths.myTasks(linkName),
-  );
+  const { projects, tasks, members } = useMyTasks(linkName);
   const filters = useTaskFilters(useChoices(projects));
   const { chosen, sort } = filters;
   const withFinished = useSearchParams().get("finished") === "show";
   const today = useToday();
+  const list = useRef<HTMLUListElement>(null);
   /** The key of the Task whose fields are open. */
   const [open, setOpen] = useState<string>();
 
-  const known = tasks.flatMap((task) => {
-    const project = projects.find(({ prefix }) => prefix === task.prefix);
-    const status = project?.statuses.find(({ id }) => id === task.statusId);
-    return project && status ? [{ ...task, project, status }] : [];
-  });
-  const isFinished = ({ status }: (typeof known)[number]) =>
-    !isOpen(status.category);
+  const isFinished = ({ status }: MyTask) => !isOpen(status.category);
   // Someone who filters by a finished Status wants to see those.
   const asksForFinished = projects.some(({ statuses }) =>
     statuses.some(
@@ -51,7 +45,7 @@ export function MyTasks({ linkName }: { linkName: string }) {
     ),
   );
   const shown = sortTasks(
-    known.filter(
+    tasks.filter(
       (task) =>
         // The open one stays while someone edits it.
         task.key === open ||
@@ -62,7 +56,7 @@ export function MyTasks({ linkName }: { linkName: string }) {
     ),
     sort,
   );
-  const finished = known.filter(isFinished).length;
+  const finished = tasks.filter(isFinished).length;
 
   return (
     <>
@@ -94,29 +88,35 @@ export function MyTasks({ linkName }: { linkName: string }) {
             : "Nothing to do. Tasks assigned to you show up here."}
         </NoRows>
       )}
-      <Rows aria-label="My Tasks">
+      <Rows ref={list} aria-label="My Tasks">
         {shown.map((task) => {
           const isEditing = task.key === open;
           return (
-            <Row key={task.key} className="flex flex-col gap-3">
+            <Row
+              key={task.key}
+              data-glides={task.key}
+              className="flex flex-col gap-3"
+            >
               <div className="flex items-center gap-2">
                 <ProjectDot color={task.project.color} />
                 <span className="sr-only">{task.project.name}</span>
-                <Link
+                <TaskLink
                   href={`/${linkName}/${task.key}`}
-                  prefetch={false}
+                  task={task}
                   className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 hover:underline"
                 >
                   <span className="shrink-0 text-sm text-muted-foreground">
                     {task.key}
                   </span>
-                  <span className="min-w-0 font-medium">{task.title}</span>
+                  <span data-title className="min-w-0 font-medium">
+                    {task.title}
+                  </span>
                   <TaskDetails
                     task={{ ...task, assignee: null }}
                     category={task.status.category}
                     className="ml-auto"
                   />
-                </Link>
+                </TaskLink>
                 <span className="flex max-w-1/3 items-center gap-1.5 text-sm">
                   <StatusMark category={task.status.category} />
                   <span className="min-w-0">{task.status.name}</span>
@@ -131,16 +131,17 @@ export function MyTasks({ linkName }: { linkName: string }) {
                   <span className="sr-only"> {task.key}</span>
                 </Button>
               </div>
-              {isEditing && (
+              <InPlace isOpen={isEditing}>
                 <TaskFields
                   linkName={linkName}
                   task={{ ...task, statuses: task.project.statuses, members }}
                 />
-              )}
+              </InPlace>
             </Row>
           );
         })}
       </Rows>
+      <GlideToPlace holder={list} />
     </>
   );
 }

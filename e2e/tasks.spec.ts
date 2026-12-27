@@ -1,4 +1,12 @@
-import { createProject, expect, field, newWorkspace, test } from "./fixtures";
+import {
+  addTasks,
+  choose,
+  createProject,
+  expect,
+  field,
+  newWorkspace,
+  test,
+} from "./fixtures";
 
 test("create, edit and move a Task", async ({ page }) => {
   const linkName = await newWorkspace(page);
@@ -45,11 +53,11 @@ test("create, edit and move a Task", async ({ page }) => {
   const saved = page.waitForResponse((answer) =>
     (answer.request().postData() ?? "").includes("statusId"),
   );
-  await field(page, "Assignee").selectOption("Dana Test");
-  await field(page, "Priority").selectOption("High");
+  await choose(page, "Assignee", "Dana Test");
+  await choose(page, "Priority", "High");
   await field(page, "Due Date").fill("2020-02-29");
   await expect(page.getByText("Overdue: Feb 29, 2020")).toBeVisible();
-  await field(page, "Status").selectOption("Done");
+  await choose(page, "Status", "Done");
   await expect(page.getByText("Overdue")).toHaveCount(0);
   expect((await saved).ok()).toBe(true);
 
@@ -57,9 +65,7 @@ test("create, edit and move a Task", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Order seeds" }),
   ).toBeVisible();
-  await expect(field(page, "Status").locator("option:checked")).toHaveText(
-    "Done",
-  );
+  await expect(field(page, "Status")).toHaveText("Done");
 
   await page.getByRole("link", { name: "Planting" }).first().click();
   await expect(
@@ -94,11 +100,7 @@ test("what's pressing has its color, and a word or icon with it", async ({
 }) => {
   const linkName = await newWorkspace(page);
   await createProject(page, linkName, "Planting", "PLANT");
-  for (const title of ["Order seeds", "Dig the beds"]) {
-    await field(page, "New Task").fill(title);
-    await page.getByRole("button", { name: "Add Task" }).click();
-    await expect(field(page, "New Task")).toHaveValue("");
-  }
+  await addTasks(page, "Order seeds", "Dig the beds");
   /** Changes a field on a Task's page, and waits until it's saved. */
   const save = async (change: () => Promise<unknown>) => {
     const saved = page.waitForResponse(
@@ -108,7 +110,7 @@ test("what's pressing has its color, and a word or icon with it", async ({
     expect((await saved).ok()).toBe(true);
   };
   await page.goto(`/${linkName}/PLANT-1`);
-  await save(() => field(page, "Priority").selectOption("Urgent"));
+  await save(() => choose(page, "Priority", "Urgent"));
   await save(() => field(page, "Due Date").fill("2020-02-29"));
   await page.goto(`/${linkName}/PLANT-2`);
   // As the device writes it, which decides when a day is over.
@@ -150,7 +152,7 @@ test("what's pressing has its color, and a word or icon with it", async ({
   await page.goto(`/${linkName}/PLANT-2`);
   await expect(page.getByText("Due Today")).toBeVisible();
   // What's finished isn't pressing anymore.
-  await save(() => field(page, "Status").selectOption("Done"));
+  await save(() => choose(page, "Status", "Done"));
   await expect(page.getByText("Due Today")).toHaveCount(0);
   await page.goto(`/${linkName}/projects/PLANT`);
   await expect(
