@@ -7,6 +7,7 @@ import {
   GrowingTitle,
   ShrinkingCard,
 } from "@/components/task/growing-task";
+import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -60,6 +61,22 @@ export function Control({
     />
   );
 }
+
+/**
+ * A small button that's exactly as wide as the real one. That takes its label,
+ * because not every computer draws text equally wide.
+ */
+const LabelledControl = ({ label }: { label: string }) => (
+  <span
+    data-slot="shape"
+    className={cn(
+      buttonVariants({ variant: "outline", size: "sm" }),
+      "animate-breathe border-transparent bg-shape",
+    )}
+  >
+    <span className="invisible">{label}</span>
+  </span>
+);
 
 const Dot = () => <Shape className="size-2.5 rounded-full" />;
 
@@ -248,7 +265,8 @@ export function TaskShapes() {
             <GrowingTitle>
               <Line className="w-64 min-w-0 shrink text-2xl" />
             </GrowingTitle>
-            <Control isSmall className="w-18.25" />
+            {/* Or the title beside it would be less wide, and break elsewhere. */}
+            <LabelledControl label="Edit title" />
           </div>
           <div className="flex flex-wrap gap-3 *:flex-1 *:basis-44">
             {some(4, LABELS, (width) => (

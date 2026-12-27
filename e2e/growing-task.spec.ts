@@ -83,6 +83,8 @@ const places: [string, (page: Page) => Promise<void>][] = [
 for (const [place, goThere] of places) {
   test(`a Task grows into its page from ${place}`, async ({ page }) => {
     await withTask(page);
+    // Not every computer draws text equally wide.
+    await page.addStyleTag({ content: "body { letter-spacing: 0.3px }" });
     await goThere(page);
     await expect(taskLink(page)).toBeVisible();
     await expect(shapes(page)).toHaveCount(0);
